@@ -1,0 +1,11 @@
+export type Role='manager'|'operations'|'stall'|'courier'|'finance'|'customer';
+export type Actor={id:string;name:string;role:Role;stall?:string;decide?:boolean;phone?:string};
+export type Stall={id:string;name:string;phone:string;members:{start:string;end:string|null;call:boolean;delivery:boolean}[];until?:string;notes:{at:string;by:string;reason:string;score?:number;loss?:number}[]};
+export type Dish={id:string;stall:string;title:string;description:string;category:string;price:number;minutes:number;image:string;available:boolean};
+export type Line=Pick<Dish,'id'|'stall'|'title'|'price'>&{qty:number};
+export type Ticket={stall:string;version:number;lines:Line[];state:'review'|'accepted'|'rejected'|'cooking'|'ready';promise?:string;started?:string;readyAt?:string};
+export type Payment='gateway'|'transfer'|'terminal';
+export type Order={id:string;code:string;token:string;customer:string;phone:string;address:string;zone:string;mode:'pickup'|'delivery';created:string;rev:number;method:Payment;paid:boolean;paidAmount:number;payRef?:string;formal:boolean;restricted:boolean;quoteUntil:string;fee:number;total:number;tickets:Ticket[];hold:string;due?:string;dispatch:'waiting'|'queued'|'assigned'|'route'|'delivered'|'returned'|'cancelled';driver?:string;refund?:{amount:number;state:'pending'|'done';ref?:string};audit:{at:string;by:string;action:string;note:string}[]};
+export type Command={action:string;stall?:string;note?:string;reference?:string;minutes?:number;amount?:number;consent?:boolean;lines?:{id:string;qty:number}[];driver?:string};
+export type Settings={zones:{name:string;fee:number}[];seconds:number;tries:number;sms:number;threshold:number;capacity:number};
+export type Formula={id:string;name:string;expression:string;kind:'variable'|'cashier'|'standby';from:string;members:string[];status:'draft'|'approved';author:string;approvedBy?:string;published?:string};
