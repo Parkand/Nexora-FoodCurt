@@ -1,0 +1,9 @@
+.git
+.data
+.next
+node_modules
+.env
+.env.*
+public/images/*.b64
+*.log
+*.tsbuildinfo

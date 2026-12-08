@@ -1,0 +1,30 @@
+{
+  "stalls": [
+    {
+      "id": "stall-01",
+      "name": "نام غرفه",
+      "phone": "",
+      "members": [
+        {
+          "start": "2026-12-01T00:00:00.000Z",
+          "end": null,
+          "call": true,
+          "delivery": true
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "zones": [
+      {
+        "name": "نمونه؛ تعریف با تعرفه مصوب",
+        "fee": 0
+      }
+    ],
+    "seconds": 30,
+    "tries": 3,
+    "sms": 2,
+    "threshold": 3,
+    "capacity": 3
+  }
+}

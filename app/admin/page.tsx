@@ -1,0 +1,24 @@
+import Title from "@/components/shared/PageTitle";
+import AdminForm from "@/components/admin/AdminForm";
+import { requireRole, directory } from "@/server/workspace";
+import { objects } from "@/server/db";
+import type { Stall, Settings } from "@/domain/types";
+import { canDecide } from "@/domain/rules";
+export default async function Page() {
+  const user = await requireRole(["manager", "operations"]);
+  if (!canDecide(user))
+    return (
+      <p className="empty">مدیر هنوز مجوز تصمیم‌گیری را به شما نداده است.</p>
+    );
+  const [stalls, staff, settings] = await Promise.all([
+    objects<Stall>("stall"),
+    directory(),
+    objects<Settings>("settings"),
+  ]);
+  return (
+    <>
+      <Title tag="STALL MANAGEMENT" title="مدیریت غرفه‌ها" />
+      <AdminForm {...{ user, stalls, staff, settings: settings[0] }} />
+    </>
+  );
+}

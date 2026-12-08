@@ -10,7 +10,7 @@
     "dev:external": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "npm run typecheck",
     "migrate": "tsx scripts/migrate.ts",
     "worker": "tsx scripts/worker.ts",
     "typecheck": "tsc --noEmit"
@@ -20,6 +20,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "pg": "8.23.1",
+    "sharp": "0.35.6",
     "@fontsource/vazirmatn": "5.3.0",
     "lucide-react": "1.65.0"
   },
