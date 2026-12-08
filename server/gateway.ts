@@ -1,3 +1,4 @@
+import {notify} from "./notify";
 import { randomUUID } from "node:crypto";
 import { db, tx, put, event } from "./db";
 import type { Actor, Order } from "../domain/types";
@@ -173,10 +174,7 @@ export async function recordVerified(
         expected: attempt.amount,
         at: now,
       });
-      await client.query(
-        "INSERT INTO notices(recipient,message) VALUES('operations',$1)",
-        [order.hold + " · " + order.code],
-      );
+      await notify(client,"operations",order.hold+" · "+order.code,"/operations?code="+order.code);
     }
     log(
       order,

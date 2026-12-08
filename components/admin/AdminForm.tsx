@@ -1,4 +1,5 @@
 "use client";
+import StallPicker from "@/components/stalls/StallPicker";
 import { useState } from "react";
 import type { Actor, Stall, Settings } from "@/domain/types";
 import ActionForm from "../shared/ActionForm";
@@ -32,16 +33,7 @@ export default function AdminForm({
         }
       >
         <h2>پرونده غرفه</h2>
-        <label>
-          غرفه
-          <select value={id} onChange={(e) => pick(e.target.value)}>
-            {stalls.map((item) => (
-              <option value={item.id} key={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <StallPicker options={stalls} value={id} onPick={pick}/>
         <label>
           تصمیم
           <select value={action} onChange={(e) => set(e.target.value)}>

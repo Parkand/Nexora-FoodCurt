@@ -1,4 +1,5 @@
 "use client";
+import StallPicker,{bySlot} from "@/components/stalls/StallPicker";
 import { useState } from "react";
 import type { Dish } from "@/domain/types";
 import ActionForm from "../shared/ActionForm";
@@ -10,24 +11,13 @@ export default function StallMenuForm({
   dishes: Dish[];
   stalls: { id: string; name: string }[];
 }) {
-  const [id, select] = useState(dishes[0]?.id || "new"),
-    dish = dishes.find((d) => d.id === id);
-  return (
-    <div className="stack narrow">
-      <select
-        value={id}
-        onChange={(e) => select(e.target.value)}
-        aria-label="انتخاب غذا"
-      >
-        <option value="new">+ غذای جدید</option>
-        {dishes.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.title}
-          </option>
-        ))}
-      </select>
-      <ActionForm
-        key={id}
+  const [stall,pick]=useState([...stalls].sort(bySlot)[0]?.id||""),[id,select]=useState("");
+  const own=dishes.filter(item=>item.stall===stall),dish=own.find(item=>item.id===id);
+  if(!stall)return <p className="empty">غرفه‌ای برای مدیریت منو وجود ندارد.</p>;
+  return (<div className="stack menu-studio"><StallPicker options={stalls} value={stall} onPick={next=>{pick(next);select("")}}/>
+      <section className="panel"><div className="spread"><h2>غذاهای {stalls.find(item=>item.id===stall)?.name}</h2><button className="btn" onClick={()=>select("new")}>＋ غذای جدید</button></div><div className="compact-cards">{own.map(item=><button key={item.id} className="stall-tile" aria-pressed={id===item.id} onClick={()=>select(item.id)}><img className="dish-thumb" src={item.image} alt=""/><b>{item.title}</b><small>{item.available?"موجود":"ناموجود"}</small></button>)}</div>{!own.length&&<p>هنوز غذایی برای این غرفه ثبت نشده است.</p>}</section>
+      {id&&<ActionForm
+        key={stall+id}
         label="ذخیره غذا"
         submit={async (form) => {
           const file = form.get("file");
@@ -43,32 +33,24 @@ export default function StallMenuForm({
             if (!result.ok) throw Error(data.error);
             form.set("image", data.url);
           }
+          const savedId=dish?.id||crypto.randomUUID();
           await post("manage", {
             action: "dish",
             value: {
               ...Object.fromEntries(form),
-              id: dish?.id || crypto.randomUUID(),
+              id: savedId,
               available: form.has("available"),
               price: Number(form.get("price")),
               minutes: Number(form.get("minutes")),
             },
-          });
+          });select(savedId);
         }}
       >
         <label>
           نام غذا
           <input required name="title" defaultValue={dish?.title} />
         </label>
-        <label>
-          غرفه
-          <select name="stall" defaultValue={dish?.stall}>
-            {stalls.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <input type="hidden" name="stall" value={stall}/>
         <label>
           توضیح
           <textarea name="description" defaultValue={dish?.description} />
@@ -128,7 +110,7 @@ export default function StallMenuForm({
           />{" "}
           قابل سفارش
         </span>
-      </ActionForm>
+      </ActionForm>}
     </div>
   );
 }

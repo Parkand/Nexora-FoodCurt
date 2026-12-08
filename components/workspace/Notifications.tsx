@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { post } from "../shared/client";
 export default function Notifications() {
   const [rows, update] = useState<
-    { id: number; message: string; at: string }[]
+    { id: number; message: string; href:string; at: string }[]
   >([]);
   useEffect(() => {
     let live = true;
@@ -24,9 +24,9 @@ export default function Notifications() {
     <details className="panel">
       <summary>اعلان‌های اخیر ({rows.length.toLocaleString("fa-IR")})</summary>
       {rows.map((row) => (
-        <p key={row.id}>
+        <a className="ticket notice-link" key={row.id} href={row.href}>
           {row.message} · {new Date(row.at).toLocaleTimeString("fa-IR")}
-        </p>
+        </a>
       ))}
     </details>
   ) : null;

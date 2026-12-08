@@ -6,6 +6,8 @@ export type Entry = {
   id: string;
   type: "payout" | "adjustment";
   month: string;
+  fromDate?:string;
+  toDate?:string;
   stall: string;
   amount: number;
   reference: string;
@@ -15,6 +17,11 @@ export type Entry = {
 };
 export async function entry(user: Actor, b: Entry) {
   insist(["manager", "finance"].includes(user.role), "مجوز مالی لازم است");
+  const validDay=(day:string)=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;
+  if(b.fromDate!==undefined||b.toDate!==undefined){
+    insist(typeof b.fromDate==="string"&&typeof b.toDate==="string"&&validDay(b.fromDate)&&validDay(b.toDate)&&b.fromDate<=b.toDate,"بازه تاریخ سند معتبر نیست");
+    b.month=b.toDate.slice(0,7);
+  }
   insist(
     ["payout", "adjustment"].includes(b.type) &&
       /^\d{4}-(0[1-9]|1[0-2])$/.test(b.month) &&
@@ -49,7 +56,7 @@ export async function entry(user: Actor, b: Entry) {
     const item: Entry = {
       id: randomUUID(),
       type: b.type,
-      month: b.month,
+      month: b.month,fromDate:b.fromDate,toDate:b.toDate,
       stall: b.stall,
       amount: b.amount,
       reference: b.reference.trim(),

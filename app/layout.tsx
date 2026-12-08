@@ -5,6 +5,7 @@ import "./globals.css";
 import "./panel.css";
 import "./office.css";
 import "./panel-header.css";
+import "./stall-cards.css";
 import PanelSidebar from "@/components/workspace/PanelSidebar";
 import { actor, isDemo } from "@/server/session";
 import { BasketProvider } from "@/components/shared/BasketProvider";

@@ -18,6 +18,7 @@ export type Actor = {
 };
 export type Stall = {
   slot?: number;
+  logo?: string;
   active?: boolean;
   archivedAt?: string;
   category?: string;

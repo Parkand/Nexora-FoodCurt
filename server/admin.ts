@@ -10,6 +10,11 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
       reason = String(b.reason || "").trim();
     if (action.startsWith("registry:")) {
       await registryAction(client, user, b);
+    } else if(action==="stall-logo"){
+      insist(user.role==="manager"||user.role==="stall"&&user.stall===id,"مجوز تغییر لوگو ندارید");
+      const stall=(await client.query("SELECT data FROM objects WHERE kind='stall' AND id=$1 FOR UPDATE",[id])).rows[0]?.data as Stall;
+      insist(stall&&!stall.archivedAt&&typeof b.logo==="string"&&(!b.logo||/^\/api\/media\/[a-f0-9-]{36}$/.test(b.logo)),"غرفه یا تصویر نامعتبر");
+      stall.logo=b.logo;stall.profileVersion=(stall.profileVersion||0)+1;await put(client,"stall",id,stall);
     } else if (action === "delegate") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       const result = await client.query(

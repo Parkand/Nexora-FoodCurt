@@ -51,6 +51,7 @@ export async function registryAction(client:Conn,user:Actor,input:Record<string,
     const startedOn=day(input.startedOn);
     insist(startedOn<=now.slice(0,10),"تاریخ شروع نمی‌تواند در آینده باشد");
     const phone=field(input.phone,25);
+    if(input.logo!==undefined){insist(typeof input.logo==="string"&&(!input.logo||/^\/api\/media\/[a-f0-9-]{36}$/.test(input.logo)),"لوگو نامعتبر است");stall.logo=input.logo}
     Object.assign(stall,{name,slot,active:input.active,category:field(input.category,100),operator:field(input.operator,120),contactName:field(input.contactName,120),phone:phone?mobile(phone):"",startedOn});
     const member=stall.members.findLast(item=>!item.end);
     const call=input.call===true,delivery=input.delivery===true;

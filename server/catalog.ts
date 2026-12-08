@@ -10,7 +10,7 @@ export const settingsDefault: Settings = {
 };
 type MenuSnapshot = {
   dishes: Dish[];
-  stalls: Pick<Stall, "id" | "name" | "until" | "members" | "active" | "archivedAt">[];
+  stalls: Pick<Stall, "id" | "name" | "until" | "members" | "active" | "archivedAt" | "slot" | "logo">[];
   settings: Settings;
 };
 export async function catalog(): Promise<MenuSnapshot> {
@@ -25,8 +25,8 @@ export async function catalog(): Promise<MenuSnapshot> {
   ]);
   return {
     dishes: dishes.rows.map((r) => r.data as Dish),
-    stalls: stalls.map(({ id, name, until, members, active, archivedAt }) => ({
-      active, archivedAt,
+    stalls: stalls.map(({ id, name, until, members, active, archivedAt, slot, logo }) => ({
+      active, archivedAt, slot, logo,
       id,
       name,
       until,

@@ -1,11 +1,12 @@
 "use client";
-import {SolarPeriod} from "../shared/SolarField";import {periodLabel} from "@/domain/calendar";
+import StallPicker from "@/components/stalls/StallPicker";
+import {SolarDay} from "../shared/SolarField";
 import ActionForm from "../shared/ActionForm";
 import { post } from "../shared/client";
 export default function LedgerForm({
-  names,
+  stalls,
 }: {
-  names: Record<string, string>;
+  stalls: import("../stalls/StallPicker").StallOption[];
 }) {
   return (
     <details className="panel">
@@ -26,27 +27,16 @@ export default function LedgerForm({
             <option value="adjustment">اصلاح فروش با مرجع</option>
           </select>
         </label>
+        <fieldset><legend>غرفه دریافت‌کننده</legend><StallPicker options={stalls} name="stall"/></fieldset>
         <div className="field-grid">
-          <label>
-            غرفه
-            <select name="stall">
-              {Object.entries(names).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            ماه فروش منتسب
-            <SolarPeriod name="month" />
-          </label>
+          <label>از تاریخ (شمسی)<SolarDay name="fromDate" initial={new Date(Date.now()-6*86400000).toISOString().slice(0,10)}/></label>
+          <label>تا تاریخ (شمسی)<SolarDay name="toDate" initial={new Date().toISOString().slice(0,10)}/></label>
           <label>
             مبلغ (تومان)
             <input type="number" name="amount" required />
           </label>
         </div>
-        <label>
+        <small>این سند به دوره مالی تاریخ پایان منظور می‌شود.</small><label>
           شناسه واریز یا سند
           <input required name="reference" />
         </label>

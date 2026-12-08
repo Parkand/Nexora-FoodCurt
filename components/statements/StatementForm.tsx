@@ -9,20 +9,21 @@ import ActionForm from "../shared/ActionForm";
 import { post, number, labels } from "../shared/client";
 type Props = {
   user: Actor;
+  stalls: import("../stalls/StallPicker").StallOption[];
   names: Record<string, string>;
   reports: Statement[];
   formulas: Formula[];
 };
 export default function StatementForm({
   user,
-  names,
+  names, stalls,
   reports,
   formulas,
 }: Props) {
   const [preview, show] = useState<Statement | null>(null);
   return (
-    <div className="stack">
-      {user.role !== "stall" && <LedgerForm names={names} />}
+    <div className="stack settlement"><section className="panel"><h2>مانده قابل تسویه</h2><p>فروش تحویل‌شده و اصلاحات ثبت‌شده، منهای واریزهای قبلی و سهم هزینه‌های مصوب غرفه.</p><small>ابتدا اسناد واریز را ثبت کنید، سپس هزینه‌های دوره را وارد کنید و پیش‌نمایش سهم هر غرفه را ببینید.</small></section>
+      {user.role !== "stall" && <LedgerForm stalls={stalls} />}
       {user.role !== "stall" && (
         <ActionForm
           label="محاسبه دوره"
@@ -53,9 +54,9 @@ export default function StatementForm({
             </label>
             {(
               [
-                ["cashier", "حقوق صندوق‌دار"],
-                ["standby", "آماده‌باش پیک"],
-                ["variable", "هزینه سرویس‌ها"],
+                ["cashier", "ثابت · حقوق صندوق‌دار"],
+                ["standby", "ثابت · آماده‌باش پیک"],
+                ["variable", "متغیر · سرویس‌های ارسال"],
                 ["carry", "اعتبار انتقالی"],
               ] as const
             ).map(([key, title]) => (
@@ -82,10 +83,10 @@ export default function StatementForm({
           </select>
         </ActionForm>
       )}
-      {user.role === "stall" && (
+      {(user.role === "stall" || formulas.length>0) && (
         <section className="panel">
           <h2>روش‌های اعلام‌شده</h2>
-          {formulas.map((f) => (
+          {formulas.filter(f=>f.status==="approved").map((f) => (
             <FormulaDisclosure key={f.id} formula={f} />
           ))}
           {!formulas.length && "هنوز روشی اعلام نشده است."}
@@ -107,7 +108,7 @@ export default function StatementForm({
             {number(report.carry)} تومان
           </p>
           {report.rows.map((row) => (
-            <details key={row.stall} open>
+            <details className="ticket" key={row.stall}>
               <summary>
                 {names[row.stall]} · مانده {number(row.balance)} تومان
               </summary>

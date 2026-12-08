@@ -145,7 +145,7 @@ export async function pushOnce() {
       await client.query("SELECT data FROM dishes ORDER BY id")
     ).rows.map((row) => row.data);
     const stalls = (await objects<Stall>("stall", client)).map(
-      ({ id, name, members, until, active, archivedAt }) => ({ id, name, members, until, active, archivedAt }),
+      ({ id, name, members, until, active, archivedAt, slot, logo }) => ({ id, name, members, until, active, archivedAt, slot, logo }),
     );
     const settings = (await objects<Settings>("settings", client))[0];
     await peer(

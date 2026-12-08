@@ -15,6 +15,7 @@ export async function board(roles: Role[], code = "") {
   return {
     user,
     initial,
+    stalls:data.stalls.map(({id,name,logo,slot})=>({id,name,logo,slot})),
     names: Object.fromEntries(
       data.stalls.map((stall) => [stall.id, stall.name]),
     ),

@@ -31,6 +31,7 @@ export default async function Page() {
               !user.stall ||
               (f.status === "approved" && f.members.includes(user.stall)),
           ),
+          stalls:data.stalls,
           names: Object.fromEntries(data.stalls.map((s) => [s.id, s.name])),
         }}
       />

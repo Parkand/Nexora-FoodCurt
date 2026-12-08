@@ -1,4 +1,5 @@
 "use client";
+import StallPicker from "@/components/stalls/StallPicker";
 import {SolarPeriod} from "../shared/SolarField";import {periodLabel} from "@/domain/calendar";
 import { useState } from "react";
 import type { Actor, Formula } from "@/domain/types";
@@ -17,6 +18,7 @@ export default function FormulaForm({
   formulas: Formula[];
 }) {
   const [expr, set] = useState(weighted),
+    [description,describe]=useState("هزینه بر اساس سهم هر غرفه از واحدهای ارسال تقسیم می‌شود."),
     [cost, amount] = useState(1000000),
     [units, assign] = useState<Record<string, number>>(
       Object.fromEntries(stalls.map((s) => [s.id, 1])),
@@ -55,8 +57,8 @@ export default function FormulaForm({
             نوع هزینه
             <select name="kind">
               <option value="variable">متغیر ارسال</option>
-              <option value="cashier">صندوق‌دار</option>
-              <option value="standby">آماده‌باش پیک</option>
+              <option value="cashier">ثابت · حقوق صندوق‌دار</option>
+              <option value="standby">ثابت · آماده‌باش پیک</option>
             </select>
           </label>
           <label>
@@ -67,17 +69,18 @@ export default function FormulaForm({
         <label>
           توضیح روش برای غرفه‌دار
           <textarea
-            name="description"
+            name="description" value={description} onChange={event=>describe(event.target.value)}
             required
             placeholder="توضیح دهید کدام مبلغ و بر چه مبنایی تقسیم می‌شود."
           />
         </label>
         <label>
           الگوی اولیه
-          <select onChange={(e) => set(e.target.value)} defaultValue={weighted}>
+          <select value={[weighted,equal,"cost / members / 2 + cost * units / totalUnits / 2"].includes(expr)?expr:""} onChange={event=>{const value=event.target.value;set(value);describe(value===equal?"هزینه به‌طور مساوی بین غرفه‌های مشمول تقسیم می‌شود.":value===weighted?"سهم هر غرفه متناسب با واحدهای ارسال آن است.":value?"نیمی از هزینه مساوی و نیم دیگر متناسب با واحدهای ارسال تقسیم می‌شود.":"")}}>
             <option value={weighted}>B · متناسب با سفارش</option>
             <option value={equal}>A · مساوی</option>
-            <option value="">C · سفارشی</option>
+            <option value="cost / members / 2 + cost * units / totalUnits / 2">C · نیمه مساوی، نیمه متناسب</option>
+            <option value="">D · سفارشی</option>
           </select>
         </label>
         <label>
@@ -91,27 +94,11 @@ export default function FormulaForm({
         </label>
         <small>
           cost: هزینه · members: تعداد اعضا · units: واحد غرفه · totalUnits: کل
-          واحدها
+          واحدها. در یک ارسال مشترک، یک واحد به نسبت مساوی بین غرفه‌های آن سفارش تقسیم می‌شود.
         </small>
         <fieldset>
           <legend>غرفه‌های مشمول</legend>
-          {stalls.map((stall) => (
-            <span key={stall.id}>
-              <input
-                style={{ width: "auto" }}
-                type="checkbox"
-                checked={members.includes(stall.id)}
-                onChange={(e) =>
-                  pick(
-                    e.target.checked
-                      ? [...members, stall.id]
-                      : members.filter((id) => id !== stall.id),
-                  )
-                }
-              />{" "}
-              {stall.name}　
-            </span>
-          ))}
+          <StallPicker options={stalls} multiple value={members} onPick={id=>pick(members.includes(id)?members.filter(member=>member!==id):[...members,id])}/>
         </fieldset>
       </ActionForm>
       <section className="panel form">

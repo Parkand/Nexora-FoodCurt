@@ -20,6 +20,7 @@ export type DisplayOrder = Partial<Order> &
 export type BoardProps = {
   user: Actor;
   initial: DisplayOrder[];
+  stalls: import("../stalls/StallPicker").StallOption[];
   names: Record<string, string>;
   drivers: Actor[];
   dishes: Dish[];
@@ -78,7 +79,7 @@ export default function OrderBoard(props: BoardProps) {
   }, [sound, user.role, props.seconds]);
   return (
     <div className="stack">
-      <Notifications />
+      {!["manager","operations"].includes(user.role)&&<Notifications />}
       <div className="spread">
         <input
           type="search"
@@ -125,10 +126,10 @@ export default function OrderBoard(props: BoardProps) {
               </p>
             )}
             {order.tickets.map((ticket) => (
-              <section className="ticket" key={ticket.stall}>
+              <section className="order-ticket" data-tone={ticket.state==="review"?"wait":ticket.state==="rejected"?"bad":"good"} key={ticket.stall}>
                 <div className="spread">
                   <b>{names[ticket.stall]}</b>
-                  <small>
+                  <small className="state-tag">
                     نسخه {number(ticket.version)} · {labels[ticket.state]}
                   </small>
                 </div>
@@ -142,11 +143,10 @@ export default function OrderBoard(props: BoardProps) {
               </section>
             ))}
             {order.total !== undefined && (
-              <p>
-                <b>{number(order.total)} تومان</b> ·{" "}
+              <div className="invoice-strip" data-tone={order.paid?"good":"wait"}><strong>جمع فاکتور · {number(order.total)} تومان</strong><span className="state-tag">
                 {order.paid ? "وصول تأیید شده" : "پرداخت تأیید نشده"} ·{" "}
-                {labels[order.method || ""]}
-              </p>
+                {labels[order.method || ""]}</span>
+              </div>
             )}
             {order.address && (
               <p>

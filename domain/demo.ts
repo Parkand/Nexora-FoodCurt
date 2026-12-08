@@ -1,6 +1,7 @@
 import type { Dish, Stall, Actor, Settings } from "./types";
 const names = ["گریل‌خانه", "فورنو", "سبز و تازه", "کافه روما"];
 export const stalls: Stall[] = names.map((name, index) => ({
+  slot: index+1,
   id: "s" + index,
   name,
   phone: "",

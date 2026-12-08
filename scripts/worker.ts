@@ -1,3 +1,4 @@
+import {notify} from "../server/notify";
 import { central, pushOnce } from "../server/sync";
 import { db, tx, objects } from "../server/db";
 import type { Order, Settings, Stall } from "../domain/types";
@@ -37,13 +38,7 @@ async function tick() {
           "INSERT INTO reminders VALUES($1,$2,now()) ON CONFLICT(id) DO UPDATE SET attempt=excluded.attempt,at=excluded.at",
           [key, count],
         );
-        await client.query(
-          "INSERT INTO notices(recipient,message) VALUES($1,$2)",
-          [
-            count > config.tries + config.sms ? "operations" : ticket.stall,
-            message,
-          ],
-        );
+        await notify(client,count > config.tries + config.sms ? "operations" : ticket.stall,message,(count > config.tries + config.sms ? "/operations" : "/kitchen")+"?code="+order.code);
         if (count > config.tries && count <= config.tries + config.sms) {
           const phone = stalls.find((s) => s.id === ticket.stall)?.phone;
           const endpoint = process.env.SMS_ENDPOINT;
@@ -64,10 +59,7 @@ async function tick() {
             });
             if (!response.ok) throw Error("SMS failed");
           } else
-            await client.query(
-              "INSERT INTO notices(recipient,message) VALUES($1,$2)",
-              ["operations", "پیامک ارسال نشد؛ شماره یا سرویس تنظیم نشده است"],
-            );
+            await notify(client,"operations","پیامک ارسال نشد؛ شماره یا سرویس تنظیم نشده است","/operations?code="+order.code);
         }
       }
     }

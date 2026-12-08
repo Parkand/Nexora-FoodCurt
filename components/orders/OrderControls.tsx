@@ -1,4 +1,5 @@
 "use client";
+import StallPicker from "@/components/stalls/StallPicker";
 import { useState } from "react";
 import { post, msg } from "../shared/client";
 import type { BoardProps, DisplayOrder } from "./OrderBoard";
@@ -6,7 +7,7 @@ import { canDecide } from "@/domain/rules";
 export default function OrderControls({
   order,
   user,
-  names,
+  names, stalls,
   drivers,
   dishes,
   demo,
@@ -166,16 +167,7 @@ export default function OrderControls({
             ["accept", "reject", "start", "delay", "ready"].includes(
               action,
             ) && (
-              <label>
-                فیش غرفه
-                <select name="stall">
-                  {order.tickets.map((t) => (
-                    <option key={t.stall} value={t.stall}>
-                      {names[t.stall]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <StallPicker options={stalls.filter(item=>order.tickets.some(ticket=>ticket.stall===item.id))} name="stall" label="فیش غرفه"/>
             )}
           {["accept", "delay"].includes(action) && (
             <label>

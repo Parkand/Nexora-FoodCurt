@@ -12,7 +12,7 @@ export default function FormulaDisclosure({ formula }: { formula: Formula }) {
     sample = "این ورودی‌ها برای فرمول مناسب نیستند";
   }
   return (
-    <section className="ticket">
+    <section id={"formula-"+formula.id} className="ticket">
       <b>
         {formula.name} · {labels[formula.kind]}
       </b>
