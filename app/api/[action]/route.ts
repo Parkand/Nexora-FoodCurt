@@ -3,7 +3,7 @@ import { entry } from "@/server/ledger";
 import { beginPayment } from "@/server/gateway";
 import { central } from "@/server/sync";
 import { notices } from "@/server/notices";
-import { switchTestAccount } from "@/server/test-account";
+import { availableAccounts,switchTestAccount } from "@/server/test-account";
 import { courierUpdate, suggestions } from "@/server/delivery";
 import { NextResponse } from "next/server";
 import { actor, isDemo, login, logout } from "@/server/session";
@@ -39,6 +39,7 @@ export async function POST(
           "عملیات کارکنان فقط در شعبه انجام می‌شود",
         );
       if(action==="office")result=await officeAction(user,body);
+      else if(action==="test-options") result=(await availableAccounts(request)).map(({id,name,role})=>({id,name,role}));
       else if (action === "switch-test") result = await switchTestAccount(request,body.id);
       else if (action === "ledger") result = await entry(user, body);
       else if (action === "gateway") result = await beginPayment(user, body);
