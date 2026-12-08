@@ -1,0 +1,2 @@
+import {UsersRound,UserRound} from "lucide-react";
+export default function TaskPeople({people,value,onChange}:{people:{id:string;name:string}[];value:string;onChange:(id:string)=>void}){return <div className="task-people" role="group" aria-label="فیلتر سالندار">{[{id:"",name:"همه"},...people].map(person=><button type="button" key={person.id} aria-pressed={person.id===value} onClick={()=>onChange(person.id)}>{person.id?<UserRound size={20}/>:<UsersRound size={20}/>}<b>{person.name}</b></button>)}</div>}

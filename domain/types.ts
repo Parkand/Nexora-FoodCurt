@@ -1,4 +1,5 @@
 export type Role =
+  | "service"
   | "manager"
   | "operations"
   | "stall"
@@ -14,6 +15,7 @@ export type Actor = {
   avatar?:string;
   email?:string;
   bio?:string;
+  firstName?:string;lastName?:string;contactPhone?:string;
   phone?: string;
 };
 export type Stall = {

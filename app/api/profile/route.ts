@@ -9,7 +9,9 @@ export async function POST(request:Request){
  insist(Number(request.headers.get("content-length"))<=5500000,"فایل بیش از حد بزرگ است");
  const form=await request.formData(),name=String(form.get("name")||"").trim(),email=String(form.get("email")||"").trim(),bio=String(form.get("bio")||"").trim();
  insist(name.length>0&&name.length<=80&&bio.length<=500&&email.length<=180&&(!email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),"نام، ایمیل یا توضیحات معتبر نیست");
- const patch:{name:string;email:string;bio:string;avatar?:string}={name,email,bio};
+ const firstName=String(form.get("firstName")??user.firstName??"").trim(),lastName=String(form.get("lastName")??user.lastName??"").trim(),contactPhone=String(form.get("contactPhone")??user.contactPhone??"").trim().replace(/[۰-۹]/g,char=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(char))).replace(/[ ()-]/g,"");
+ insist(firstName.length<=60&&lastName.length<=80&&(!contactPhone||/^\+?\d{7,15}$/.test(contactPhone)),"نام یا شماره تماس معتبر نیست");
+ const patch:{name:string;email:string;bio:string;firstName:string;lastName:string;contactPhone:string;avatar?:string}={name,email,bio,firstName,lastName,contactPhone};
  const file=form.get("image");if(file instanceof File&&file.size)patch.avatar=await encodeImage(file);else if(form.has("remove"))patch.avatar="";
  await db.query("UPDATE accounts SET data=data || $1::jsonb WHERE id=$2",[JSON.stringify(patch),user.id]);return Response.json({ok:true});
  }catch(error){const message=error instanceof Error?error.message:"";return Response.json({error:/[آ-ی]/.test(message)?message:"ذخیره پروفایل انجام نشد"},{status:400})}

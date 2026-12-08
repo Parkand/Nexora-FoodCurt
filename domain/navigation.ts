@@ -6,7 +6,8 @@ const destinations:Destination[]=[
  {href:"/cart",title:"سبد سفارش",detail:"تکمیل سفارش",roles:["customer"]},
  {href:"/tracking",title:"پیگیری سفارش",detail:"وضعیت سفارش‌ها",roles:["customer"]},
 
- {href:"/office",title:"کارتابل اداری",detail:"مکاتبات، درخواست‌ها و پیگیری",roles:["manager","operations","finance","courier","stall"]},
+ {href:"/tasks",title:"وظایف سالن و خدمات",detail:"برنامه روزانه و گزارش انجام کار",roles:["service","manager"]},
+ {href:"/office",title:"کارتابل اداری",detail:"مکاتبات، درخواست‌ها و پیگیری",roles:["manager","operations","finance","courier","stall","service"]},
  {href:"/operations",title:"مرکز عملیات",detail:"فیش‌ها، پرداخت و تحویل",roles:["operations","manager"]},
  {href:"/stalls",title:"جایگاه‌ها و پرونده غرفه‌ها",detail:"ظرفیت، واگذاری و بایگانی",roles:["manager"]},
  {href:"/admin",title:"مدیریت عملیات غرفه‌ها",detail:"امتیاز، تعلیق و مجوزها",roles:["manager","operations"],decision:true},

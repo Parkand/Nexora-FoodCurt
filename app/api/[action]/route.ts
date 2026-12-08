@@ -1,3 +1,4 @@
+import {taskAction} from "@/server/tasks";
 import {officeAction} from "@/server/office";
 import { entry } from "@/server/ledger";
 import { beginPayment } from "@/server/gateway";
@@ -38,7 +39,9 @@ export async function POST(
             ["checkout", "orders", "command", "gateway", "notices"].includes(action),
           "عملیات کارکنان فقط در شعبه انجام می‌شود",
         );
-      if(action==="office")result=await officeAction(user,body);
+      if(user.role==="service")insist(["task","office","notices","test-options","switch-test"].includes(action),"این نقش دسترسی ندارد");
+      if(action==="task")result=await taskAction(user,body);
+      else if(action==="office")result=await officeAction(user,body);
       else if(action==="test-options") result=(await availableAccounts(request)).map(({id,name,role})=>({id,name,role}));
       else if (action === "switch-test") result = await switchTestAccount(request,body.id);
       else if (action === "ledger") result = await entry(user, body);
