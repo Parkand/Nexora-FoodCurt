@@ -21,5 +21,5 @@ export async function taskAction(user:Actor,input:Record<string,unknown>){return
  if(input.action==="review"){insist(user.role==="manager"&&task.status!=="pending"&&!task.reviewed,"گزارش قابل بررسی نیست");task.reviewer=user.name;task.reviewed=new Date().toISOString()}
  else{insist(input.action==="report"&&user.role==="service"&&task.assignee===user.id&&task.day===today()&&task.status==="pending","ثبت نتیجه این وظیفه مجاز نیست");
  const note=String(input.note||"").trim();insist((input.status==="done"||input.status==="missed")&&note.length<=2000&&(input.status==="done"||note.length>0),"برای کار انجام‌نشده دلیل وارد کنید");task.status=input.status;task.note=note;task.reported=new Date().toISOString()}
- await put(client,"service-task",id,task);return {ok:true}
+ await put(client,"service-task",id,task);return {ok:true,reviewer:task.reviewer}
 })}

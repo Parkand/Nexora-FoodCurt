@@ -1,3 +1,5 @@
+import ToastHost from "@/components/shared/ToastHost";
+import "@/components/tasks/tasks.css";
 import "@fontsource/vazirmatn/arabic-400.css";
 import "@fontsource/vazirmatn/arabic-600.css";
 import "@fontsource/vazirmatn/arabic-800.css";
@@ -25,7 +27,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
             رفتن به محتوا
           </a>
           <Header user={user} demo={isDemo()} />
-          <NetworkState />
+          <NetworkState /><ToastHost/>
           <div className={user?"panel-layout":"wrap"}>
             {user&&<PanelSidebar user={user}/>}
             <main id="main">{children}</main>

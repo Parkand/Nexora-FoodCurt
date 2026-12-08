@@ -4,10 +4,11 @@ import { useBasket } from "../shared/BasketProvider";
 import { number } from "../shared/client";
 import type { Dish } from "@/domain/types";
 export default function DishCard({
-  dish,
+  dish, preview=false,
   stall,
   open,
 }: {
+  preview?:boolean;
   dish: Dish;
   stall: string;
   open: boolean;
@@ -33,7 +34,7 @@ export default function DishCard({
           <strong>
             {number(dish.price)} <small>تومان</small>
           </strong>
-          <div className="stepper">
+          {!preview&&<div className="stepper">
             <button
               disabled={!open}
               aria-label={"افزودن " + dish.title}
@@ -53,7 +54,7 @@ export default function DishCard({
               </>
             )}
             {!open && <small>ناموجود</small>}
-          </div>
+          </div>}
         </div>
       </div>
     </article>

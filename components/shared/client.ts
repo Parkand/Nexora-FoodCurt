@@ -1,3 +1,4 @@
+export function toast(message:string,error=false){if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nx-toast",{detail:{message,error}}))}
 export const number = (value: number) =>
   new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 3 }).format(value);
 export async function post<T = Record<string, unknown>>(
@@ -11,6 +12,8 @@ export async function post<T = Record<string, unknown>>(
   });
   const result = await res.json();
   if (!res.ok) throw Error(result.error || "عملیات ناموفق");
+  const feedback:Record<string,string>={manage:"تغییرات ذخیره شد",task:"عملیات وظیفه ثبت شد",office:"مکاتبه ثبت شد",ledger:"سند ثبت شد",formula:"فرمول ذخیره شد",settle:"محاسبه انجام شد",command:"تغییر وضعیت ثبت شد",shift:"وضعیت شیفت ثبت شد",checkout:"سفارش ثبت شد"};
+  if(feedback[action]&&!(action==="office"&&(body as {action?:string})?.action==="read"))toast(feedback[action]);
   return result;
 }
 export const msg = (error: unknown) =>

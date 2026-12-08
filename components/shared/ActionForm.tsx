@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { msg } from "./client";
+import { msg,toast } from "./client";
 export default function ActionForm({
   children,
   submit,
@@ -24,10 +24,10 @@ export default function ActionForm({
         setStatus("");
         try {
           await submit(new FormData(event.currentTarget));
-          setStatus("انجام شد");
+          
           router.refresh();
         } catch (error) {
-          setStatus(msg(error));
+          toast(msg(error),true);
         } finally {
           setBusy(false);
         }

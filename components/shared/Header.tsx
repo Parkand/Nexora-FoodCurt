@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  ExternalLink,
   Moon,
   Sun,
   ShoppingBag,
@@ -71,6 +72,7 @@ export default function Header({user,demo}:{user:Actor|null;demo:boolean}) {
           >
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
+          <a className="icon" href={process.env.NEXT_PUBLIC_ORDER_SITE_URL || (role&&role!=="customer"?"/?storefront=1":"/")} target="_blank" rel="noopener noreferrer" title="سایت سفارش (تب جدید)" aria-label="باز کردن سایت سفارش در تب جدید"><ExternalLink size={19}/></a>
           {(!role||role==="customer")&&<Link className="bag" href="/cart">
             <ShoppingBag size={18} />
             <span>سبد سفارش</span>

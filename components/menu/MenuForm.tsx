@@ -15,8 +15,9 @@ import DishCard from "./DishCard";
 import { number } from "../shared/client";
 const icons = [LayoutGrid, Sandwich, Pizza, Utensils, Salad, Coffee, Flame];
 export default function MenuForm({
-  data,
+  data, preview=false,
 }: {
+  preview?:boolean;
   data: Awaited<ReturnType<typeof catalog>>;
 }) {
   const [cat, setCat] = useState("همه"),
@@ -63,7 +64,7 @@ export default function MenuForm({
           const now = new Date().toISOString();
           return (
             <DishCard
-              key={dish.id}
+              preview={preview} key={dish.id}
               dish={dish}
               stall={owner?.name || ""}
               open={
