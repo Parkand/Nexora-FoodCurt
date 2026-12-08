@@ -1,4 +1,5 @@
 "use client";
+import {SolarPeriod} from "../shared/SolarField";import {periodLabel} from "@/domain/calendar";
 import { useState } from "react";
 import type { Actor, Formula } from "@/domain/types";
 import { allocate } from "@/domain/formulas";
@@ -59,8 +60,8 @@ export default function FormulaForm({
             </select>
           </label>
           <label>
-            از ماه میلادی به وقت تهران
-            <input type="month" required name="from" />
+            از ماه مالی (نمایش شمسی)
+            <SolarPeriod name="from" />
           </label>
         </div>
         <label>
@@ -184,7 +185,7 @@ export default function FormulaForm({
             </b>
             <code>{f.expression}</code>
             <small>
-              {f.from} · {f.approvedBy || f.author}
+              {periodLabel(f.from)} · {f.approvedBy || f.author}
             </small>
           </ActionForm>
         ))}

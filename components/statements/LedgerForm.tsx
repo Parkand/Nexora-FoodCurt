@@ -1,4 +1,5 @@
 "use client";
+import {SolarPeriod} from "../shared/SolarField";import {periodLabel} from "@/domain/calendar";
 import ActionForm from "../shared/ActionForm";
 import { post } from "../shared/client";
 export default function LedgerForm({
@@ -38,7 +39,7 @@ export default function LedgerForm({
           </label>
           <label>
             ماه فروش منتسب
-            <input type="month" required name="month" />
+            <SolarPeriod name="month" />
           </label>
           <label>
             مبلغ (تومان)

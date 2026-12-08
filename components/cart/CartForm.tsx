@@ -24,10 +24,11 @@ export default function CartForm({
     [zone, select] = useState(zones[0]?.name || ""),
     [err, error] = useState(""),
     [busy, setBusy] = useState(false);
+  const requestStorage="nx-request:"+(user?.id||"guest");
   useEffect(() => {
-    key.current = sessionStorage.getItem("nx-request") || crypto.randomUUID();
-    sessionStorage.setItem("nx-request", key.current);
-  }, []);
+    key.current = sessionStorage.getItem(requestStorage) || crypto.randomUUID();
+    sessionStorage.setItem(requestStorage, key.current);
+  }, [requestStorage]);
   const fee = delivery ? zones.find((item) => item.name === zone)?.fee || 0 : 0;
   if (!basket.items.length)
     return (
@@ -85,7 +86,7 @@ export default function CartForm({
                 qty: row.qty,
               })),
             });
-            sessionStorage.removeItem("nx-request");
+            sessionStorage.removeItem(requestStorage);
             basket.clear();
             router.push("/tracking?code=" + result.code);
           } catch (e) {
@@ -153,7 +154,7 @@ export default function CartForm({
           <strong>جمع: {number(fee + basket.total)} تومان</strong>
         </div>
         {err && <p role="alert">{err}</p>}
-        {user && ["manager", "operations", "customer"].includes(user.role) ? (
+        {user?.role === "customer" ? (
           <button className="btn" disabled={busy}>
             ارسال برای بررسی غرفه‌ها
           </button>

@@ -6,8 +6,10 @@ import { insist } from "../domain/rules";
 import type { Actor } from "../domain/types";
 const root = () => resolve(process.env.MEDIA_PATH || ".data/media");
 export async function upload(user: Actor, file: File) {
+  insist(["stall","manager"].includes(user.role),"مجوز لازم است");return encodeImage(file);
+}
+export async function encodeImage(file:File){
   insist(
-    ["stall", "manager"].includes(user.role) &&
       file.size > 0 &&
       file.size <= 5 * 1024 * 1024,
     "تصویر باید کوچک‌تر از پنج مگابایت باشد",

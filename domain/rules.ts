@@ -20,7 +20,7 @@ export function mobile(s: string) {
   return phone;
 }
 export function membership(s: Stall, mode: string, at: string) {
-  return s.members.some(
+  return !s.archivedAt && s.active !== false && s.members.some(
     (m) =>
       m.start <= at &&
       (!m.end || at < m.end) &&

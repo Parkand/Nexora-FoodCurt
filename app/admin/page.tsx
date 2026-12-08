@@ -1,5 +1,6 @@
 import Title from "@/components/shared/PageTitle";
 import AdminForm from "@/components/admin/AdminForm";
+import Link from "next/link";
 import { requireRole, directory } from "@/server/workspace";
 import { objects } from "@/server/db";
 import type { Stall, Settings } from "@/domain/types";
@@ -18,7 +19,8 @@ export default async function Page() {
   return (
     <>
       <Title tag="STALL MANAGEMENT" title="مدیریت غرفه‌ها" />
-      <AdminForm {...{ user, stalls, staff, settings: settings[0] }} />
+      {user.role==="manager"&&<p><Link className="btn" href="/stalls">جایگاه‌ها، ثبت و ویرایش غرفه</Link></p>}
+      <AdminForm {...{ user, stalls:stalls.filter(stall=>!stall.archivedAt), staff, settings: settings[0] }} />
     </>
   );
 }

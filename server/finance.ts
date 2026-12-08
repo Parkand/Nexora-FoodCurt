@@ -1,3 +1,4 @@
+import {periodLabel} from "../domain/calendar";
 import type { Entry } from "./ledger";
 import { randomUUID } from "node:crypto";
 import { db, put, tx, objects, event, type Conn } from "./db";
@@ -64,7 +65,7 @@ export async function saveFormula(
           "INSERT INTO notices(recipient,message) VALUES($1,$2)",
           [
             stall,
-            formula.name + " | " + formula.expression + " | " + formula.from,
+            formula.name + " | " + formula.expression + " | " + periodLabel(formula.from),
           ],
         );
       await event(client, "formula", formula.id, 2, formula);

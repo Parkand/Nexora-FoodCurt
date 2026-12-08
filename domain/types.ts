@@ -11,9 +11,21 @@ export type Actor = {
   role: Role;
   stall?: string;
   decide?: boolean;
+  avatar?:string;
+  email?:string;
+  bio?:string;
   phone?: string;
 };
 export type Stall = {
+  slot?: number;
+  active?: boolean;
+  archivedAt?: string;
+  category?: string;
+  operator?: string;
+  contactName?: string;
+  startedOn?: string;
+  endedOn?: string;
+  profileVersion?: number;
   id: string;
   name: string;
   phone: string;

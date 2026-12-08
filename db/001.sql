@@ -1,4 +1,5 @@
 CREATE TABLE IF NOT EXISTS objects(kind text NOT NULL,id text NOT NULL,data jsonb NOT NULL,PRIMARY KEY(kind,id));
+CREATE UNIQUE INDEX IF NOT EXISTS current_stall_slot ON objects (((data->>'slot')::integer)) WHERE kind='stall' AND data->>'archivedAt' IS NULL AND data->>'slot' IS NOT NULL;
 CREATE TABLE IF NOT EXISTS dishes(id text PRIMARY KEY,normalized text NOT NULL UNIQUE,data jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS orders(id uuid PRIMARY KEY, code text NOT NULL UNIQUE, token_hash text UNIQUE NOT NULL, phone text NOT NULL, request_key uuid NOT NULL UNIQUE, rev int NOT NULL, data jsonb NOT NULL);
 CREATE INDEX IF NOT EXISTS orders_phone ON orders(phone);

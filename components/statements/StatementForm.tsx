@@ -1,4 +1,5 @@
 "use client";
+import {SolarPeriod} from "../shared/SolarField";import {periodLabel} from "@/domain/calendar";
 import FormulaDisclosure from "./FormulaDisclosure";
 import LedgerForm from "./LedgerForm";
 import { useState } from "react";
@@ -47,8 +48,8 @@ export default function StatementForm({
           <h2>ورودی‌های تسویه (تومان)</h2>
           <div className="field-grid">
             <label>
-              دوره میلادی به وقت تهران
-              <input type="month" name="month" required />
+              دوره مالی (نمایش شمسی)
+              <SolarPeriod name="month" />
             </label>
             {(
               [
@@ -95,7 +96,7 @@ export default function StatementForm({
         : reports
       ).map((report) => (
         <article className="panel" key={report.month}>
-          <h2>گزارش {report.month}</h2>
+          <h2>گزارش {periodLabel(report.month)}</h2>
           {reports.some((item) => item.month === report.month) && (
             <a className="action" href={"/api/statement/" + report.month}>
               دریافت گزارش مستند

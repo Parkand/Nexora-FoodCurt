@@ -7,7 +7,7 @@ export default async function Page({
   searchParams: Promise<{ code?: string }>;
 }) {
   const props = await board(
-    ["customer", "operations", "manager"],
+    ["customer"],
     (await searchParams).code,
   );
   return (

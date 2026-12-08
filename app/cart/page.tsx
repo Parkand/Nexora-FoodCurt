@@ -1,3 +1,4 @@
+import {redirect} from "next/navigation";
 import { gatewayEnabled } from "@/server/gateway";
 import { actor, isDemo } from "@/server/session";
 import { catalog } from "@/server/catalog";
@@ -6,6 +7,7 @@ import Title from "@/components/shared/PageTitle";
 export const dynamic = "force-dynamic";
 export default async function Page() {
   const [user, data] = await Promise.all([actor(), catalog()]);
+  if(user&&user.role!=="customer")redirect("/workspace");
   return (
     <>
       <Title tag="YOUR SELECTION" title="سبد سفارش" />

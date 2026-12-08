@@ -1,0 +1,1 @@
+import {requireRole} from "@/server/workspace";import Title from "@/components/shared/PageTitle";import ProfileForm from "@/components/profile/ProfileForm";export default async function Page(){const user=await requireRole();return <><Title tag="MY PROFILE" title="پروفایل من"/><ProfileForm user={user}/></>}

@@ -1,7 +1,9 @@
+import {officeAction} from "@/server/office";
 import { entry } from "@/server/ledger";
 import { beginPayment } from "@/server/gateway";
 import { central } from "@/server/sync";
 import { notices } from "@/server/notices";
+import { switchTestAccount } from "@/server/test-account";
 import { courierUpdate, suggestions } from "@/server/delivery";
 import { NextResponse } from "next/server";
 import { actor, isDemo, login, logout } from "@/server/session";
@@ -33,10 +35,12 @@ export async function POST(
       if (central())
         insist(
           user.role === "customer" &&
-            ["checkout", "orders", "command", "gateway"].includes(action),
+            ["checkout", "orders", "command", "gateway", "notices"].includes(action),
           "عملیات کارکنان فقط در شعبه انجام می‌شود",
         );
-      if (action === "ledger") result = await entry(user, body);
+      if(action==="office")result=await officeAction(user,body);
+      else if (action === "switch-test") result = await switchTestAccount(request,body.id);
+      else if (action === "ledger") result = await entry(user, body);
       else if (action === "gateway") result = await beginPayment(user, body);
       else if (action === "notices") result = await notices(user);
       else if (action === "routes") result = await suggestions(user);

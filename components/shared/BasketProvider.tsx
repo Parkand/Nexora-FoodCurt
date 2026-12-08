@@ -10,12 +10,15 @@ type Cart = {
   total: number;
 };
 const Context = createContext<Cart | null>(null);
-export function BasketProvider({ children }: { children: React.ReactNode }) {
+export function BasketProvider({ children,account }: { children: React.ReactNode;account?:string }) {
+  const storage=account?"nx-cart:"+account:"nx-cart";
   const [items, set] = useState<Item[]>([]),
     [hydrated, ready] = useState(false);
   useEffect(() => {
     try {
-      const value = JSON.parse(localStorage.getItem("nx-cart") || "[]");
+      const saved=localStorage.getItem(storage),guest=localStorage.getItem("nx-cart");
+      const value = JSON.parse(saved || guest || "[]");
+      if(account&&guest&&!saved){localStorage.setItem(storage,guest);localStorage.removeItem("nx-cart")}
       if (Array.isArray(value))
         set(
           value.filter(
@@ -24,10 +27,10 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
         );
     } catch {}
     ready(true);
-  }, []);
+  }, [account,storage]);
   useEffect(() => {
-    if (hydrated) localStorage.setItem("nx-cart", JSON.stringify(items));
-  }, [items, hydrated]);
+    if (hydrated) localStorage.setItem(storage, JSON.stringify(items));
+  }, [items, hydrated,storage]);
   const update = (dish: Dish, delta: number) =>
     set((prev) => {
       const qty = Math.min(

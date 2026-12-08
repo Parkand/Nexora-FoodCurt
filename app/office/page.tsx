@@ -1,0 +1,2 @@
+import {requireRole} from "@/server/workspace";import {mailbox} from "@/server/office";import {staffRoles} from "@/domain/office";import OfficeDesk from "@/components/office/OfficeDesk";import Title from "@/components/shared/PageTitle";
+export default async function Page(){const user=await requireRole([...staffRoles]);const data=await mailbox(user);return <><Title tag="CORRESPONDENCE" title="کارتابل اداری" description="نامه‌ها، درخواست‌ها و سوابق پاسخ‌گویی مجموعه"/><OfficeDesk user={user} {...data}/></>}

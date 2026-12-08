@@ -39,7 +39,7 @@ async function tickets(client: Conn, lines: Basket["lines"], mode: string) {
   );
   const groups = new Map<string, Ticket>(),
     ids = new Set<string>();
-  const stalls = await objects<Stall>("stall", client),
+  const stalls = (await client.query("SELECT data FROM objects WHERE kind='stall' ORDER BY id FOR SHARE")).rows.map(row => row.data as Stall),
     now = new Date().toISOString();
   for (const line of lines) {
     insist(
@@ -110,8 +110,7 @@ export async function checkout(
   if (central()) return remoteCustomer(user, "checkout", input);
   const phone = mobile(input.phone);
   insist(
-    ["manager", "operations"].includes(user.role) ||
-      (user.role === "customer" && user.phone === phone),
+    user.role === "customer" && user.phone === phone,
     "شماره مشتری تأیید نشده",
   );
   insist(

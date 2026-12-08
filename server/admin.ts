@@ -2,12 +2,15 @@ import { randomUUID } from "node:crypto";
 import type { Actor, Stall, Dish, Settings } from "../domain/types";
 import { canDecide, insist, norm, mobile } from "../domain/rules";
 import { db, event, put, tx } from "./db";
+import { registryAction } from "./registry";
 export async function manage(user: Actor, b: Record<string, unknown>) {
   return tx(async (client) => {
     const action = String(b.action),
       id = String(b.id),
       reason = String(b.reason || "").trim();
-    if (action === "delegate") {
+    if (action.startsWith("registry:")) {
+      await registryAction(client, user, b);
+    } else if (action === "delegate") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       const result = await client.query(
         "UPDATE accounts SET data=jsonb_set(data,'{decide}',$1::jsonb) WHERE id=$2 AND data->>'role'='operations'",
@@ -49,6 +52,8 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
             dish.id,
           ])
         ).rows[0]?.data;
+      const owner=(await client.query("SELECT data FROM objects WHERE kind='stall' AND id=$1 FOR SHARE",[dish.stall])).rows[0]?.data;
+      insist(owner&&!owner.archivedAt&&(!old||old.stall===dish.stall),"غرفه معتبر نیست یا بایگانی شده است");
       insist(
         (user.role === "manager" ||
           (dish.stall === user.stall && (!old || old.stall === user.stall))) &&
@@ -80,7 +85,7 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
           [id],
         )
       ).rows[0]?.data as Stall;
-      insist(stall, "غرفه یافت نشد");
+      insist(stall && !stall.archivedAt, "غرفه یافت نشد یا بایگانی شده است");
       const note: Stall["notes"][number] = {
         at: new Date().toISOString(),
         by: user.name,

@@ -1,3 +1,4 @@
+import {SolarPeriod} from "../shared/SolarField";import {periodLabel} from "@/domain/calendar";
 import type { Formula } from "@/domain/types";
 import { evaluate } from "@/domain/formulas";
 import { number, labels } from "../shared/client";
@@ -26,7 +27,7 @@ export default function FormulaDisclosure({ formula }: { formula: Formula }) {
         است.
       </p>
       <small>
-        از {formula.from} · تصویب: {formula.approvedBy} · اعلام:{" "}
+        از {periodLabel(formula.from)} · تصویب: {formula.approvedBy} · اعلام:{" "}
         {formula.published
           ? new Date(formula.published).toLocaleString("fa-IR", {
               timeZone: "Asia/Tehran",

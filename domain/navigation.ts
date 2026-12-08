@@ -1,0 +1,19 @@
+import type { Actor, Role } from "./types";
+type Destination = {href:string;title:string;detail:string;roles?:Role[];decision?:boolean};
+const destinations:Destination[]=[
+ {href:"/workspace",title:"میز کار",detail:"نمای کلی پنل"},
+ {href:"/",title:"منو و سفارش",detail:"مشاهده غذاها و غرفه‌ها",roles:["customer"]},
+ {href:"/cart",title:"سبد سفارش",detail:"تکمیل سفارش",roles:["customer"]},
+ {href:"/tracking",title:"پیگیری سفارش",detail:"وضعیت سفارش‌ها",roles:["customer"]},
+ {href:"/profile",title:"پروفایل من",detail:"اطلاعات شخصی و تصویر"},
+ {href:"/office",title:"کارتابل اداری",detail:"مکاتبات، درخواست‌ها و پیگیری",roles:["manager","operations","finance","courier","stall"]},
+ {href:"/operations",title:"مرکز عملیات",detail:"فیش‌ها، پرداخت و تحویل",roles:["operations","manager"]},
+ {href:"/stalls",title:"جایگاه‌ها و پرونده غرفه‌ها",detail:"ظرفیت، واگذاری و بایگانی",roles:["manager"]},
+ {href:"/admin",title:"مدیریت عملیات غرفه‌ها",detail:"امتیاز، تعلیق و مجوزها",roles:["manager","operations"],decision:true},
+ {href:"/kitchen",title:"صف آشپزخانه",detail:"تأیید و آماده‌سازی فیش",roles:["stall"]},
+ {href:"/stall-menu",title:"مدیریت منو",detail:"قیمت و موجودی غذا",roles:["stall","manager"]},
+ {href:"/courier",title:"مأموریت‌های پیک",detail:"دریافت بسته و تحویل",roles:["courier"]},
+ {href:"/finance",title:"فرمول‌های مالی",detail:"تنظیم و تصویب فرمول",roles:["finance","manager"]},
+ {href:"/statements",title:"صورت‌حساب دوره",detail:"سهم هزینه و مانده تسویه",roles:["finance","manager","stall"]},
+];
+export function navigation(user:Actor){return destinations.filter(item=>(!item.roles||item.roles.includes(user.role))&&(!item.decision||user.role==="manager"||user.decide));}

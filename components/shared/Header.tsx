@@ -12,6 +12,10 @@ import {
 } from "lucide-react";
 import { useBasket } from "./BasketProvider";
 import { number } from "./client";
+import type {Actor} from "@/domain/types";
+import {roleNames} from "@/domain/test-accounts";
+import NotificationBell from "./NotificationBell";
+import TestAccountSwitcher from "./TestAccountSwitcher";
 export function Brand() {
   return (
     <Link href="/" className="brand">
@@ -25,7 +29,8 @@ export function Brand() {
     </Link>
   );
 }
-export default function Header() {
+export default function Header({user,demo}:{user:Actor|null;demo:boolean}) {
+  const role=user?.role;
   const path = usePathname(),
     cart = useBasket(),
     [dark, setDark] = useState(false);
@@ -35,10 +40,10 @@ export default function Header() {
     document.documentElement.dataset.theme = night ? "dark" : "light";
   }, []);
   return (
-    <header className="top">
+    <header className={user?"top signed-header":"top"}>
       <div className="nav wrap">
         <Brand />
-        <nav>
+        {!role && <nav>
           <Link className={path === "/" ? "current" : ""} href="/">
             <Utensils size={16} /> منوی غذا
           </Link>
@@ -51,8 +56,9 @@ export default function Header() {
           <Link href="/workspace">
             <UserRound size={16} /> پنل کاربری
           </Link>
-        </nav>
+        </nav>}
         <div className="tools">
+          {user&&<><Link href="/profile" className="signed-name">{user.avatar?<img className="avatar" alt="" src={user.avatar}/>:<UserRound size={18}/>}<span><strong>{user.name}</strong><small>{roleNames[user.role]}</small></span></Link><NotificationBell key={user.id} account={user.id}/>{demo&&<TestAccountSwitcher user={user}/>}</>}
           <button
             aria-label="تغییر تم"
             className="icon"
@@ -64,11 +70,11 @@ export default function Header() {
           >
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          <Link className="bag" href="/cart">
+          {(!role||role==="customer")&&<Link className="bag" href="/cart">
             <ShoppingBag size={18} />
             <span>سبد سفارش</span>
             <b>{number(cart.count)}</b>
-          </Link>
+          </Link>}
         </div>
       </div>
     </header>

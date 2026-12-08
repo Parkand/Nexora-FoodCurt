@@ -10,9 +10,9 @@ export default async function Page() {
       <Title tag="MENU STUDIO" title="مدیریت منو" />
       <Form
         dishes={data.dishes.filter(
-          (d) => !user.stall || d.stall === user.stall,
+          (d) => (!user.stall || d.stall === user.stall) && data.stalls.some(stall=>stall.id===d.stall&&!stall.archivedAt),
         )}
-        stalls={data.stalls.filter((s) => !user.stall || s.id === user.stall)}
+        stalls={data.stalls.filter((s) => !s.archivedAt && (!user.stall || s.id === user.stall))}
       />
     </>
   );
