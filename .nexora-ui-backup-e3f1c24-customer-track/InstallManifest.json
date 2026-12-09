@@ -1,0 +1,23 @@
+﻿{
+    "root":  "F:\\Nexora foodcurt",
+    "utc":  "2026-12-09T12:39:34.4180892Z",
+    "manifestSHA256":  "1ABEEBE7CB67657BC58DAD4D72A78F628E6D87B9243DB22417AAD40F14D78CE0",
+    "baseCommit":  "e3f1c242b08b906922d1c663053bf3cda617715c",
+    "files":  [
+                  {
+                      "path":  "app/globals.css",
+                      "before":  "0fb11a6e64e5b9d5e43a07e08b04e1e5121f560766edea2220de0d61c9f071c7",
+                      "after":  "377bde87dded259f10265dbd03cf7ac7c6ea0f00a567746c4df3d77ba0f2386c"
+                  },
+                  {
+                      "path":  "app/tracking/page.tsx",
+                      "before":  "4e90e57ebf4664c47d6ba73781cb834082ea08d8648b9f0040672ca33de21f88",
+                      "after":  "8abe8dba3739226462608c8ec78598125085d1c2375623b11ba84146deb22b5f"
+                  },
+                  {
+                      "path":  "components/tracking/TrackingForm.tsx",
+                      "before":  "86c4fb0664d1aac8509b789cfbfbffe139884f79ca3271f25b25bf06ef34d5b3",
+                      "after":  "ef7dfd29a9d8f495b0ff4640a17bb658f995d7a14b7595f4830b9bac34c19347"
+                  }
+              ]
+}

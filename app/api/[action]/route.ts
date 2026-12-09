@@ -7,7 +7,8 @@ import { notices } from "@/server/notices";
 import { availableAccounts,switchTestAccount } from "@/server/test-account";
 import { courierUpdate, suggestions } from "@/server/delivery";
 import { NextResponse } from "next/server";
-import { actor, isDemo, login, logout } from "@/server/session";
+import { actor, isDemo, limit, login, logout } from "@/server/session";
+import { isDeliveryPoint } from "@/domain/types";
 import { otp } from "@/server/otp";
 import { checkout, change, list } from "@/server/orders";
 import { manage } from "@/server/admin";
@@ -33,6 +34,24 @@ export async function POST(
       const user = await actor();
       if (!user)
         return NextResponse.json({ error: "ابتدا وارد شوید" }, { status: 401 });
+      if (action === "neshan-search") {
+        const key = process.env.NESHAN_SEARCH_API_KEY?.trim();
+        const term = typeof body?.term === "string" ? body.term.trim() : "";
+        const center: unknown = body?.center;
+        insist(user.role === "customer" && key, "جست‌وجوی نشانی فعال نیست");
+        insist(term.length >= 3 && term.length <= 120 && isDeliveryPoint(center), "عبارت یا موقعیت جست‌وجو معتبر نیست");
+        await limit("neshan-search:" + user.id, 25);
+        const url = new URL("https://api.neshan.org/v3/search");
+        url.searchParams.set("q", JSON.stringify({term, center: {latitude: center.lat, longitude: center.lng}}));
+        const response = await fetch(url, {headers: {"Api-Key": key}, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6500)}).catch(() => null);
+        insist(response?.ok, "جست‌وجوی نشان در دسترس نیست؛ نقطه را روی نقشه انتخاب کنید");
+        const data = await response.json() as {items?: {title?: unknown; address?: unknown; location?: {x?: unknown; y?: unknown}}[]};
+        const items = (Array.isArray(data.items) ? data.items : []).flatMap((item) => {
+          const point = {lat: item?.location?.y, lng: item?.location?.x};
+          return isDeliveryPoint(point) && typeof item?.title === "string" ? [{point, title: item.title, address: typeof item.address === "string" ? item.address : ""}] : [];
+        }).slice(0, 6);
+        return NextResponse.json(items, {headers: {"Cache-Control": "no-store"}});
+      }
       if (central())
         insist(
           user.role === "customer" &&

@@ -10,12 +10,14 @@ export default async function Page() {
   if(user&&user.role!=="customer")redirect("/workspace");
   return (
     <>
-      <Title tag="YOUR SELECTION" title="سبد سفارش" />
+      <Title tag="YOUR SELECTION" title="سبد خرید" />
       <CartForm
         user={user}
         zones={data.settings.zones}
         demo={isDemo()}
         gateway={gatewayEnabled() || process.env.NODE_ROLE === "central"}
+        mapKey={process.env.NESHAN_WEB_MAP_KEY?.trim() || ""}
+        canSearch={user?.role === "customer" && !!process.env.NESHAN_SEARCH_API_KEY?.trim()}
       />
     </>
   );

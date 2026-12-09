@@ -1,0 +1,43 @@
+﻿{
+    "root":  "F:\\Nexora foodcurt",
+    "utc":  "2026-12-09T13:12:06.8699199Z",
+    "manifestSHA256":  "1DBE849A276963348CF62D6346130267231DC1B1F597EA78F9FA3C1000B8D427",
+    "baseCommit":  "bee86f396e25de08d4b050ec91a9a4ec7bd92f1f",
+    "files":  [
+                  {
+                      "path":  "components/orders/OrderControls.tsx",
+                      "variants":  [
+                                       {
+                                           "before":  "47842a42263bd9f25d0e0956c237352dfc6cf565142d25c0e3615bae5576346b",
+                                           "after":  "a1e44cd1eb14229d09f22ae71f7a805bb7c71a27f6f233d65b061f505b56446b",
+                                           "folder":  "files"
+                                       },
+                                       {
+                                           "before":  "ec1099f02c2e99eebb5ac64bf16c4d6b7640ab58fc23dfb16e45e28ea5aee732",
+                                           "after":  "7fd20df830259c2ab17315768d6eb835863035fb688941890a44501f6470e674",
+                                           "folder":  "stock"
+                                       }
+                                   ]
+                  },
+                  {
+                      "path":  "domain/rules.ts",
+                      "variants":  [
+                                       {
+                                           "before":  "65eff21a9651542c65b5109eb1f4f80753adb86e7adfabb7f962feabc8dd4994",
+                                           "after":  "afeb62db104d08c1e1085519e9ee80dd6d77f44eaab3b7fb5cbdb6762d489d2a",
+                                           "folder":  "files"
+                                       }
+                                   ]
+                  },
+                  {
+                      "path":  "server/orders.ts",
+                      "variants":  [
+                                       {
+                                           "before":  "8e2e82853f5ff4539539705c5fe82c581a2b6480b29b6f015333f7fe43964670",
+                                           "after":  "401ee361d4cf91faa2f7a476c046c4c29a981f803066af873f4863708c57731e",
+                                           "folder":  "files"
+                                       }
+                                   ]
+                  }
+              ]
+}

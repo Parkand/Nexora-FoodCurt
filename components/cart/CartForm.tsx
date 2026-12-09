@@ -2,20 +2,26 @@
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, Plus, Minus } from "lucide-react";
+import { ShoppingBag, Plus, Minus, Store, Bike, CreditCard, Landmark, WalletCards } from "lucide-react";
+import DeliveryMap from "./DeliveryMap";
+import styles from "./CartForm.module.css";
 import { useBasket } from "../shared/BasketProvider";
 import { number, post, msg } from "../shared/client";
-import type { Actor, Settings } from "@/domain/types";
+import type { Actor, DeliveryPoint, Payment, Settings } from "@/domain/types";
 export default function CartForm({
   user,
   zones,
   demo,
   gateway,
+  mapKey,
+  canSearch,
 }: {
   user: Actor | null;
   zones: Settings["zones"];
   demo: boolean;
   gateway: boolean;
+  mapKey: string;
+  canSearch: boolean;
 }) {
   const basket = useBasket(),
     router = useRouter(),
@@ -23,7 +29,16 @@ export default function CartForm({
     [delivery, mode] = useState(false),
     [zone, select] = useState(zones[0]?.name || ""),
     [err, error] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [point, setPoint] = useState<DeliveryPoint | null>(null),
+    [address, setAddress] = useState(""),
+    [payment, setPayment] = useState<Payment>(demo || gateway ? "gateway" : "transfer");
+  const defaultPayment = demo || gateway ? "gateway" : "transfer";
+  const payments = [
+    ...((demo || gateway) ? [{ value: "gateway", label: demo ? "درگاه آزمایشی" : "درگاه بانکی", Icon: CreditCard }] as const : []),
+    { value: "transfer", label: "کارت‌به‌کارت", Icon: Landmark },
+    ...(delivery ? [{ value: "terminal", label: "کارت‌خوان پیک", Icon: WalletCards }] as const : []),
+  ] as const;
   const requestStorage="nx-request:"+(user?.id||"guest");
   useEffect(() => {
     key.current = sessionStorage.getItem(requestStorage) || crypto.randomUUID();
@@ -41,7 +56,7 @@ export default function CartForm({
       </div>
     );
   return (
-    <div className="split">
+    <div className={`split ${styles.cart}`}>
       <section className="panel">
         <h2>غذاهای انتخاب‌شده</h2>
         {basket.items.map(({ dish, qty }) => (
@@ -71,16 +86,20 @@ export default function CartForm({
         className="panel form"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (busy) return;
+          if (busy || !key.current || (delivery && !zone)) return;
           setBusy(true);
           error("");
-          const values = Object.fromEntries(new FormData(event.currentTarget));
+          const values = new FormData(event.currentTarget);
           try {
             const result = await post<{ code: string }>("checkout", {
-              ...values,
+              customer: values.get("customer"),
+              phone: values.get("phone"),
+              address: delivery ? address : "",
+              method: payment,
               key: key.current,
               mode: delivery ? "delivery" : "pickup",
-              zone,
+              zone: delivery ? zone : "",
+              ...(delivery && point ? {deliveryPoint: point} : {}),
               lines: basket.items.map((row) => ({
                 id: row.dish.id,
                 qty: row.qty,
@@ -97,16 +116,13 @@ export default function CartForm({
         }}
       >
         <h2>مشخصات سفارش</h2>
-        <label>
-          روش دریافت
-          <select
-            value={delivery ? "delivery" : "pickup"}
-            onChange={(e) => mode(e.target.value === "delivery")}
-          >
-            <option value="pickup">حضوری از کانتر</option>
-            <option value="delivery">ارسال با پیک</option>
-          </select>
-        </label>
+        <fieldset className={styles.group}>
+          <legend>روش دریافت</legend>
+          <div className={styles.options}>
+            <label className={styles.option}><input type="radio" name="receive" checked={!delivery} onChange={() => {mode(false); setPoint(null); if (payment === "terminal") setPayment(defaultPayment);}} /><Store size={19} /> حضوری از کانتر</label>
+            <label className={styles.option}><input type="radio" name="receive" checked={delivery} onChange={() => mode(true)} /><Bike size={19} /> ارسال با پیک</label>
+          </div>
+        </fieldset>
         <label>
           نام تحویل‌گیرنده
           <input name="customer" required maxLength={80} />
@@ -123,39 +139,33 @@ export default function CartForm({
         </label>
         {delivery && (
           <>
+            <fieldset className={styles.group}>
+              <legend>منطقهٔ ارسال</legend>
+              <div className={styles.options}>
+                {zones.map((z) => <label key={z.name} className={styles.option}><input type="radio" name="delivery-zone" checked={zone === z.name} onChange={() => select(z.name)} /><span>{z.name}<small>{number(z.fee)} تومان</small></span></label>)}
+              </div>
+              {!zones.length && <p>منطقه‌ای برای ارسال فعال نیست. دریافت حضوری را انتخاب کنید.</p>}
+            </fieldset>
+            <DeliveryMap apiKey={mapKey} canSearch={canSearch} point={point} setPoint={setPoint} setAddress={setAddress} />
             <label>
-              منطقه
-              <select value={zone} onChange={(e) => select(e.target.value)}>
-                {zones.map((z) => (
-                  <option key={z.name}>{z.name}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              نشانی
-              <textarea name="address" required minLength={6} />
+              نشانی و جزئیات تحویل
+              <textarea name="address" required minLength={6} value={address} onChange={e => setAddress(e.target.value)} />
             </label>
           </>
         )}
-        <label>
-          روش پرداخت
-          <select name="method">
-            <option value="transfer">کارت‌به‌کارت</option>
-            {(demo || gateway) && (
-              <option value="gateway">
-                {demo ? "درگاه آزمایشی" : "درگاه بانکی"}
-              </option>
-            )}
-            {delivery && <option value="terminal">کارت‌خوان پیک</option>}
-          </select>
-        </label>
+        <fieldset className={styles.group}>
+          <legend>روش پرداخت</legend>
+          <div className={styles.options}>
+            {payments.map(({value, label, Icon}) => <label key={value} className={styles.option}><input type="radio" name="method" value={value} checked={payment === value} onChange={() => setPayment(value)} required /><Icon size={19} /> {label}</label>)}
+          </div>
+        </fieldset>
         <div className="totals">
           <span>کرایه: {number(fee)}</span>
           <strong>جمع: {number(fee + basket.total)} تومان</strong>
         </div>
         {err && <p role="alert">{err}</p>}
         {user?.role === "customer" ? (
-          <button className="btn" disabled={busy}>
+          <button className="btn" disabled={busy || (delivery && !zone)}>
             ارسال برای بررسی غرفه‌ها
           </button>
         ) : (

@@ -27,8 +27,9 @@ export type BoardProps = {
   demo: boolean;
   code?: string;
   seconds: number;
+  kitchenCards?: boolean;
 };
-function OrderDialog({ code, children }: { code: string; children: ReactNode }) {
+function OrderDialog({ code, kitchen, children }: { code: string; kitchen: boolean; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -36,7 +37,7 @@ function OrderDialog({ code, children }: { code: string; children: ReactNode }) 
       <button type="button" className="action order-dialog-trigger" onClick={() => {
         dialog.current?.showModal();
         setOpen(true);
-      }}>جزئیات / ویرایش</button>
+      }}>{kitchen ? "جزئیات / اقدام" : "جزئیات / ویرایش"}</button>
       <dialog ref={dialog} className="order-dialog" aria-label={`جزئیات فیش ${code}`} onClose={() => setOpen(false)}>
         <div className="spread order-dialog-header">
           <h2>جزئیات فیش <b dir="ltr">{code}</b></h2>
@@ -50,7 +51,8 @@ function OrderDialog({ code, children }: { code: string; children: ReactNode }) 
 
 export default function OrderBoard(props: BoardProps) {
   const { user, initial, names } = props;
-  const compact = ["manager", "operations"].includes(user.role);
+  const kitchen = user.role === "stall" && props.kitchenCards === true;
+  const compact = kitchen || ["manager", "operations"].includes(user.role);
   const [orders, setOrders] = useState(initial),
     [filter, setFilter] = useState(props.code || ""),
     [error, setError] = useState(""),
@@ -183,9 +185,18 @@ export default function OrderBoard(props: BoardProps) {
             )}
             {compact ? (
               <>
-                <small>تأیید موجودی: {number(order.tickets.filter((ticket) => ["accepted", "cooking", "ready"].includes(ticket.state)).length)} از {number(order.tickets.length)} غرفه</small>
-                {!order.hold && order.dispatch === "waiting" && order.method === "transfer" && !order.paid && <p>در انتظار تأیید وصول کارت‌به‌کارت</p>}
-                <OrderDialog code={order.code}>
+                {kitchen ? order.tickets.map((ticket) => (
+                  <div className="spread" key={ticket.stall}>
+                    <small>{names[ticket.stall]} · {number(ticket.lines.reduce((count, line) => count + line.qty, 0))} قلم</small>
+                    <small className="state-tag" data-tone={ticket.state === "rejected" ? "bad" : ticket.state === "review" ? "wait" : "good"}>{labels[ticket.state]}</small>
+                  </div>
+                )) : (
+                  <>
+                    <small>تأیید موجودی: {number(order.tickets.filter((ticket) => ["accepted", "cooking", "ready"].includes(ticket.state)).length)} از {number(order.tickets.length)} غرفه</small>
+                    {!order.hold && order.dispatch === "waiting" && order.method === "transfer" && !order.paid && <p>در انتظار تأیید وصول کارت‌به‌کارت</p>}
+                  </>
+                )}
+                <OrderDialog code={order.code} kitchen={kitchen}>
                   {tickets}
                   {address}
                   <OrderControls {...props} order={order} onDone={refresh} />

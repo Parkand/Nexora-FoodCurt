@@ -1,0 +1,83 @@
+﻿{
+    "root":  "F:\\Nexora foodcurt",
+    "utc":  "2026-12-09T13:40:24.8459626Z",
+    "manifestSHA256":  "B5B80A2810E343E75EC64DE4EB8E24369E5C68A183B95537CD17713DD169C210",
+    "baseCommit":  "bee86f396e25de08d4b050ec91a9a4ec7bd92f1f",
+    "files":  [
+                  {
+                      "path":  "app/api/[action]/route.ts",
+                      "variants":  [
+                                       {
+                                           "before":  "51e826630b6d2791ab91fa922b513f56253290f2b7d41d069951b5f93c53b9c1",
+                                           "after":  "c42576d2df501681e617c56951cab3b9bcff86907531df4d8f5dd64b24b01c6d",
+                                           "folder":  "files"
+                                       }
+                                   ]
+                  },
+                  {
+                      "path":  "app/cart/page.tsx",
+                      "variants":  [
+                                       {
+                                           "before":  "c1c305afeda2aa78e358109b0ca893764f0a9d97f7a7840e5067a5be81fd1591",
+                                           "after":  "186b7e65deb3897b107f5192d629feac40af1052e562cd8b653388ecb4f8d678",
+                                           "folder":  "files"
+                                       }
+                                   ]
+                  },
+                  {
+                      "path":  "components/cart/CartForm.module.css",
+                      "variants":  [
+                                       {
+                                           "before":  "ABSENT",
+                                           "after":  "a5d83a1390023074bfb25cb8e1f5d74e74af5214d8c5ed8bfb6a4fdcbf81fa76",
+                                           "folder":  "files"
+                                       }
+                                   ]
+                  },
+                  {
+                      "path":  "components/cart/CartForm.tsx",
+                      "variants":  [
+                                       {
+                                           "before":  "14a99f03590ded62ef0766238037bcc462b4ba063feca9032077c591ef8c299a",
+                                           "after":  "a45db1c1ae18a9b3f7d3653ee5cbb8c0fad0e3953531439024d8448065f5479e",
+                                           "folder":  "files"
+                                       }
+                                   ]
+                  },
+                  {
+                      "path":  "components/cart/DeliveryMap.tsx",
+                      "variants":  [
+                                       {
+                                           "before":  "ABSENT",
+                                           "after":  "a1031b9c189fe77e9c4a7b042134fcf8bf1654a073740b52cbbe070f6b64b3df",
+                                           "folder":  "files"
+                                       }
+                                   ]
+                  },
+                  {
+                      "path":  "domain/types.ts",
+                      "variants":  [
+                                       {
+                                           "before":  "95cfb21a0e48436c469b7aaa3f5572eab53a8f01dbcd3b705c728b04c01594a8",
+                                           "after":  "a93d0600283fef7f877e4bab3381da48d44238ec0cf9367073ec871d4fdf20d7",
+                                           "folder":  "files"
+                                       }
+                                   ]
+                  },
+                  {
+                      "path":  "server/orders.ts",
+                      "variants":  [
+                                       {
+                                           "before":  "401ee361d4cf91faa2f7a476c046c4c29a981f803066af873f4863708c57731e",
+                                           "after":  "765db44f0c8cecfc0b5cd057468f9e0685180f63fa15448f01c70b3f9822d140",
+                                           "folder":  "files"
+                                       },
+                                       {
+                                           "before":  "8e2e82853f5ff4539539705c5fe82c581a2b6480b29b6f015333f7fe43964670",
+                                           "after":  "c875ccf0bd7589b68f476d0b1cde95ae99c6672b3959068b28f3930ff0bf365a",
+                                           "folder":  "stock"
+                                       }
+                                   ]
+                  }
+              ]
+}

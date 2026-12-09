@@ -71,6 +71,13 @@ export type Ticket = {
   readyAt?: string;
 };
 export type Payment = "gateway" | "transfer" | "terminal";
+export type DeliveryPoint = { lat: number; lng: number };
+export function isDeliveryPoint(value: unknown): value is DeliveryPoint {
+  if (!value || typeof value !== "object") return false;
+  const { lat, lng } = value as Partial<DeliveryPoint>;
+  return typeof lat === "number" && Math.abs(lat) <= 90 &&
+    typeof lng === "number" && Math.abs(lng) <= 180;
+}
 export type Order = {
   id: string;
   code: string;
@@ -78,6 +85,7 @@ export type Order = {
   customer: string;
   phone: string;
   address: string;
+  deliveryPoint?: DeliveryPoint;
   zone: string;
   mode: "pickup" | "delivery";
   created: string;

@@ -118,10 +118,9 @@ export function transition(
   switch (c.action) {
     case "accept": {
       const t = target();
-      insist(
-        !o.hold && t.state === "review" && now < o.quoteUntil,
-        "این نسخه قابل تأیید نیست",
-      );
+      insist(!o.hold, "تأیید موجودی ممکن نیست؛ سفارش متوقف شده است.");
+      insist(t.state === "review", "این فیش دیگر در وضعیت منتظر بررسی نیست.");
+      insist(now < o.quoteUntil, "مهلت تأیید موجودی این فیش گذشته است.");
       t.state = "accepted";
       t.promise = eta();
       break;

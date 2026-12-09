@@ -10,7 +10,9 @@ import {
   log,
   transition,
 } from "../domain/rules";
+import { isDeliveryPoint } from "../domain/types";
 import type {
+  DeliveryPoint,
   Order,
   Actor,
   Command,
@@ -28,6 +30,7 @@ export type Basket = {
   phone: string;
   mode: "delivery" | "pickup";
   address: string;
+  deliveryPoint?: DeliveryPoint;
   zone: string;
   method: Payment;
   lines: { id: string; qty: number }[];
@@ -89,6 +92,7 @@ export function view(order: Order, user: Actor) {
       code: order.code,
       created: order.created,
       due: order.due,
+      quoteUntil: order.quoteUntil,
       hold: order.hold,
       formal: order.formal,
       dispatch: order.dispatch,
@@ -109,6 +113,9 @@ export async function checkout(
 ): Promise<{ code: string }> {
   if (central()) return remoteCustomer(user, "checkout", input);
   const phone = mobile(input.phone);
+  insist(input.deliveryPoint === undefined ||
+    (input.mode === "delivery" && isDeliveryPoint(input.deliveryPoint)),
+    "موقعیت تحویل روی نقشه معتبر نیست");
   insist(
     user.role === "customer" && user.phone === phone,
     "شماره مشتری تأیید نشده",
@@ -167,6 +174,9 @@ export async function checkout(
       customer: input.customer,
       phone,
       address: input.mode === "pickup" ? "" : input.address,
+      ...(input.mode === "delivery" && input.deliveryPoint && {
+        deliveryPoint: { lat: input.deliveryPoint.lat, lng: input.deliveryPoint.lng },
+      }),
       zone: zone?.name || "",
       created: new Date().toISOString(),
       rev: 1,

@@ -1,0 +1,370 @@
+import { gatewayEnabled } from "./gateway";
+import { central, remoteCustomer } from "./sync";
+import { randomBytes, randomUUID } from "node:crypto";
+import {
+  advance,
+  canDecide,
+  insist,
+  membership,
+  mobile,
+  log,
+  transition,
+} from "../domain/rules";
+import type {
+  Order,
+  Actor,
+  Command,
+  Dish,
+  Ticket,
+  Payment,
+  Settings,
+  Stall,
+} from "../domain/types";
+import { db, tx, objects, event, hash, put, type Conn } from "./db";
+import { isDemo } from "./session";
+export type Basket = {
+  key: string;
+  customer: string;
+  phone: string;
+  mode: "delivery" | "pickup";
+  address: string;
+  zone: string;
+  method: Payment;
+  lines: { id: string; qty: number }[];
+};
+async function tickets(client: Conn, lines: Basket["lines"], mode: string) {
+  insist(
+    Array.isArray(lines) && lines.length > 0 && lines.length <= 80,
+    "سبد غذا خالی یا نامعتبر است",
+  );
+  const groups = new Map<string, Ticket>(),
+    ids = new Set<string>();
+  const stalls = (await client.query("SELECT data FROM objects WHERE kind='stall' ORDER BY id FOR SHARE")).rows.map(row => row.data as Stall),
+    now = new Date().toISOString();
+  for (const line of lines) {
+    insist(
+      !ids.has(line.id) &&
+        Number.isInteger(line.qty) &&
+        line.qty > 0 &&
+        line.qty <= 99,
+      "تعداد نامعتبر",
+    );
+    ids.add(line.id);
+    const dish = (
+      await client.query("SELECT data FROM dishes WHERE id=$1 FOR SHARE", [
+        line.id,
+      ])
+    ).rows[0]?.data as Dish;
+    insist(dish?.available, "غذا موجود نیست");
+    const stall = stalls.find((item) => item.id === dish.stall);
+    insist(
+      stall &&
+        membership(stall, mode, now) &&
+        (!stall.until || stall.until <= now),
+      "غرفه سفارش جدید نمی‌پذیرد",
+    );
+    const ticket: Ticket = groups.get(stall.id) || {
+      stall: stall.id,
+      state: "review",
+      version: 1,
+      lines: [],
+    };
+    ticket.lines.push({
+      id: dish.id,
+      qty: line.qty,
+      price: dish.price,
+      title: dish.title,
+      stall: stall.id,
+    });
+    groups.set(stall.id, ticket);
+  }
+  return [...groups.values()];
+}
+export function view(order: Order, user: Actor) {
+  const { token, phone, address, audit, ...safe } = order;
+  if (user.role === "stall")
+    return {
+      id: order.id,
+      rev: order.rev,
+      code: order.code,
+      created: order.created,
+      due: order.due,
+      quoteUntil: order.quoteUntil,
+      hold: order.hold,
+      formal: order.formal,
+      dispatch: order.dispatch,
+      tickets: order.tickets.filter((ticket) => ticket.stall === user.stall),
+    };
+  return {
+    ...safe,
+    phone: user.role === "customer" ? undefined : phone,
+    address,
+    audit: ["manager", "operations", "finance"].includes(user.role)
+      ? audit
+      : undefined,
+  };
+}
+export async function checkout(
+  user: Actor,
+  input: Basket,
+): Promise<{ code: string }> {
+  if (central()) return remoteCustomer(user, "checkout", input);
+  const phone = mobile(input.phone);
+  insist(
+    user.role === "customer" && user.phone === phone,
+    "شماره مشتری تأیید نشده",
+  );
+  insist(
+    ["pickup", "delivery"].includes(input.mode) &&
+      ["gateway", "transfer", "terminal"].includes(input.method),
+    "گزینه نامعتبر",
+  );
+  insist(
+    input.method !== "gateway" || isDemo() || gatewayEnabled(),
+    "درگاه فعال نیست",
+  );
+  insist(
+    input.method !== "terminal" || input.mode === "delivery",
+    "کارت‌خوان فقط برای پیک است",
+  );
+  insist(
+    input.customer?.trim() && input.customer.length <= 80,
+    "نام را وارد کنید",
+  );
+  return tx(async (client) => {
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+      input.key,
+    ]);
+    const existing = (
+      await client.query("SELECT data FROM orders WHERE request_key=$1", [
+        input.key,
+      ])
+    ).rows[0]?.data;
+    if (existing) {
+      insist(existing.phone === phone, "درخواست نامعتبر");
+      return { code: existing.code };
+    }
+    const groups = await tickets(client, input.lines, input.mode),
+      settings = (await objects<Settings>("settings", client))[0],
+      zone = settings?.zones.find((zone) => zone.name === input.zone);
+    insist(
+      input.mode === "pickup" || (zone && input.address.trim().length >= 6),
+      "نشانی و منطقه لازم است",
+    );
+    const fee = input.mode === "pickup" ? 0 : zone!.fee,
+      restricted =
+        input.mode === "delivery" &&
+        !!(
+          await client.query(
+            "SELECT 1 FROM objects WHERE kind='restriction' AND id=$1 AND data->>'active'='true'",
+            [phone],
+          )
+        ).rowCount;
+    insist(!restricted || input.method !== "terminal", "پیش‌پرداخت الزامی است");
+    const order: Order = {
+      id: randomUUID(),
+      token: randomBytes(32).toString("hex"),
+      code: randomBytes(6).toString("hex").toUpperCase(),
+      customer: input.customer,
+      phone,
+      address: input.mode === "pickup" ? "" : input.address,
+      zone: zone?.name || "",
+      created: new Date().toISOString(),
+      rev: 1,
+      mode: input.mode,
+      method: input.method,
+      paid: false,
+      paidAmount: 0,
+      formal: false,
+      restricted,
+      quoteUntil: new Date(Date.now() + 900000).toISOString(),
+      fee,
+      total:
+        fee +
+        groups
+          .flatMap((ticket) => ticket.lines)
+          .reduce((sum, line) => sum + line.price * line.qty, 0),
+      tickets: groups,
+      hold: "",
+      dispatch: "waiting",
+      audit: [],
+    };
+    log(order, user, "درخواست بررسی");
+    await client.query("INSERT INTO orders VALUES($1,$2,$3,$4,$5,1,$6)", [
+      order.id,
+      order.code,
+      hash(order.token),
+      phone,
+      input.key,
+      order,
+    ]);
+    await event(client, "order", order.id, 1, order);
+    return { code: order.code };
+  });
+}
+export async function list(user: Actor): Promise<ReturnType<typeof view>[]> {
+  if (central()) return remoteCustomer(user, "orders", {});
+  const filter =
+    user.role === "stall"
+      ? "WHERE data->'tickets' @> $1::jsonb"
+      : user.role === "customer"
+        ? "WHERE phone=$1"
+        : user.role === "courier"
+          ? "WHERE data->>'driver'=$1"
+          : "";
+  const params = !filter
+    ? []
+    : [
+        user.role === "stall"
+          ? JSON.stringify([{ stall: user.stall }])
+          : user.role === "customer"
+            ? user.phone
+            : user.id,
+      ];
+  return (
+    await db.query(
+      "SELECT data FROM orders " +
+        filter +
+        " ORDER BY data->>'created' DESC LIMIT 150",
+      params,
+    )
+  ).rows.map((row) => view(row.data, user));
+}
+export async function change(
+  user: Actor,
+  input: Command & { id: string; rev: number },
+): Promise<{ ok: boolean }> {
+  if (central()) return remoteCustomer(user, "command", input);
+  return tx(async (client) => {
+    const order = (
+      await client.query("SELECT data FROM orders WHERE id=$1 FOR UPDATE", [
+        input.id,
+      ])
+    ).rows[0]?.data as Order;
+    insist(
+      order && order.rev === input.rev,
+      "فیش تغییر کرده؛ دوباره بارگیری کنید",
+    );
+    if (["incident", "service-fault"].includes(input.action)) {
+      insist(
+        canDecide(user) &&
+          ["returned", "unclaimed"].includes(order.dispatch) &&
+          input.note &&
+          input.note.trim().length >= 3,
+        "علت عدم تحویل و دسترسی مسئول لازم است",
+      );
+      insist(
+        !order.audit.some((item) =>
+          ["incident", "service-fault"].includes(item.action),
+        ),
+        "علت این رخداد قبلاً ثبت شده",
+      );
+      if (input.action === "incident")
+        await put(client, "restriction", order.phone, {
+          active: true,
+          order: order.code,
+          reason: input.note,
+          by: user.name,
+        });
+      log(order, user, input.action, input.note);
+      order.rev++;
+    } else if (input.action === "replace") {
+      insist(
+        canDecide(user) &&
+          order.hold &&
+          input.consent &&
+          input.note &&
+          input.lines,
+        "رضایت مستند مشتری لازم است",
+      );
+      const next = await tickets(client, input.lines, order.mode);
+      for (const old of order.tickets) {
+        const updated = next.find((item) => item.stall === old.stall);
+        if (
+          updated &&
+          updated.lines.length === old.lines.length &&
+          updated.lines.every((line) =>
+            old.lines.some(
+              (previous) =>
+                previous.id === line.id &&
+                previous.qty === line.qty &&
+                previous.price === line.price &&
+                previous.title === line.title,
+            ),
+          ) &&
+          old.state !== "rejected"
+        )
+          Object.assign(updated, old);
+        else {
+          insist(!old.started, "فیش شروع‌شده قابل بازنویسی نیست");
+          if (updated) updated.version = old.version + 1;
+        }
+      }
+      const total =
+        order.fee +
+        next
+          .flatMap((item) => item.lines)
+          .reduce((sum, line) => sum + line.qty * line.price, 0);
+      insist(
+        !order.paid || total <= order.paidAmount,
+        "افزایش مبلغ پس از پرداخت نیازمند رسیدگی مالی است",
+      );
+      order.total = total;
+      if (order.paidAmount > total)
+        order.refund = { amount: order.paidAmount - total, state: "pending" };
+      order.tickets = next;
+      order.formal = false;
+      order.hold = "";
+      order.quoteUntil = new Date(Date.now() + 900000).toISOString();
+      order.dispatch = "waiting";
+      order.driver = undefined;
+      order.rev++;
+      log(order, user, "اصلاح با رضایت مشتری", input.note);
+      advance(order, new Date().toISOString());
+    } else if (input.action === "demo-pay") {
+      insist(
+        isDemo() &&
+          user.role === "customer" &&
+          order.phone === user.phone &&
+          order.method === "gateway" &&
+          !order.paid &&
+          !order.hold &&
+          order.dispatch === "waiting" &&
+          order.tickets.every((ticket) => ticket.state === "accepted") &&
+          Date.now() < Date.parse(order.quoteUntil),
+        "پرداخت مجاز نیست",
+      );
+      order.paid = true;
+      order.paidAmount = order.total;
+      order.payRef = "DEMO-" + randomUUID();
+      advance(order, new Date().toISOString());
+      order.rev++;
+      log(order, user, "پرداخت آزمایشی");
+    } else {
+      if (input.action === "assign")
+        insist(
+          (
+            await client.query(
+              "SELECT 1 FROM accounts WHERE id=$1 AND data->>'role'='courier'",
+              [input.driver],
+            )
+          ).rowCount,
+          "پیک را انتخاب کنید",
+        );
+      transition(order, user, input);
+      if (input.action === "receive")
+        await client.query("INSERT INTO payment_refs VALUES($1,$2,$3)", [
+          order.method,
+          order.payRef,
+          order.id,
+        ]);
+    }
+    await client.query("UPDATE orders SET data=$1,rev=$2 WHERE id=$3", [
+      order,
+      order.rev,
+      order.id,
+    ]);
+    await event(client, "order", order.id, order.rev, order);
+    return { ok: true };
+  });
+}

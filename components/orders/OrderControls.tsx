@@ -1,6 +1,6 @@
 "use client";
 import StallPicker from "@/components/stalls/StallPicker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { post, msg } from "../shared/client";
 import type { BoardProps, DisplayOrder } from "./OrderBoard";
 import { canDecide } from "@/domain/rules";
@@ -19,12 +19,28 @@ export default function OrderControls({
   drivers,
   dishes,
   demo,
+  kitchenCards,
   onDone,
 }: BoardProps & { order: DisplayOrder; onDone: () => Promise<void> }) {
   const [selected, choose] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const deadline = user.role === "stall" ? order.quoteUntil : undefined;
+  const [expiredDeadline, setExpiredDeadline] = useState<string>();
+  useEffect(() => {
+    if (!deadline) return;
+    const remaining = Date.parse(deadline) - Date.now();
+    if (!Number.isFinite(remaining)) return;
+    const timer = window.setTimeout(() => {
+      setExpiredDeadline(deadline);
+      choose((current) => current === "accept" ? "" : current);
+    }, Math.max(0, remaining));
+    return () => window.clearTimeout(timer);
+  }, [deadline]);
+  const expired = !!deadline && expiredDeadline === deadline;
+  const expiryMessage = "مهلت تأیید موجودی این فیش گذشته است.";
   const ops = ["manager", "operations"].includes(user.role),
+    iconActions = ops || (user.role === "stall" && kitchenCards === true),
     decision = canDecide(user),
     actions: Record<string, string> = {};
   if (
@@ -110,7 +126,11 @@ export default function OrderControls({
     actions.incident = "ثبت علت منتسب به مشتری";
     actions["service-fault"] = "ثبت خطای سرویس";
   }
-  const action = ops && !actions[selected] ? "" : selected;
+  const acceptExpired = expired && !!actions.accept;
+  const action =
+    (iconActions && !actions[selected]) || (acceptExpired && selected === "accept")
+      ? ""
+      : selected;
   if (!Object.keys(actions).length) return null;
   return (
     <form
@@ -118,6 +138,11 @@ export default function OrderControls({
       onSubmit={async (event) => {
         event.preventDefault();
         if (!action || busy) return;
+        if (action === "accept" && deadline && Date.parse(deadline) <= Date.now()) {
+          setExpiredDeadline(deadline);
+          choose("");
+          return;
+        }
         const form = new FormData(event.currentTarget),
           values = Object.fromEntries(form);
         setBusy(true);
@@ -158,7 +183,10 @@ export default function OrderControls({
         }
       }}
     >
-      {ops ? (
+      {acceptExpired && error !== expiryMessage && (
+        <p role="status" className="alert">{expiryMessage}</p>
+      )}
+      {iconActions ? (
         <fieldset className="order-action-picker" disabled={busy}>
           <legend>انتخاب اقدام</legend>
           <div className="order-action-grid">
@@ -168,6 +196,8 @@ export default function OrderControls({
                 type="button"
                 key={key}
                 aria-pressed={action === key}
+                disabled={key === "accept" && acceptExpired}
+                style={key === "accept" && acceptExpired ? { cursor: "not-allowed" } : undefined}
                 onClick={() => {
                   choose(action === key ? "" : key);
                   setError("");
@@ -193,7 +223,9 @@ export default function OrderControls({
           >
             <option value="">انتخاب اقدام…</option>
             {Object.entries(actions).map(([key, title]) => (
-              <option key={key} value={key}>{title}</option>
+              <option key={key} value={key} disabled={key === "accept" && acceptExpired}>
+                {title}
+              </option>
             ))}
           </select>
         </label>

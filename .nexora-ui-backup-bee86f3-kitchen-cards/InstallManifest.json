@@ -1,0 +1,23 @@
+﻿{
+    "root":  "F:\\Nexora foodcurt",
+    "utc":  "2026-12-09T12:59:57.6849176Z",
+    "manifestSHA256":  "41A9A02434351A8276A03EA59C45EED233B97A568DBB1FCBB05412AE9A137E6C",
+    "baseCommit":  "bee86f396e25de08d4b050ec91a9a4ec7bd92f1f",
+    "files":  [
+                  {
+                      "path":  "components/kitchen/KitchenForm.tsx",
+                      "before":  "2e13f23d0c03cb8e5fa284efbadde7b027f040761fbc79661763d0d4d7e96173",
+                      "after":  "0e3a6240b2fd16bb27d50ebae2f6fac7e17edb36a9839966dc478658754e5f99"
+                  },
+                  {
+                      "path":  "components/orders/OrderBoard.tsx",
+                      "before":  "21e669e0c3a1a31303c16d06ab39cd3589deecbb521361eea8adcb31749dbe2a",
+                      "after":  "673e859002ecadac8419236042c8081642a8a9063e3a76bf2eb5841cb1768e7c"
+                  },
+                  {
+                      "path":  "components/orders/OrderControls.tsx",
+                      "before":  "ec1099f02c2e99eebb5ac64bf16c4d6b7640ab58fc23dfb16e45e28ea5aee732",
+                      "after":  "47842a42263bd9f25d0e0956c237352dfc6cf565142d25c0e3615bae5576346b"
+                  }
+              ]
+}
