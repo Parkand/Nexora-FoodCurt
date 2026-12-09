@@ -24,6 +24,10 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
         [JSON.stringify(!!b.enabled), id],
       );
       insist(result.rowCount, "اپراتور یافت نشد");
+    } else if (action === "transfer-card") {
+      insist(user.role === "manager", "فقط مدیر مجاز است");
+      insist(typeof b.value === "string" && /^\d{16}$/.test(b.value), "شماره کارت باید ۱۶ رقم باشد");
+      await put(client, "transfer-card", "main", {number: b.value});
     } else if (action === "delivery-tariff") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       const value = b.value;

@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, Plus, Minus, Store, Bike, CreditCard, Landmark, WalletCards, Bookmark, Copy, MapPin } from "lucide-react";
+import { ShoppingBag, Plus, Minus, Store, Bike, CreditCard, Landmark, WalletCards, Bookmark, Copy, MapPin, Pencil } from "lucide-react";
 import DeliveryMap from "./DeliveryMap";
 import styles from "./CartForm.module.css";
 import { useBasket } from "../shared/BasketProvider";
-import { number, post, msg } from "../shared/client";
+import { number, post, msg, toast } from "../shared/client";
 import type { Actor, DeliveryPoint, Payment } from "@/domain/types";
 import type {SavedAddress} from "@/server/customer-addresses";
 import type {DeliveryQuote} from "@/server/delivery-quote";
@@ -31,7 +31,6 @@ export default function CartForm({
     router = useRouter(),
     key = useRef(""),
     [delivery, mode] = useState(true),
-    [err, error] = useState(""),
     [busy, setBusy] = useState(false),
     [point, setPoint] = useState<DeliveryPoint | null>(null),
     [confirmed, setConfirmed] = useState(false),
@@ -45,8 +44,7 @@ export default function CartForm({
   const [activeAddress, setActiveAddress] = useState("");
   const [addressLabel, setAddressLabel] = useState("");
   const [saving, setSaving] = useState(false);
-  const [addressNote, setAddressNote] = useState("");
-  const [copyNote, setCopyNote] = useState("");
+  const receiveDelivery = useRef(true);
   const customerId = user?.role === "customer" ? user.id : null;
   const card = transferCard.replace(/[\s-]/g, "");
   const hasCard = /^\d{16}$/.test(card);
@@ -57,11 +55,12 @@ export default function CartForm({
       if (!alive) return;
       setSaved(rows);
       setAddressMode(rows.length ? "saved" : "new");
+      if (rows.length === 1 && receiveDelivery.current) void confirmDestination(rows[0]);
     }).catch(() => {
       if (!alive) return;
       setSaved([]);
       setAddressMode("new");
-      setAddressNote("دریافت آدرس‌های ذخیره‌شده ممکن نبود؛ می‌توانید آدرس جدید وارد کنید.");
+      toast("دریافت آدرس‌های ذخیره‌شده ممکن نبود؛ می‌توانید آدرس جدید وارد کنید.",true);
     });
     return () => {alive = false;};
   }, [customerId]);
@@ -78,7 +77,8 @@ export default function CartForm({
   }, [requestStorage]);
   const waiting = delivery && (!confirmed || !point || !quote);
   const fee = delivery ? quote?.fee ?? 0 : 0;
-  const payable = basket.total + fee;
+  const toRial = (toman: number) => Math.round(toman * 10);
+  const payableRial = toRial(basket.total + fee);
   const addressRevision = useRef(0);
   const resolvedPoint = useRef("");
   const selectedPoint = useRef<DeliveryPoint | null>(null);
@@ -94,19 +94,20 @@ export default function CartForm({
   function editDestination() {setConfirmed(false); setQuote(null); setQuoteError("");}
   function switchAddress(next: "saved" | "new") {
     editDestination(); changePoint(null); setAddress(""); setActiveAddress("");
-    setAddressNote(""); setAddressLabel(""); setAddressMode(next);
+    setAddressLabel(""); setAddressMode(next);
+    if (receiveDelivery.current && next === "saved" && saved?.length === 1) void confirmDestination(saved[0]);
   }
   async function copy(value: string, label: string) {
-    try {await navigator.clipboard.writeText(value); setCopyNote(`${label} کپی شد.`);}
-    catch {setCopyNote("کپی خودکار ممکن نیست؛ مقدار را دستی انتخاب و کپی کنید.");}
+    try {await navigator.clipboard.writeText(value); toast(`${label} کپی شد.`);}
+    catch {toast("کپی خودکار ممکن نیست؛ مقدار را دستی انتخاب و کپی کنید.",true);}
   }
   async function saveAddress() {
     if (!customerId || !point || !quote || !confirmed || saving || address.trim().length < 6 || !addressLabel.trim()) return;
-    setSaving(true); setAddressNote("");
+    setSaving(true);
     try {
       setSaved(await post<SavedAddress[]>("customer-addresses", {op:"save", label:addressLabel, address, point}));
-      setAddressNote("نشانی در آدرس‌های من ذخیره شد.");
-    } catch (e) {setAddressNote(msg(e));}
+      toast("نشانی در آدرس‌های من ذخیره شد.");
+    } catch (e) {toast(msg(e),true);}
     finally {setSaving(false);}
   }
   async function confirmDestination(previous?: SavedAddress) {
@@ -115,7 +116,7 @@ export default function CartForm({
     if (previous) {changePoint(previous.point); setAddress(previous.address); setActiveAddress(previous.id);}
     const revision = addressRevision.current;
     const pointKey = `${destination.lat},${destination.lng}`;
-    setConfirmed(true); setQuoting(true); setQuote(null); setQuoteError(""); error("");
+    setConfirmed(true); setQuoting(true); setQuote(null); setQuoteError("");
     try {
       const result = await post<DeliveryQuote>("delivery-quote", {destination});
       setQuote(result);
@@ -123,8 +124,9 @@ export default function CartForm({
         setAddress(result.address);
         resolvedPoint.current = pointKey;
       }
+      if (!previous && !result.address) toast("نشانی خودکار در دسترس نیست؛ نشانی را دستی بررسی یا وارد کنید.",true);
     }
-    catch (e) {setQuoteError(msg(e));}
+    catch (e) {setQuoteError(msg(e)); toast(msg(e),true);}
     finally {setQuoting(false);}
   }
   if (!basket.items.length)
@@ -146,7 +148,7 @@ export default function CartForm({
             <img src={dish.image} alt="" />
             <div>
               <b>{dish.title}</b>
-              <small>{number(dish.price)} تومان</small>
+              <small>{number(toRial(dish.price))} ریال</small>
             </div>
             <div className="stepper">
               <button
@@ -164,16 +166,15 @@ export default function CartForm({
         ))}
         <Link href="/">افزودن غذای دیگر ←</Link>
         <dl className={styles.totals}>
-          <div><dt>جمع غذاها</dt><dd>{number(basket.total)} تومان</dd></div>
-          <div><dt>هزینهٔ ارسال</dt><dd>{quoting ? "در حال محاسبه…" : waiting ? "—" : `${number(fee)} تومان`}</dd></div>
-          <div><dt>مبلغ نهایی</dt><dd>{waiting ? "—" : `${number(payable)} تومان`}</dd></div>
+          <div><dt>جمع غذاها</dt><dd>{number(toRial(basket.total))} ریال</dd></div>
+          <div><dt>هزینهٔ ارسال</dt><dd>{quoting ? "در حال محاسبه…" : waiting ? "—" : `${number(toRial(fee))} ریال`}</dd></div>
+          <div><dt>مبلغ نهایی</dt><dd>{waiting ? "—" : `${number(payableRial)} ریال`}</dd></div>
         </dl>
         {user?.role === "customer" ? (
           <button type="submit" form="cart-checkout" className="btn" disabled={busy || waiting}>{busy ? "در حال ارسال…" : "اقدام به سفارش"}</button>
         ) : (
           <Link className="btn" href="/login?next=cart">ورود برای اقدام به سفارش</Link>
         )}
-        {err && <p role="alert">{err}</p>}
       </aside>
       <form
         id="cart-checkout"
@@ -182,7 +183,6 @@ export default function CartForm({
           event.preventDefault();
           if (busy || !key.current || waiting) return;
           setBusy(true);
-          error("");
           const values = new FormData(event.currentTarget);
           try {
             const result = await post<{ code: string }>("checkout", {
@@ -202,7 +202,7 @@ export default function CartForm({
             basket.clear();
             router.push("/tracking?code=" + result.code);
           } catch (e) {
-            error(msg(e));
+            toast(msg(e),true);
           } finally {
             setBusy(false);
           }
@@ -213,8 +213,8 @@ export default function CartForm({
         <fieldset className={styles.group} disabled={busy || quoting || saving}>
           <legend>روش دریافت</legend>
           <div className={styles.options}>
-            <label className={styles.option}><input type="radio" name="receive" checked={delivery} onChange={() => mode(true)} /><Bike size={19} /> ارسال با پیک</label>
-            <label className={styles.option}><input type="radio" name="receive" checked={!delivery} onChange={() => {mode(false); switchAddress(saved?.length ? "saved" : "new"); if (payment === "terminal") setPayment(defaultPayment);}} /><Store size={19} /> دریافت حضوری</label>
+            <label className={styles.option}><input type="radio" name="receive" checked={delivery} onChange={() => {receiveDelivery.current = true; mode(true); if (addressMode === "saved" && saved?.length === 1) void confirmDestination(saved[0]);}} /><Bike size={19} /> ارسال با پیک</label>
+            <label className={styles.option}><input type="radio" name="receive" checked={!delivery} onChange={() => {receiveDelivery.current = false; mode(false); switchAddress(saved?.length ? "saved" : "new"); if (payment === "terminal") setPayment(defaultPayment);}} /><Store size={19} /> دریافت حضوری</label>
           </div>
         </fieldset>
         <div className={styles.contact}>
@@ -238,57 +238,57 @@ export default function CartForm({
             <legend><MapPin size={17} aria-hidden="true" /> آدرس تحویل</legend>
             {customerId && saved === null ? <p role="status">در حال دریافت آدرس‌های من…</p> : <>
             {!!saved?.length && <div className={styles.options}>
-              <button className={styles.option} type="button" aria-pressed={addressMode === "saved"} style={addressMode === "saved" ? {borderColor:"#861c36",background:"#fff2f4"} : undefined} disabled={busy || quoting || saving} onClick={() => switchAddress("saved")}><Bookmark size={17} /> آدرس‌های من</button>
-              <button className={styles.option} type="button" aria-pressed={addressMode === "new"} style={addressMode === "new" ? {borderColor:"#861c36",background:"#fff2f4"} : undefined} disabled={busy || quoting || saving} onClick={() => switchAddress("new")}><Plus size={17} /> آدرس جدید</button>
+              <button className={styles.option} type="button" aria-pressed={addressMode === "saved"} style={addressMode === "saved" ? {borderColor:"#861c36",background:"#fff2f4"} : undefined} disabled={busy || quoting || saving} onClick={() => {if (addressMode !== "saved") switchAddress("saved");}}><Bookmark size={17} /> آدرس‌های من</button>
+              <button className={styles.option} type="button" aria-pressed={addressMode === "new"} style={addressMode === "new" ? {borderColor:"#861c36",background:"#fff2f4"} : undefined} disabled={busy || quoting || saving} onClick={() => {if (addressMode !== "new") switchAddress("new");}}><Plus size={17} /> آدرس جدید</button>
             </div>}
             {customerId && addressMode === "saved" ? <>
               <fieldset className={styles.group} disabled={busy || quoting}>
-                <legend>یکی از آدرس‌های ذخیره‌شده را انتخاب کنید</legend>
+                <legend>{saved?.length === 1 ? "آدرس ذخیره‌شده" : "یکی از آدرس‌های ذخیره‌شده را انتخاب کنید"}</legend>
                 {saved?.map(row => <label key={row.id} className={styles.option}>
                   <input type="radio" name="saved-address" checked={activeAddress === row.id} onChange={() => void confirmDestination(row)} />
                   <span><strong>{row.label}</strong><br />{row.address}</span>
                 </label>)}
               </fieldset>
               {quoting && <p role="status">در حال محاسبهٔ کرایه…</p>}
-              {quoteError && <p role="alert">{quoteError} {saved?.some(row => row.id === activeAddress) && <button type="button" disabled={busy || quoting} onClick={() => {const row = saved?.find(item => item.id === activeAddress); if (row) void confirmDestination(row);}}>تلاش دوباره</button>}</p>}
+              {quoteError && saved?.some(row => row.id === activeAddress) && <button type="button" disabled={busy || quoting} onClick={() => {const row = saved?.find(item => item.id === activeAddress); if (row) void confirmDestination(row);}}>تلاش دوباره</button>}
             </> : <>
             <DeliveryMap apiKey={mapKey} origin={origin} canSearch={canSearch} point={point} setPoint={changePoint} setAddress={setAddress} locked={confirmed || busy} />
-            <div>
-              {confirmed ? <button className="btn" type="button" disabled={busy || quoting || saving} onClick={editDestination}>ویرایش مقصد</button> :
-                <button className="btn" type="button" disabled={busy || !point || user?.role !== "customer"} onClick={() => void confirmDestination()}>تأیید مقصد</button>}
-              {quoteError ? <p role="alert">{quoteError}</p> : <p role="status">{quoting ? "در حال محاسبهٔ مسافت و کرایه…" : quote ? `مسافت مسیر پیک: ${(quote.meters / 1000).toLocaleString("fa-IR", {maximumFractionDigits:3})} کیلومتر` : user?.role !== "customer" ? "برای محاسبهٔ کرایه وارد حساب مشتری شوید." : "برای محاسبهٔ کرایه، مقصد را انتخاب و تأیید کنید."}</p>}
+            <div style={{display:"flex",alignItems:"center",gap:".5rem",flexWrap:"wrap"}}>
+              {quote && <span>مسافت مسیر پیک: {number(quote.meters / 1000)} کیلومتر</span>}
+              {quoting && <span role="status">در حال محاسبه…</span>}
+              <div style={{marginLeft:0,marginRight:"auto",display:"flex",gap:".5rem",alignItems:"center"}}>
+                <button className="btn" type="button" disabled={busy || quoting || !point || user?.role !== "customer" || !!quote} onClick={() => void confirmDestination()}>{quote ? "مقصد تأیید شد" : "تأیید مقصد"}</button>
+                {confirmed && <button type="button" aria-label="ویرایش مقصد" title="ویرایش مقصد" disabled={busy || quoting || saving} onClick={editDestination} style={{display:"grid",placeItems:"center",width:44,height:44,padding:0,background:"none",border:0,cursor:"pointer"}}><Pencil size={19} /></button>}
+              </div>
             </div>
             <label>
               نشانی و جزئیات تحویل
               <textarea name="address" required minLength={6} maxLength={500} readOnly={busy || saving} placeholder="نشانی، پلاک، طبقه و واحد" value={address} onChange={e => {addressRevision.current++; setAddress(e.target.value);}} />
             </label>
-          {quote && !quote.address && <p role="status">نشانی خودکار در دسترس نیست؛ لطفاً نشانی و جزئیات تحویل را دستی وارد یا بررسی کنید.</p>}
-          {customerId && confirmed && quote && <div className={styles.contact}>
+          {customerId && confirmed && quote && <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:".45rem",alignItems:"end"}}>
             <label>عنوان برای ذخیرهٔ اختیاری<input value={addressLabel} disabled={busy || saving} maxLength={40} placeholder="مثلاً خانه یا محل کار" onChange={e => setAddressLabel(e.target.value)} /></label>
-            <button className={styles.option} type="button" disabled={busy || saving || !addressLabel.trim() || address.trim().length < 6} onClick={() => void saveAddress()}><Bookmark size={17} /> {saving ? "در حال ذخیره…" : "ذخیره در آدرس‌های من"}</button>
+            <button type="button" aria-label="ذخیره در آدرس‌های من" title="ذخیره در آدرس‌های من" aria-busy={saving} disabled={busy || saving || !addressLabel.trim() || address.trim().length < 6} onClick={() => void saveAddress()} style={{display:"grid",placeItems:"center",width:44,height:44,padding:0,background:"none",border:0,cursor:"pointer"}}><Bookmark size={20} /></button>
           </div>}
           </>}
-          {addressNote && <p role="status">{addressNote}</p>}
           </>}
           </fieldset>
         )}
         <fieldset className={styles.group} disabled={busy}>
           <legend><WalletCards size={17} aria-hidden="true" /> روش پرداخت</legend>
-          <p role="status">مبلغ قابل پرداخت{delivery ? " با هزینهٔ ارسال" : ""}: {waiting ? "پس از تأیید مقصد مشخص می‌شود" : <strong>{number(payable)} تومان</strong>}</p>
+          <p role="status">مبلغ قابل پرداخت{delivery ? " با هزینهٔ ارسال" : ""}: {waiting ? (quoting ? "در حال محاسبهٔ کرایه…" : quoteError ? "کرایه محاسبه نشد؛ دوباره تلاش کنید" : "پس از انتخاب آدرس ذخیره‌شده یا تأیید مقصد جدید مشخص می‌شود") : <strong>{number(payableRial)} ریال</strong>}</p>
           <div className={styles.options}>
-            {payments.map(({value, label, Icon}) => <label key={value} className={styles.option}><input type="radio" name="method" value={value} checked={payment === value} onChange={() => {setPayment(value); setCopyNote("");}} required /><Icon size={19} /> {label}</label>)}
+            {payments.map(({value, label, Icon}) => <label key={value} className={styles.option}><input type="radio" name="method" value={value} checked={payment === value} onChange={() => {setPayment(value); if (value === "transfer" && !hasCard) toast("شماره کارت مقصد هنوز تنظیم نشده است.",true);}} required /><Icon size={19} /> {label}</label>)}
           </div>
-          {payment === "transfer" && <>
-            {hasCard ? <div aria-label="کارت مقصد" style={{background:"linear-gradient(135deg,#841c37,#481326)",borderRadius:"1rem",padding:"1rem",color:"white"}}>
-              <Landmark size={22} aria-hidden="true" /> کارت مقصد فودکورت
-              <p dir="ltr" style={{fontSize:"1.3rem",letterSpacing:".08em"}}>{card.match(/.{4}/g)?.join(" ")}</p>
-            </div> : <p role="status">شمارهٔ کارت مقصد هنوز توسط فودکورت تنظیم نشده است.</p>}
+          {payment === "transfer" && <div style={{display:"grid",gap:".65rem",marginBlockStart:".75rem"}}>
+            {hasCard ? <div aria-label="کارت مقصد" style={{display:"grid",gap:".65rem",background:"linear-gradient(135deg,#841c37,#481326)",borderRadius:"1rem",padding:"1rem",color:"white"}}>
+              <span style={{display:"flex",alignItems:"center",gap:".45rem"}}><Landmark size={20} aria-hidden="true" /> کارت مقصد فودکورت</span>
+              <p dir="ltr" style={{margin:0,textAlign:"center",fontSize:"clamp(1rem, 4vw, 1.3rem)",letterSpacing:".04em",fontVariantNumeric:"tabular-nums"}}>{card.match(/.{4}/g)?.join(" ")}</p>
+            </div> : null}
             <div className={styles.options}>
               {hasCard && <button type="button" className={styles.option} onClick={() => void copy(card, "شمارهٔ کارت")}><Copy size={17} /> کپی شماره کارت</button>}
-              <button type="button" className={styles.option} disabled={waiting || !hasCard} onClick={() => void copy(String(payable), "مبلغ به تومان")}><Copy size={17} /> کپی مبلغ نهایی (تومان)</button>
+              <button type="button" className={styles.option} disabled={waiting || !hasCard} onClick={() => void copy(String(payableRial), "مبلغ به ریال")}><Copy size={17} /> کپی مبلغ نهایی (ریال)</button>
             </div>
-            {copyNote && <p role="status">{copyNote}</p>}
-          </>}
+          </div>}
         </fieldset>
       </form>
     </div>

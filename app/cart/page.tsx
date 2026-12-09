@@ -1,3 +1,4 @@
+import {readTransferCard} from "@/server/transfer-card";
 import {redirect} from "next/navigation";
 import { gatewayEnabled } from "@/server/gateway";
 import { actor, isDemo } from "@/server/session";
@@ -23,7 +24,7 @@ export default async function Page() {
         demo={isDemo()}
         gateway={gatewayEnabled() || process.env.NODE_ROLE === "central"}
         origin={data.origin ?? foodCourtOrigin()}
-        transferCard={process.env.NEXORA_TRANSFER_CARD?.trim() || ""}
+        transferCard={user?.role === "customer" ? await readTransferCard() : ""}
         mapKey={process.env.NESHAN_WEB_MAP_KEY?.trim() || ""}
         canSearch={user?.role === "customer" && !!process.env.NESHAN_SEARCH_API_KEY?.trim()}
       />

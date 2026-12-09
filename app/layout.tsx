@@ -20,7 +20,7 @@ export const metadata = {
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const user=await actor();
   return (
-    <html lang="fa" dir="rtl">
+    <html lang="fa" dir="rtl" data-scroll-behavior="smooth">
       <body>
         <BasketProvider key={user?.id||"guest"} account={user?.id}>
           <a href="#main" className="skip">
