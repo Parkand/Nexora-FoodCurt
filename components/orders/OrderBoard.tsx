@@ -5,6 +5,20 @@ import type { Actor, Order, Ticket, Dish } from "@/domain/types";
 import { canDecide } from "@/domain/rules";
 import { post, number, msg, labels } from "../shared/client";
 import OrderControls from "./OrderControls";
+import courierStyles from "./CourierDialog.module.css";
+import { Bike, Check, CircleHelp, Clock, Package, PackageCheck, RotateCcw, Truck, UserCheck, X } from "lucide-react";
+import { StallMark } from "../stalls/StallPicker";
+
+const dispatchBadges: Record<string, { icon: typeof Check; tone: string }> = {
+  waiting: { icon: Clock, tone: "amber" },
+  queued: { icon: PackageCheck, tone: "teal" },
+  assigned: { icon: UserCheck, tone: "purple" },
+  route: { icon: Bike, tone: "blue" },
+  delivered: { icon: Check, tone: "green" },
+  returned: { icon: RotateCcw, tone: "orange" },
+  unclaimed: { icon: Truck, tone: "neutral" },
+  cancelled: { icon: X, tone: "red" },
+};
 export type DisplayOrder = Partial<Order> &
   Pick<
     Order,
@@ -29,7 +43,7 @@ export type BoardProps = {
   seconds: number;
   kitchenCards?: boolean;
 };
-function OrderDialog({ code, kitchen, children }: { code: string; kitchen: boolean; children: ReactNode }) {
+function OrderDialog({ code, kitchen, courier, children }: { code: string; kitchen: boolean; courier: boolean; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -37,8 +51,8 @@ function OrderDialog({ code, kitchen, children }: { code: string; kitchen: boole
       <button type="button" className="action order-dialog-trigger" onClick={() => {
         dialog.current?.showModal();
         setOpen(true);
-      }}>{kitchen ? "جزئیات / اقدام" : "جزئیات / ویرایش"}</button>
-      <dialog ref={dialog} className="order-dialog" aria-label={`جزئیات فیش ${code}`} onClose={() => setOpen(false)}>
+      }}>{courier ? "جزئیات و اقدامات" : kitchen ? "جزئیات / اقدام" : "جزئیات / ویرایش"}</button>
+      <dialog ref={dialog} className={courier ? `order-dialog ${courierStyles.dialog}` : "order-dialog"} aria-label={`جزئیات فیش ${code}`} onClose={() => setOpen(false)}>
         <div className="spread order-dialog-header">
           <h2>جزئیات فیش <b dir="ltr">{code}</b></h2>
           <button type="button" className="action" onClick={() => dialog.current?.close()}>بستن</button>
@@ -52,7 +66,8 @@ function OrderDialog({ code, kitchen, children }: { code: string; kitchen: boole
 export default function OrderBoard(props: BoardProps) {
   const { user, initial, names } = props;
   const kitchen = user.role === "stall" && props.kitchenCards === true;
-  const compact = kitchen || ["manager", "operations"].includes(user.role);
+  const courier = user.role === "courier";
+  const compact = kitchen || courier || ["manager", "operations"].includes(user.role);
   const [orders, setOrders] = useState(initial),
     [filter, setFilter] = useState(props.code || ""),
     [error, setError] = useState(""),
@@ -140,6 +155,23 @@ export default function OrderBoard(props: BoardProps) {
               </section>
           ));
           const address = order.address && <p>{order.address} · {order.phone}</p>;
+          const courierTickets = courier && order.tickets.length > 0 && (
+            <ul className={courierStyles.stalls} aria-label="غرفه‌ها و اقلام سفارش" role="list">
+              {order.tickets.map((ticket) => {
+                const stall = props.stalls.find((item) => item.id === ticket.stall) ?? {id: ticket.stall, name: names[ticket.stall] || "غرفه"};
+                return <li key={ticket.stall} className={courierStyles.row}>
+                  <span className={courierStyles.mark} aria-hidden="true"><Package size={15} /><StallMark stall={stall} /></span>
+                  <div className={courierStyles.stallInfo}>
+                    <div className={courierStyles.rowTitle}>
+                      <strong>{stall.name}</strong>
+                      <small className="state-tag" data-tone={ticket.state === "review" ? "wait" : ticket.state === "rejected" ? "bad" : "good"}>نسخه {number(ticket.version)} · {labels[ticket.state]}</small>
+                    </div>
+                    <span className={courierStyles.lines}>{ticket.lines.map((line) => `${line.title} × ${number(line.qty)}`).join("، ")}</span>
+                  </div>
+                </li>;
+              })}
+            </ul>
+          );
           const audit = order.audit && (
             <details>
               <summary>سابقه ثبت تصمیم‌ها</summary>
@@ -154,7 +186,13 @@ export default function OrderBoard(props: BoardProps) {
               <h2>
                 فیش <b dir="ltr">{order.code}</b>
               </h2>
-              <span className="pill">{labels[order.dispatch]}</span>
+              {courier ? (() => {
+                const { icon: StatusIcon, tone } = dispatchBadges[order.dispatch] ?? { icon: CircleHelp, tone: "neutral" };
+                return <span className={courierStyles.dispatchBadge} data-tone={tone}>
+                  <StatusIcon size={15} strokeWidth={2.5} aria-hidden="true" />
+                  {labels[order.dispatch] ?? "وضعیت نامشخص"}
+                </span>;
+              })() : <span className="pill">{labels[order.dispatch]}</span>}
             </div>
             <small>
               {new Date(order.created).toLocaleString("fa-IR", {
@@ -168,7 +206,7 @@ export default function OrderBoard(props: BoardProps) {
             {!order.formal && order.dispatch === "waiting" && (
               <p className="alert">درخواست بررسی اولیه — پخت را شروع نکنید.</p>
             )}
-            {order.due && (
+            {!courier && order.due && (
               <p>
                 موعد مشترک بسته‌بندی:{" "}
                 {new Date(order.due).toLocaleTimeString("fa-IR", {
@@ -185,7 +223,10 @@ export default function OrderBoard(props: BoardProps) {
             )}
             {compact ? (
               <>
-                {kitchen ? order.tickets.map((ticket) => (
+                {courier ? <>
+                  <small>{number(order.tickets.length)} غرفه · {number(order.tickets.reduce((total, ticket) => total + ticket.lines.reduce((count, line) => count + line.qty, 0), 0))} قلم</small>
+                  {order.address && <p>{order.address}</p>}
+                </> : kitchen ? order.tickets.map((ticket) => (
                   <div className="spread" key={ticket.stall}>
                     <small>{names[ticket.stall]} · {number(ticket.lines.reduce((count, line) => count + line.qty, 0))} قلم</small>
                     <small className="state-tag" data-tone={ticket.state === "rejected" ? "bad" : ticket.state === "review" ? "wait" : "good"}>{labels[ticket.state]}</small>
@@ -196,10 +237,14 @@ export default function OrderBoard(props: BoardProps) {
                     {!order.hold && order.dispatch === "waiting" && order.method === "transfer" && !order.paid && <p>در انتظار تأیید وصول کارت‌به‌کارت</p>}
                   </>
                 )}
-                <OrderDialog code={order.code} kitchen={kitchen}>
-                  {tickets}
+                <OrderDialog code={order.code} kitchen={kitchen} courier={courier}>
+                  {courier && order.due && <p>موعد مشترک بسته‌بندی: {new Date(order.due).toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran" })}</p>}
+                  {courier ? courierTickets : tickets}
                   {address}
-                  <OrderControls {...props} order={order} onDone={refresh} />
+                  {courier ? <section className={`panel order-board-card ${courierStyles.actions}`} aria-label="اقدامات مأموریت">
+                    <h2>اقدامات مأموریت</h2>
+                    <OrderControls {...props} order={order} onDone={refresh} />
+                  </section> : <OrderControls {...props} order={order} onDone={refresh} />}
                   {audit}
                 </OrderDialog>
               </>
