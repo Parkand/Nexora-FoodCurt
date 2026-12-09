@@ -1,0 +1,276 @@
+import type { Order, Ticket, Actor, Command, Stall } from "./types";
+export function insist(ok: unknown, msg: string): asserts ok {
+  if (!ok) throw new Error(msg);
+}
+export const norm = (s: string) =>
+  s
+    .trim()
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\s\u200c]+/g, " ");
+export const digits = (s: string) =>
+  s
+    .replace(/[۰-۹]/g, (x) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(x)))
+    .replace(/[٠-٩]/g, (x) => String("٠١٢٣٤٥٦٧٨٩".indexOf(x)));
+export function mobile(s: string) {
+  const phone = digits(s)
+    .replace(/[\s-]/g, "")
+    .replace(/^(\+98|0098)/, "0");
+  insist(/^09\d{9}$/.test(phone), "شماره موبایل معتبر نیست");
+  return phone;
+}
+export function membership(s: Stall, mode: string, at: string) {
+  return !s.archivedAt && s.active !== false && s.members.some(
+    (m) =>
+      m.start <= at &&
+      (!m.end || at < m.end) &&
+      m.call &&
+      (mode !== "delivery" || m.delivery),
+  );
+}
+export const canDecide = (a: Actor) =>
+  a.role === "manager" || (a.role === "operations" && a.decide === true);
+export const log = (
+  o: Order,
+  a: Actor,
+  action: string,
+  note = "",
+  at = new Date().toISOString(),
+) => o.audit.push({ at, by: a.name, action, note });
+export function advance(o: Order, now: string) {
+  if (
+    o.hold ||
+    ["cancelled", "returned", "delivered", "unclaimed"].includes(o.dispatch)
+  )
+    return;
+  if (
+    o.tickets.every((t) => !["review", "rejected"].includes(t.state)) &&
+    (!(o.method === "gateway" || o.restricted) || o.paid)
+  ) {
+    if (!o.formal && now >= o.quoteUntil) return;
+    o.formal = true;
+    o.due = o.tickets
+      .map((t) => t.promise || now)
+      .sort()
+      .at(-1);
+    if (
+      o.tickets.every((t) => t.state === "ready") &&
+      o.dispatch === "waiting"
+    ) {
+      o.dispatch = o.noDispatch ? "unclaimed" : "queued";
+      o.audit.push({
+        at: now,
+        by: "سامانه",
+        action: "آماده دریافت",
+        note: "همه بسته‌ها آماده‌اند",
+      });
+    }
+  }
+}
+export function transition(
+  o: Order,
+  a: Actor,
+  c: Command,
+  now = new Date().toISOString(),
+) {
+  const ops = ["operations", "manager"].includes(a.role),
+    decision = canDecide(a),
+    ticket = o.tickets.find(
+      (t) => t.stall === (a.role === "stall" ? a.stall : c.stall),
+    );
+  const target = (): Ticket => {
+    insist(ticket && (a.role === "stall" || decision), "دسترسی به فیش ندارید");
+    if (a.role === "stall" && c.stall)
+      insist(c.stall === a.stall, "دسترسی به غرفه دیگر ندارید");
+    return ticket;
+  };
+  insist(
+    !["delivered", "cancelled", "returned", "unclaimed"].includes(o.dispatch) ||
+      c.action === "refund",
+    "این سفارش بسته شده است",
+  );
+  const note = String(c.note || "")
+    .trim()
+    .slice(0, 800);
+  const reason = () =>
+    insist(note.length >= 3, "علت یا نام تأییدکننده را ثبت کنید");
+  const eta = () => {
+    insist(
+      Number.isInteger(c.minutes) && c.minutes! > 0 && c.minutes! <= 1440,
+      "دقیقه معتبر وارد کنید",
+    );
+    return new Date(Date.parse(now) + c.minutes! * 60000).toISOString();
+  };
+  switch (c.action) {
+    case "accept": {
+      const t = target();
+      insist(
+        !o.hold && t.state === "review" && now < o.quoteUntil,
+        "این نسخه قابل تأیید نیست",
+      );
+      t.state = "accepted";
+      t.promise = eta();
+      break;
+    }
+    case "reject": {
+      const t = target();
+      reason();
+      insist(t.state !== "ready", "فیش بسته‌بندی شده است");
+      if (t.state !== "cooking") t.state = "rejected";
+      o.hold = note;
+      break;
+    }
+    case "start": {
+      const t = target();
+      insist(
+        o.formal && !o.hold && t.state === "accepted",
+        "اجازه شروع پخت صادر نشده",
+      );
+      if (a.role !== "stall") reason();
+      t.state = "cooking";
+      t.started = now;
+      break;
+    }
+    case "ready": {
+      const t = target();
+      insist(t.state === "cooking", "ابتدا شروع پخت را ثبت کنید");
+      t.state = "ready";
+      t.readyAt = now;
+      break;
+    }
+    case "delay": {
+      const t = target();
+      insist(
+        ["accepted", "cooking"].includes(t.state),
+        "فیش در حال آماده‌سازی نیست",
+      );
+      t.promise = eta();
+      break;
+    }
+    case "cancel-request":
+      insist(
+        ops || (a.role === "customer" && a.phone === o.phone),
+        "دسترسی ندارید",
+      );
+      o.hold = "درخواست انصراف مشتری";
+      break;
+    case "resolve":
+      insist(decision && o.hold, "نیاز به مجوز تصمیم یا هشدار باز است");
+      reason();
+      for (const t of o.tickets)
+        if (t.state === "rejected") {
+          t.state = "review";
+          t.version++;
+        }
+      o.formal =
+        o.formal && o.tickets.every((ticket) => ticket.state !== "review");
+      o.hold = "";
+      o.quoteUntil = new Date(Date.parse(now) + 15 * 60000).toISOString();
+      break;
+    case "no-dispatch":
+      insist(
+        decision &&
+          o.hold &&
+          o.tickets.some((ticket) => ticket.started) &&
+          !["route", "delivered"].includes(o.dispatch),
+        "عدم اعزام مجاز نیست",
+      );
+      reason();
+      o.noDispatch = true;
+      o.dispatch = "waiting";
+      o.hold = "";
+      break;
+    case "cancel":
+      insist(
+        decision && o.hold && !o.tickets.some((t) => t.started),
+        "لغو خودکار پس از شروع پخت مجاز نیست",
+      );
+      reason();
+      o.dispatch = "cancelled";
+      if (o.paid) o.refund = { amount: o.paidAmount, state: "pending" };
+      break;
+    case "receive":
+      insist(
+        (ops ||
+          a.role === "finance" ||
+          (a.role === "courier" &&
+            o.driver === a.id &&
+            o.method === "terminal" &&
+            o.dispatch === "route")) &&
+          o.method !== "gateway" &&
+          !o.paid,
+        "ثبت وصول مجاز نیست",
+      );
+      insist(
+        c.amount === o.total && String(c.reference || "").trim().length >= 4,
+        "مبلغ یا مرجع وصول صحیح نیست",
+      );
+      o.paid = true;
+      o.paidAmount = o.total;
+      o.payRef = c.reference;
+      break;
+    case "assign":
+      insist(
+        ops &&
+          o.mode === "delivery" &&
+          !o.hold &&
+          o.dispatch === "queued" &&
+          c.driver,
+        "تخصیص مجاز نیست",
+      );
+      o.driver = c.driver;
+      o.dispatch = "assigned";
+      break;
+    case "collect":
+      insist(
+        a.role === "courier" &&
+          o.driver === a.id &&
+          o.dispatch === "assigned" &&
+          !o.hold,
+        "دریافت بسته مجاز نیست",
+      );
+      o.dispatch = "route";
+      break;
+    case "deliver":
+      insist(
+        !o.hold &&
+          o.paid &&
+          (o.mode === "pickup"
+            ? ops && o.dispatch === "queued"
+            : a.role === "courier" &&
+              o.driver === a.id &&
+              o.dispatch === "route"),
+        "پرداخت، آمادگی یا دسترسی تحویل تأیید نشده",
+      );
+      o.dispatch = "delivered";
+      break;
+    case "contact":
+      insist(a.role === "courier" && o.driver === a.id, "دسترسی ندارید");
+      reason();
+      break;
+    case "return":
+      insist(
+        a.role === "courier" && o.driver === a.id && o.dispatch === "route",
+        "مرجوعی مجاز نیست",
+      );
+      reason();
+      o.dispatch = "returned";
+      break;
+    case "refund":
+      insist(
+        (a.role === "finance" || a.role === "manager") &&
+          o.refund?.state === "pending" &&
+          c.reference,
+        "مرجع بازپرداخت الزامی است",
+      );
+      o.refund.state = "done";
+      o.refund.ref = c.reference;
+      break;
+    default:
+      throw Error("اقدام ناشناخته");
+  }
+  log(o, a, c.action, [note, c.reference].filter(Boolean).join(" · "), now);
+  advance(o, now);
+  o.rev++;
+  return o;
+}

@@ -53,6 +53,14 @@ export function advance(o: Order, now: string) {
       .map((t) => t.promise || now)
       .sort()
       .at(-1);
+    if (canStartCooking(o) && o.tickets.some((t) => t.state === "accepted")) {
+      for (const ticket of o.tickets) {
+        if (ticket.state !== "accepted") continue;
+        ticket.state = "cooking";
+        ticket.started = now;
+      }
+      o.audit.push({ at: now, by: "سامانه", action: "شروع خودکار پخت", note: "تأیید غرفه‌ها کامل و مانع پرداخت یا عملیات وجود ندارد" });
+    }
     if (
       o.tickets.every((t) => t.state === "ready") &&
       o.dispatch === "waiting"
@@ -66,6 +74,12 @@ export function advance(o: Order, now: string) {
       });
     }
   }
+}
+export function canStartCooking(o: Order) {
+  return o.formal && !o.hold && o.dispatch === "waiting" && !o.noDispatch &&
+    o.tickets.length > 0 &&
+    o.tickets.every((t) => ["accepted", "cooking", "ready"].includes(t.state)) &&
+    (!(o.method === "transfer" || o.method === "gateway" || o.restricted) || o.paid);
 }
 export function transition(
   o: Order,
@@ -123,7 +137,7 @@ export function transition(
     case "start": {
       const t = target();
       insist(
-        o.formal && !o.hold && t.state === "accepted",
+        canStartCooking(o) && t.state === "accepted",
         "اجازه شروع پخت صادر نشده",
       );
       if (a.role !== "stall") reason();
@@ -202,8 +216,12 @@ export function transition(
         "ثبت وصول مجاز نیست",
       );
       insist(
-        c.amount === o.total && String(c.reference || "").trim().length >= 4,
-        "مبلغ یا مرجع وصول صحیح نیست",
+        c.amount === o.total,
+        "مبلغ وصول با جمع فاکتور برابر نیست؛ تسویه ثبت نشد",
+      );
+      insist(
+        String(c.reference || "").trim().length >= 4,
+        "مرجع وصول معتبر وارد کنید",
       );
       o.paid = true;
       o.paidAmount = o.total;

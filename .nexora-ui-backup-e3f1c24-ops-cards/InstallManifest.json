@@ -1,0 +1,23 @@
+﻿{
+    "root":  "F:\\Nexora FoodCurt",
+    "utc":  "2026-12-09T09:24:53.9640679Z",
+    "manifestSHA256":  "6B2874A0DE04B1D886F0B27F2698E9864AD4DE3D2373627F8137AAEA6639DB7E",
+    "baseCommit":  "e3f1c242b08b906922d1c663053bf3cda617715c",
+    "files":  [
+                  {
+                      "path":  "app/stall-cards.css",
+                      "before":  "010d203dddc0f2e3ea75c41c35e6fc09432bd00f9a84c2cd8d5adb9f1f6ec124",
+                      "after":  "9548d382e41f6bf033690f7fe8d4c52da07d69d254b7c1729e81b9ca816a0da2"
+                  },
+                  {
+                      "path":  "components/orders/OrderBoard.tsx",
+                      "before":  "39a8d25b2950487ff1cf3e451dcf92d584a8245e549b588b1a765358ef1c85de",
+                      "after":  "1a85483f70579ba3a36ea58cb62183dcb69dd69528d6fc8c2478828991e7e293"
+                  },
+                  {
+                      "path":  "components/orders/OrderControls.tsx",
+                      "before":  "5e49dc1c3749003a08419eb641b783afc1e3ba47c3d7bb18564324e06db3d670",
+                      "after":  "38585f6074947c819a417ac2a5449a0dfdd847cb7ecd2ee10158023c556c0404"
+                  }
+              ]
+}

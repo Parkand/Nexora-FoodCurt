@@ -1,6 +1,6 @@
 "use client";
 import Notifications from "../workspace/Notifications";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import type { Actor, Order, Ticket, Dish } from "@/domain/types";
 import { canDecide } from "@/domain/rules";
 import { post, number, msg, labels } from "../shared/client";
@@ -28,8 +28,29 @@ export type BoardProps = {
   code?: string;
   seconds: number;
 };
+function OrderDialog({ code, children }: { code: string; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="action order-dialog-trigger" onClick={() => {
+        dialog.current?.showModal();
+        setOpen(true);
+      }}>جزئیات / ویرایش</button>
+      <dialog ref={dialog} className="order-dialog" aria-label={`جزئیات فیش ${code}`} onClose={() => setOpen(false)}>
+        <div className="spread order-dialog-header">
+          <h2>جزئیات فیش <b dir="ltr">{code}</b></h2>
+          <button type="button" className="action" onClick={() => dialog.current?.close()}>بستن</button>
+        </div>
+        {open && <div className="stack order-dialog-body">{children}</div>}
+      </dialog>
+    </>
+  );
+}
+
 export default function OrderBoard(props: BoardProps) {
   const { user, initial, names } = props;
+  const compact = ["manager", "operations"].includes(user.role);
   const [orders, setOrders] = useState(initial),
     [filter, setFilter] = useState(props.code || ""),
     [error, setError] = useState(""),
@@ -95,10 +116,38 @@ export default function OrderBoard(props: BoardProps) {
         )}
       </div>
       {error && <p role="alert">{error}</p>}
+      <div className={compact ? "order-board-grid" : "stack"}>
       {orders
         .filter((order) => order.code.includes(filter.toUpperCase().trim()))
-        .map((order) => (
-          <article className="panel" key={order.id}>
+        .map((order) => {
+          const tickets = order.tickets.map((ticket) => (
+              <section className="order-ticket" data-tone={ticket.state==="review"?"wait":ticket.state==="rejected"?"bad":"good"} key={ticket.stall}>
+                <div className="spread">
+                  <b>{names[ticket.stall]}</b>
+                  <small className="state-tag">
+                    نسخه {number(ticket.version)} · {labels[ticket.state]}
+                  </small>
+                </div>
+                <ul>
+                  {ticket.lines.map((line) => (
+                    <li key={line.id}>
+                      {line.title} × {number(line.qty)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+          ));
+          const address = order.address && <p>{order.address} · {order.phone}</p>;
+          const audit = order.audit && (
+            <details>
+              <summary>سابقه ثبت تصمیم‌ها</summary>
+              {order.audit.map((item, index) => (
+                <p key={index}><small>{item.by} · {item.action} · {item.note}</small></p>
+              ))}
+            </details>
+          );
+          return (
+          <article className={compact ? "panel order-board-card" : "panel"} key={order.id}>
             <div className="spread">
               <h2>
                 فیش <b dir="ltr">{order.code}</b>
@@ -125,49 +174,35 @@ export default function OrderBoard(props: BoardProps) {
                 })}
               </p>
             )}
-            {order.tickets.map((ticket) => (
-              <section className="order-ticket" data-tone={ticket.state==="review"?"wait":ticket.state==="rejected"?"bad":"good"} key={ticket.stall}>
-                <div className="spread">
-                  <b>{names[ticket.stall]}</b>
-                  <small className="state-tag">
-                    نسخه {number(ticket.version)} · {labels[ticket.state]}
-                  </small>
-                </div>
-                <ul>
-                  {ticket.lines.map((line) => (
-                    <li key={line.id}>
-                      {line.title} × {number(line.qty)}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+            {!compact && tickets}
             {order.total !== undefined && (
               <div className="invoice-strip" data-tone={order.paid?"good":"wait"}><strong>جمع فاکتور · {number(order.total)} تومان</strong><span className="state-tag">
                 {order.paid ? "وصول تأیید شده" : "پرداخت تأیید نشده"} ·{" "}
                 {labels[order.method || ""]}</span>
               </div>
             )}
-            {order.address && (
-              <p>
-                {order.address} · {order.phone}
-              </p>
-            )}
-            <OrderControls {...props} order={order} onDone={refresh} />
-            {order.audit && (
-              <details>
-                <summary>سابقه ثبت تصمیم‌ها</summary>
-                {order.audit.map((item, index) => (
-                  <p key={index}>
-                    <small>
-                      {item.by} · {item.action} · {item.note}
-                    </small>
-                  </p>
-                ))}
-              </details>
+            {compact ? (
+              <>
+                <small>تأیید موجودی: {number(order.tickets.filter((ticket) => ["accepted", "cooking", "ready"].includes(ticket.state)).length)} از {number(order.tickets.length)} غرفه</small>
+                {!order.hold && order.dispatch === "waiting" && order.method === "transfer" && !order.paid && <p>در انتظار تأیید وصول کارت‌به‌کارت</p>}
+                <OrderDialog code={order.code}>
+                  {tickets}
+                  {address}
+                  <OrderControls {...props} order={order} onDone={refresh} />
+                  {audit}
+                </OrderDialog>
+              </>
+            ) : (
+              <>
+                {address}
+                <OrderControls {...props} order={order} onDone={refresh} />
+                {audit}
+              </>
             )}
           </article>
-        ))}
+          );
+        })}
+      </div>
       {!orders.some((order) =>
         order.code.includes(filter.toUpperCase().trim()),
       ) && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}

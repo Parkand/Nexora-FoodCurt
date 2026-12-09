@@ -1,0 +1,28 @@
+﻿{
+    "root":  "F:\\Nexora FoodCurt",
+    "utc":  "2026-12-09T11:08:30.3822816Z",
+    "manifestSHA256":  "F923EA20BAEEA3037CA461E0F6E72D6E6B5264D2F8870A382E56B8F13A160D7D",
+    "baseCommit":  "e3f1c242b08b906922d1c663053bf3cda617715c",
+    "files":  [
+                  {
+                      "path":  "app/stall-cards.css",
+                      "before":  "417ba940a1eb827a1941e57af480dfc7312399947b9d2181693f321ebed1277a",
+                      "after":  "b906c4109a7587560d4afe104828dbe53802cbfbc9c8805f7b55877e82a01fd1"
+                  },
+                  {
+                      "path":  "components/orders/OrderBoard.tsx",
+                      "before":  "1a85483f70579ba3a36ea58cb62183dcb69dd69528d6fc8c2478828991e7e293",
+                      "after":  "21e669e0c3a1a31303c16d06ab39cd3589deecbb521361eea8adcb31749dbe2a"
+                  },
+                  {
+                      "path":  "components/orders/OrderControls.tsx",
+                      "before":  "38585f6074947c819a417ac2a5449a0dfdd847cb7ecd2ee10158023c556c0404",
+                      "after":  "ec1099f02c2e99eebb5ac64bf16c4d6b7640ab58fc23dfb16e45e28ea5aee732"
+                  },
+                  {
+                      "path":  "domain/rules.ts",
+                      "before":  "0568ce5e1e88eab8e6b37e0a61ef3f534cf196ebf33af767a330b37363b398dd",
+                      "after":  "65eff21a9651542c65b5109eb1f4f80753adb86e7adfabb7f962feabc8dd4994"
+                  }
+              ]
+}

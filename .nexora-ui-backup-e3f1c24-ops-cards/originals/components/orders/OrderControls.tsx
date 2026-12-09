@@ -1,0 +1,254 @@
+"use client";
+import StallPicker from "@/components/stalls/StallPicker";
+import { useState } from "react";
+import { post, msg } from "../shared/client";
+import type { BoardProps, DisplayOrder } from "./OrderBoard";
+import { canDecide } from "@/domain/rules";
+export default function OrderControls({
+  order,
+  user,
+  names, stalls,
+  drivers,
+  dishes,
+  demo,
+  onDone,
+}: BoardProps & { order: DisplayOrder; onDone: () => Promise<void> }) {
+  const [action, choose] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const ops = ["manager", "operations"].includes(user.role),
+    decision = canDecide(user),
+    actions: Record<string, string> = {};
+  if (
+    !["delivered", "cancelled", "returned", "unclaimed"].includes(
+      order.dispatch,
+    )
+  ) {
+    if (user.role === "stall" || decision) {
+      if (!order.hold && order.tickets.some((t) => t.state === "review"))
+        actions.accept = "تأیید موجودی";
+      if (
+        order.formal &&
+        !order.hold &&
+        order.tickets.some((t) => t.state === "accepted")
+      )
+        actions.start = "شروع پخت";
+      if (order.tickets.some((t) => t.state === "cooking"))
+        actions.ready = "بسته‌بندی شد";
+      actions.reject = "گزارش مشکل";
+      actions.delay = "اعلام تأخیر";
+    }
+    if ((ops || user.role === "customer") && !order.hold)
+      actions["cancel-request"] = "درخواست لغو";
+    if (decision && order.hold) {
+      actions.resolve = "رفع توقف";
+      actions.replace = "اصلاح اقلام";
+      if (order.tickets.some((t) => t.started) && order.dispatch !== "route")
+        actions["no-dispatch"] = "عدم اعزام پس از انصراف";
+      if (!order.tickets.some((t) => t.started))
+        actions.cancel = "لغو با تصمیم مسئول";
+    }
+    if (
+      !order.paid &&
+      order.method !== "gateway" &&
+      (ops ||
+        user.role === "finance" ||
+        (user.role === "courier" && order.method === "terminal"))
+    )
+      actions.receive = "ثبت وصول";
+    if (
+      !demo &&
+      user.role === "customer" &&
+      order.method === "gateway" &&
+      !order.paid &&
+      order.tickets.every((t) => t.state === "accepted")
+    )
+      actions.gateway = "ورود به درگاه";
+    if (
+      demo &&
+      user.role === "customer" &&
+      order.method === "gateway" &&
+      !order.paid &&
+      order.tickets.every((t) => t.state === "accepted")
+    )
+      actions["demo-pay"] = "پرداخت آزمایشی";
+    if (ops && order.mode === "delivery" && order.dispatch === "queued")
+      actions.assign = "تخصیص پیک";
+    if (user.role === "courier" && order.dispatch === "assigned")
+      actions.collect = "دریافت بسته";
+    if (user.role === "courier" && order.dispatch === "route") {
+      actions.contact = "ثبت تماس";
+      actions.return = "بازگشت سفارش";
+    }
+    if (
+      order.paid &&
+      (order.mode === "pickup"
+        ? ops && order.dispatch === "queued"
+        : user.role === "courier" && order.dispatch === "route")
+    )
+      actions.deliver = "تحویل به مشتری";
+  }
+  if (
+    ["manager", "finance"].includes(user.role) &&
+    order.refund?.state === "pending"
+  )
+    actions.refund = "ثبت بازپرداخت";
+  if (decision && ["returned", "unclaimed"].includes(order.dispatch)) {
+    actions.incident = "ثبت علت منتسب به مشتری";
+    actions["service-fault"] = "ثبت خطای سرویس";
+  }
+  if (!Object.keys(actions).length) return null;
+  return (
+    <form
+      className="form"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!action || busy) return;
+        const form = new FormData(event.currentTarget),
+          values = Object.fromEntries(form);
+        setBusy(true);
+        setError("");
+        try {
+          if (action === "gateway") {
+            const result = await post<{ url: string }>("gateway", {
+              id: order.id,
+              rev: order.rev,
+            });
+            window.location.assign(result.url);
+            return;
+          }
+          await post("command", {
+            ...values,
+            action,
+            id: order.id,
+            rev: order.rev,
+            minutes: Number(values.minutes),
+            amount: Number(values.amount),
+            consent: form.has("consent"),
+            lines:
+              action === "replace"
+                ? dishes
+                    .map((dish) => ({
+                      id: dish.id,
+                      qty: Number(form.get("qty-" + dish.id) || 0),
+                    }))
+                    .filter((line) => line.qty > 0)
+                : undefined,
+          });
+          choose("");
+          await onDone();
+        } catch (e) {
+          setError(msg(e));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label>
+        اقدام
+        <select
+          value={action}
+          onChange={(e) => {
+            choose(e.target.value);
+            setError("");
+          }}
+        >
+          <option value="">انتخاب اقدام…</option>
+          {Object.entries(actions).map(([key, title]) => (
+            <option key={key} value={key}>
+              {title}
+            </option>
+          ))}
+        </select>
+      </label>
+      {action && (
+        <>
+          {user.role !== "stall" &&
+            ["accept", "reject", "start", "delay", "ready"].includes(
+              action,
+            ) && (
+              <StallPicker options={stalls.filter(item=>order.tickets.some(ticket=>ticket.stall===item.id))} name="stall" label="فیش غرفه"/>
+            )}
+          {["accept", "delay"].includes(action) && (
+            <label>
+              دقیقه تا بسته‌بندی
+              <input name="minutes" type="number" min="1" max="1440" required />
+            </label>
+          )}
+          {[
+            "reject",
+            "cancel",
+            "resolve",
+            "return",
+            "contact",
+            "replace",
+            "no-dispatch",
+            "incident",
+            "service-fault",
+          ].includes(action) ||
+          (action === "start" && user.role !== "stall") ? (
+            <label>
+              دلیل، نام تأییدکننده یا شرح پیگیری
+              <textarea name="note" required minLength={3} />
+            </label>
+          ) : null}
+          {action === "replace" && (
+            <fieldset>
+              <legend>اقلام نهایی پس از توافق</legend>
+              {dishes.map((d) => (
+                <label key={d.id}>
+                  {d.title}
+                  <input
+                    type="number"
+                    min="0"
+                    max="99"
+                    name={"qty-" + d.id}
+                    defaultValue={
+                      order.tickets
+                        .flatMap((t) => t.lines)
+                        .find((l) => l.id === d.id)?.qty || 0
+                    }
+                  />
+                </label>
+              ))}
+              <label>
+                <span>
+                  <input type="checkbox" required name="consent" /> مشتری مبلغ،
+                  اقلام و موعد جدید را پذیرفت.
+                </span>
+              </label>
+            </fieldset>
+          )}
+          {["receive", "refund"].includes(action) && (
+            <label>
+              مرجع واقعی تراکنش
+              <input name="reference" required minLength={4} />
+            </label>
+          )}
+          {action === "receive" && (
+            <label>
+              مبلغ وصول‌شده (تومان)
+              <input type="number" name="amount" required />
+            </label>
+          )}
+          {action === "assign" && (
+            <label>
+              پیک
+              <select name="driver">
+                {drivers.map((driver) => (
+                  <option value={driver.id} key={driver.id}>
+                    {driver.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button className="btn" disabled={busy}>
+            {actions[action]}
+          </button>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}

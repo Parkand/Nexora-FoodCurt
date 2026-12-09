@@ -1,0 +1,13 @@
+﻿{
+    "root":  "F:\\Nexora FoodCurt",
+    "utc":  "2026-12-09T10:21:17.8045447Z",
+    "manifestSHA256":  "6AEE12DACB257997C914EC32743E29A5B2602CCA61AF546CD2F956A5C16EC4E7",
+    "baseCommit":  "e3f1c242b08b906922d1c663053bf3cda617715c",
+    "files":  [
+                  {
+                      "path":  "app/stall-cards.css",
+                      "before":  "9548d382e41f6bf033690f7fe8d4c52da07d69d254b7c1729e81b9ca816a0da2",
+                      "after":  "417ba940a1eb827a1941e57af480dfc7312399947b9d2181693f321ebed1277a"
+                  }
+              ]
+}

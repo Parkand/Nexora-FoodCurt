@@ -4,6 +4,14 @@ import { useState } from "react";
 import { post, msg } from "../shared/client";
 import type { BoardProps, DisplayOrder } from "./OrderBoard";
 import { canDecide } from "@/domain/rules";
+
+const actionIcons: Record<string, string> = {
+  accept: "✓", start: "♨", ready: "📦", reject: "⚠", delay: "◷",
+  "cancel-request": "⊘", resolve: "🔓", replace: "✎", "no-dispatch": "⏹",
+  cancel: "✕", receive: "💳", gateway: "↗", "demo-pay": "◇", assign: "🛵",
+  collect: "↓", contact: "☎", return: "↶", deliver: "✓", refund: "↩",
+  incident: "⚑", "service-fault": "⚙",
+};
 export default function OrderControls({
   order,
   user,
@@ -13,7 +21,7 @@ export default function OrderControls({
   demo,
   onDone,
 }: BoardProps & { order: DisplayOrder; onDone: () => Promise<void> }) {
-  const [action, choose] = useState(""),
+  const [selected, choose] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const ops = ["manager", "operations"].includes(user.role),
@@ -28,8 +36,13 @@ export default function OrderControls({
       if (!order.hold && order.tickets.some((t) => t.state === "review"))
         actions.accept = "تأیید موجودی";
       if (
+        user.role !== "stall" &&
         order.formal &&
         !order.hold &&
+        order.dispatch === "waiting" &&
+        !order.noDispatch &&
+        (!(order.method === "transfer" || order.method === "gateway" || order.restricted) || order.paid) &&
+        order.tickets.every((t) => ["accepted", "cooking", "ready"].includes(t.state)) &&
         order.tickets.some((t) => t.state === "accepted")
       )
         actions.start = "شروع پخت";
@@ -97,6 +110,7 @@ export default function OrderControls({
     actions.incident = "ثبت علت منتسب به مشتری";
     actions["service-fault"] = "ثبت خطای سرویس";
   }
+  const action = ops && !actions[selected] ? "" : selected;
   if (!Object.keys(actions).length) return null;
   return (
     <form
@@ -144,23 +158,46 @@ export default function OrderControls({
         }
       }}
     >
-      <label>
-        اقدام
-        <select
-          value={action}
-          onChange={(e) => {
-            choose(e.target.value);
-            setError("");
-          }}
-        >
-          <option value="">انتخاب اقدام…</option>
-          {Object.entries(actions).map(([key, title]) => (
-            <option key={key} value={key}>
-              {title}
-            </option>
-          ))}
-        </select>
-      </label>
+      {ops ? (
+        <fieldset className="order-action-picker" disabled={busy}>
+          <legend>انتخاب اقدام</legend>
+          <div className="order-action-grid">
+            {Object.entries(actions).map(([key, title]) => (
+              <button
+                className="order-action-card"
+                type="button"
+                key={key}
+                aria-pressed={action === key}
+                onClick={() => {
+                  choose(action === key ? "" : key);
+                  setError("");
+                }}
+              >
+                <span aria-hidden="true">{actionIcons[key]}</span>
+                {key === "receive" && order.method === "transfer"
+                  ? "تأیید وصول کارت‌به‌کارت"
+                  : title}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <label>
+          اقدام
+          <select
+            value={action}
+            onChange={(e) => {
+              choose(e.target.value);
+              setError("");
+            }}
+          >
+            <option value="">انتخاب اقدام…</option>
+            {Object.entries(actions).map(([key, title]) => (
+              <option key={key} value={key}>{title}</option>
+            ))}
+          </select>
+        </label>
+      )}
       {action && (
         <>
           {user.role !== "stall" &&
@@ -228,7 +265,8 @@ export default function OrderControls({
           {action === "receive" && (
             <label>
               مبلغ وصول‌شده (تومان)
-              <input type="number" name="amount" required />
+              <input type="number" name="amount" min="0" step="1" required
+                defaultValue={order.method === "transfer" ? order.total : undefined} />
             </label>
           )}
           {action === "assign" && (
