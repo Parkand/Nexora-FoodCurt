@@ -15,6 +15,7 @@ export default async function Page() {
   const central = process.env.NODE_ROLE === "central";
   return <>
     <Title tag="SETTINGS" title="تنظیمات" />
+    <p style={{textAlign:"center"}}><a className="btn" href="/settings/kiosk-payments">تنظیمات پرداخت سایت و کیوسک</a></p>
     <p style={{textAlign:"center"}}><a className="btn" href="/settings/kiosk-preview">پیش‌نمایش کیوسک</a></p>
     {central ? <p>تنظیمات مدیریتی را در پنل شعبه باز کنید.</p> : <div style={{display:"grid",gap:".65rem",maxWidth:"52rem",marginInline:"auto"}}>
       <details name="foodcourt-settings" className="panel"><summary style={summary}><MapPin size={17} aria-hidden="true" /> موقعیت فودکورت</summary>
