@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Title from "@/components/shared/PageTitle";
 import AdminForm from "@/components/admin/AdminForm";
 import { requireRole, directory } from "@/server/workspace";
@@ -18,6 +19,7 @@ export default async function Page() {
   return (
     <>
       <Title tag="STALL MANAGEMENT" title="مدیریت غرفه‌ها" />
+      {user.role === "manager" && <Link className="btn" href="/admin/location">موقعیت فودکورت</Link>}
       <div className="admin-console"><AdminForm {...{ user, stalls:stalls.filter(stall=>!stall.archivedAt), staff, settings: settings[0] }} /></div>
     </>
   );

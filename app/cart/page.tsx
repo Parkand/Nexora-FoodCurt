@@ -5,6 +5,13 @@ import { catalog } from "@/server/catalog";
 import CartForm from "@/components/cart/CartForm";
 import Title from "@/components/shared/PageTitle";
 export const dynamic = "force-dynamic";
+function foodCourtOrigin() {
+  const lat = process.env.FOODCOURT_ORIGIN_LAT?.trim();
+  const lng = process.env.FOODCOURT_ORIGIN_LNG?.trim();
+  if (!lat || !lng) return null;
+  const point = {lat: Number(lat), lng: Number(lng)};
+  return Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180 ? point : null;
+}
 export default async function Page() {
   const [user, data] = await Promise.all([actor(), catalog()]);
   if(user&&user.role!=="customer")redirect("/workspace");
@@ -13,9 +20,10 @@ export default async function Page() {
       <Title tag="YOUR SELECTION" title="سبد خرید" />
       <CartForm
         user={user}
-        zones={data.settings.zones}
         demo={isDemo()}
         gateway={gatewayEnabled() || process.env.NODE_ROLE === "central"}
+        origin={data.origin ?? foodCourtOrigin()}
+        transferCard={process.env.NEXORA_TRANSFER_CARD?.trim() || ""}
         mapKey={process.env.NESHAN_WEB_MAP_KEY?.trim() || ""}
         canSearch={user?.role === "customer" && !!process.env.NESHAN_SEARCH_API_KEY?.trim()}
       />

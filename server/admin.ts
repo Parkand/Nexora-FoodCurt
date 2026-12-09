@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Actor, Stall, Dish, Settings } from "../domain/types";
+import { isDeliveryPoint } from "../domain/types";
 import { canDecide, insist, norm, mobile } from "../domain/rules";
 import { db, event, put, tx } from "./db";
+import { isDeliveryTariff } from "./delivery-quote";
 import { registryAction } from "./registry";
 export async function manage(user: Actor, b: Record<string, unknown>) {
   return tx(async (client) => {
@@ -22,6 +24,16 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
         [JSON.stringify(!!b.enabled), id],
       );
       insist(result.rowCount, "اپراتور یافت نشد");
+    } else if (action === "delivery-tariff") {
+      insist(user.role === "manager", "فقط مدیر مجاز است");
+      const value = b.value;
+      insist(isDeliveryTariff(value), "نرخ کیلومتری یا سقف ارسال معتبر نیست");
+      await put(client, "delivery-tariff", "main", {rate: value.rate, maxKm: value.maxKm});
+    } else if (action === "foodcourt-origin") {
+      insist(user.role === "manager", "فقط مدیر مجاز است");
+      const point = b.value;
+      insist(isDeliveryPoint(point), "مختصات مبدأ معتبر نیست");
+      await put(client, "foodcourt-origin", "main", {lat: point.lat, lng: point.lng});
     } else if (action === "settings") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       const value = b.value as Settings;

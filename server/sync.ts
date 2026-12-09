@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { db, hash, tx, objects, put } from "./db";
 import type { Conn } from "./db";
 import { insist } from "../domain/rules";
-import type { Actor, Dish, Stall, Settings } from "../domain/types";
+import type { Actor, Dish, Stall, Settings, DeliveryPoint } from "../domain/types";
 export type Envelope = {
   id: string;
   kind: string;
@@ -11,6 +11,7 @@ export type Envelope = {
   data: unknown;
   seq: string;
 };
+import { readFoodCourtOrigin } from "./foodcourt-origin";
 export const central = () => process.env.NODE_ROLE === "central";
 export function authorizePeer(request: Request) {
   const token = process.env.SYNC_TOKEN;
@@ -110,6 +111,7 @@ export async function acceptBatch(
     dishes: Dish[];
     stalls: Omit<Stall, "notes" | "phone">[];
     settings: Settings;
+    origin?: DeliveryPoint | null;
   },
 ) {
   insist(central(), "نقش مرکز لازم است");
@@ -148,9 +150,10 @@ export async function pushOnce() {
       ({ id, name, members, until, active, archivedAt, slot, logo }) => ({ id, name, members, until, active, archivedAt, slot, logo }),
     );
     const settings = (await objects<Settings>("settings", client))[0];
+    const origin = await readFoodCourtOrigin(client);
     await peer(
       "/api/node/inbox",
-      { events, snapshot: { dishes, stalls, settings } },
+      { events, snapshot: { dishes, stalls, settings, origin } },
       process.env.CENTRAL_NODE_URL,
     );
     await client.query(

@@ -1,8 +1,10 @@
+import {customerAddresses} from "@/server/customer-addresses";
 import {taskAction} from "@/server/tasks";
 import {officeAction} from "@/server/office";
 import { entry } from "@/server/ledger";
 import { beginPayment } from "@/server/gateway";
-import { central } from "@/server/sync";
+import { central, remoteCustomer } from "@/server/sync";
+import { deliveryQuoteWithAddress, type DeliveryQuote } from "@/server/delivery-quote";
 import { notices } from "@/server/notices";
 import { availableAccounts,switchTestAccount } from "@/server/test-account";
 import { courierUpdate, suggestions } from "@/server/delivery";
@@ -51,6 +53,17 @@ export async function POST(
           return isDeliveryPoint(point) && typeof item?.title === "string" ? [{point, title: item.title, address: typeof item.address === "string" ? item.address : ""}] : [];
         }).slice(0, 6);
         return NextResponse.json(items, {headers: {"Cache-Control": "no-store"}});
+      }
+      if (action === "customer-addresses") {
+        insist(user.role === "customer", "فقط مشتری می‌تواند نشانی ذخیره کند");
+        await limit("customer-addresses:" + user.id, 40);
+        return NextResponse.json(await customerAddresses(user.id, body), {headers: {"Cache-Control": "no-store"}});
+      }
+      if (action === "delivery-quote") {
+        insist(user.role === "customer" && isDeliveryPoint(body?.destination), "مقصد یا حساب مشتری معتبر نیست");
+        await limit("delivery-quote:" + user.id, 30);
+        result = central() ? await remoteCustomer<DeliveryQuote>(user, action, body) : await deliveryQuoteWithAddress(body.destination);
+        return NextResponse.json(result, {headers: {"Cache-Control": "no-store"}});
       }
       if (central())
         insist(

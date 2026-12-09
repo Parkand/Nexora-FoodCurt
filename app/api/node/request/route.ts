@@ -1,3 +1,4 @@
+import { deliveryQuoteWithAddress } from "@/server/delivery-quote";
 import { beginPayment } from "@/server/gateway";
 import { authorizePeer, central } from "@/server/sync";
 import { checkout, change, list } from "@/server/orders";
@@ -17,6 +18,8 @@ export async function POST(request: Request) {
       };
     if (operation === "gateway")
       return Response.json(await beginPayment(user, body));
+    if (operation === "delivery-quote")
+      return Response.json(await deliveryQuoteWithAddress(body?.destination), {headers:{"Cache-Control":"no-store"}});
     if (operation === "checkout")
       return Response.json(await checkout(user, body));
     if (operation === "orders") return Response.json(await list(user));

@@ -1,3 +1,4 @@
+import { deliveryQuote } from "./delivery-quote";
 import { gatewayEnabled } from "./gateway";
 import { central, remoteCustomer } from "./sync";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -19,10 +20,9 @@ import type {
   Dish,
   Ticket,
   Payment,
-  Settings,
   Stall,
 } from "../domain/types";
-import { db, tx, objects, event, hash, put, type Conn } from "./db";
+import { db, tx, event, hash, put, type Conn } from "./db";
 import { isDemo } from "./session";
 export type Basket = {
   key: string;
@@ -31,7 +31,7 @@ export type Basket = {
   mode: "delivery" | "pickup";
   address: string;
   deliveryPoint?: DeliveryPoint;
-  zone: string;
+  expectedFee?: number;
   method: Payment;
   lines: { id: string; qty: number }[];
 };
@@ -113,9 +113,8 @@ export async function checkout(
 ): Promise<{ code: string }> {
   if (central()) return remoteCustomer(user, "checkout", input);
   const phone = mobile(input.phone);
-  insist(input.deliveryPoint === undefined ||
-    (input.mode === "delivery" && isDeliveryPoint(input.deliveryPoint)),
-    "موقعیت تحویل روی نقشه معتبر نیست");
+  insist(input.mode !== "delivery" || (isDeliveryPoint(input.deliveryPoint) && typeof input.address === "string" && input.address.trim().length >= 6),
+    "مقصد روی نقشه و نشانی تحویل لازم است");
   insist(
     user.role === "customer" && user.phone === phone,
     "شماره مشتری تأیید نشده",
@@ -150,14 +149,10 @@ export async function checkout(
       insist(existing.phone === phone, "درخواست نامعتبر");
       return { code: existing.code };
     }
-    const groups = await tickets(client, input.lines, input.mode),
-      settings = (await objects<Settings>("settings", client))[0],
-      zone = settings?.zones.find((zone) => zone.name === input.zone);
-    insist(
-      input.mode === "pickup" || (zone && input.address.trim().length >= 6),
-      "نشانی و منطقه لازم است",
-    );
-    const fee = input.mode === "pickup" ? 0 : zone!.fee,
+    const quote = input.mode === "delivery" ? await deliveryQuote(input.deliveryPoint, client) : null;
+    insist(!quote || quote.fee === input.expectedFee, "کرایه تغییر کرده است؛ مقصد را دوباره تأیید کنید");
+    const groups = await tickets(client, input.lines, input.mode);
+    const fee = quote?.fee ?? 0,
       restricted =
         input.mode === "delivery" &&
         !!(
@@ -177,7 +172,7 @@ export async function checkout(
       ...(input.mode === "delivery" && input.deliveryPoint && {
         deliveryPoint: { lat: input.deliveryPoint.lat, lng: input.deliveryPoint.lng },
       }),
-      zone: zone?.name || "",
+      zone: "",
       created: new Date().toISOString(),
       rev: 1,
       mode: input.mode,
