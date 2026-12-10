@@ -8,7 +8,49 @@
   padding: clamp(14px, 3vw, 25px);
 }
 .search h2 { margin: 0; font-size: clamp(1rem, 3vw, 1.25rem); }
-.fields { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: .25rem;
+  border: 1px solid #e0cfcf;
+  border-radius: 14px;
+  background: #f7f2f3;
+}
+.mode { position: relative; display: grid; min-width: 0; margin: 0; }
+.search .mode input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+.mode span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: .45rem .5rem;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--muted, #686168);
+  font-size: clamp(.82rem, 2.6vw, .95rem);
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.mode input:checked + span {
+  color: #861c36;
+  border-color: #861c36;
+  background: #fff;
+  font-weight: 800;
+}
+.mode input:focus-visible + span { outline: 2px solid #861c36; outline-offset: 2px; }
+@media (hover: hover) { .mode span:hover { color: #861c36; } }
 .field { display: grid; gap: .4rem; align-content: start; min-width: 0; margin: 0; }
 .search label { font-weight: 700; }
 .search p { margin: 0; font-size: .875rem; }
@@ -17,9 +59,6 @@
 .search .short::placeholder { font-size: 1rem; letter-spacing: normal; }
 .invoiceRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
 .invoiceRow button { min-height: 48px; white-space: nowrap; }
-@media (max-width: 600px) {
-  .fields { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 360px) {
   .invoiceRow { grid-template-columns: minmax(0, 1fr); }
 }

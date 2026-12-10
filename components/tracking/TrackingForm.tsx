@@ -7,6 +7,7 @@ import { isTrackingCode, normalizeTrackingDigits } from "../../domain/tracking-c
 import styles from "./TrackingLookup.module.css";
 
 type Props = Pick<BoardProps, "code" | "initial" | "demo"> & { gateway: boolean };
+type Mode = "short" | "invoice";
 const closed = new Set(["delivered", "cancelled", "returned", "unclaimed"]);
 const icons = [
   "M12 8v4l2 2m7-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
@@ -34,8 +35,14 @@ function TrackingCard({ order, demo, gateway, refresh }: Omit<Props, "code" | "i
   const phase = progress(order);
   const paused = ["cancelled", "returned", "unclaimed"].includes(order.dispatch);
   const labels = ["در حال تأیید", "در حال آماده‌سازی", pickup ? "آمادهٔ دریافت" : "در حال ارسال"];
-  const message = ({ cancelled: "سفارش لغو شد", returned: "سفارش برگشت خورد", unclaimed: "سفارش تحویل داده نشد", delivered: "سفارش تحویل شد" } as Record<string, string>)[order.dispatch]
-    || (order.hold ? "پیگیری سفارش در دست بررسی است" : "");
+  const terminal: Partial<Record<DisplayOrder["dispatch"], { text: string; status: "success" | "danger" }>> = {
+    delivered: { text: "سفارش تحویل شد", status: "success" },
+    cancelled: { text: "سفارش لغو شد", status: "danger" },
+    returned: { text: "سفارش برگشت خورد", status: "danger" },
+    unclaimed: { text: "سفارش تحویل داده نشد", status: "danger" },
+  };
+  const message = terminal[order.dispatch] ??
+    (order.hold ? { text: "پیگیری سفارش در دست بررسی است", status: "neutral" } : undefined);
   const canPay = (demo || gateway) && order.method === "gateway" && !order.paid && !order.hold &&
     order.dispatch === "waiting" && order.tickets.length > 0 &&
     order.tickets.every((ticket) => ticket.state === "accepted") &&
@@ -85,7 +92,7 @@ function TrackingCard({ order, demo, gateway, refresh }: Omit<Props, "code" | "i
           );
         })}
       </ol>
-      {message && <p className="customer-track-message">{message}</p>}
+      {message && <p className="customer-track-message" data-status={message.status}>{message.text}</p>}
       <div className="customer-track-actions">
         <details>
           <summary>جزئیات سفارش</summary>
@@ -110,6 +117,7 @@ function TrackingCard({ order, demo, gateway, refresh }: Omit<Props, "code" | "i
 }
 
 export default function TrackingForm({ code, initial, demo, gateway }: Props) {
+  const [mode, setMode] = useState<Mode>("short");
   const [orders, setOrders] = useState(initial);
   const [filter, setFilter] = useState(code || "");
   const [invoiceDraft, setInvoiceDraft] = useState(code || "");
@@ -131,7 +139,7 @@ export default function TrackingForm({ code, initial, demo, gateway }: Props) {
     return () => clearInterval(timer);
   }, [refresh, trackingCode]);
   useEffect(() => {
-    if (!isTrackingCode(trackingCode)) return;
+    if (mode !== "short" || !isTrackingCode(trackingCode)) return;
     let active = true;
     let busy = false;
     async function find() {
@@ -153,9 +161,20 @@ export default function TrackingForm({ code, initial, demo, gateway }: Props) {
       clearTimeout(start);
       clearInterval(timer);
     };
-  }, [trackingCode, lookupRetry]);
-  const visible = trackingCode ? (lookup?.code === trackingCode ? lookup.orders : []) :
-    orders.filter((order) => order.code.toUpperCase().includes(normalizeTrackingDigits(filter).trim().toUpperCase()));
+  }, [mode, trackingCode, lookupRetry]);
+  const invoiceFilter = normalizeTrackingDigits(filter).trim().toUpperCase();
+  const visible = trackingCode
+    ? (lookup?.code === trackingCode ? lookup.orders : [])
+    : mode === "invoice" && !invoiceFilter
+      ? []
+      : orders.filter((order) => order.code.toUpperCase().includes(invoiceFilter));
+  function switchMode(next: Mode) {
+    if (next === mode) return;
+    setMode(next);
+    setLookup(undefined);
+    setTrackingCode("");
+    setFilter("");
+  }
   const searchMessage = !trackingCode ? "" : !isTrackingCode(trackingCode) ? "هر چهار رقم را وارد کنید." :
     lookup?.code !== trackingCode ? "در حال جست‌وجو…" : lookup.error ? "جست‌وجو انجام نشد؛ اتصال را بررسی کنید." :
       !visible.length ? "سفارشی با این کد در حساب شما پیدا نشد." : "";
@@ -167,7 +186,20 @@ export default function TrackingForm({ code, initial, demo, gateway }: Props) {
     <div className="stack customer-track">
       <section className={`panel ${styles.search}`} aria-labelledby="tracking-lookup-title" dir="rtl">
         <h2 id="tracking-lookup-title">جست‌وجوی سفارش</h2>
-        <div className={styles.fields}>
+        <fieldset className={styles.modes}>
+          <legend className="customer-track-sr">نوع جست‌وجو</legend>
+          <label className={styles.mode}>
+            <input type="radio" name="tracking-mode" value="short" checked={mode === "short"}
+              onChange={() => switchMode("short")} />
+            <span>کد ۴ رقمی</span>
+          </label>
+          <label className={styles.mode}>
+            <input type="radio" name="tracking-mode" value="invoice" checked={mode === "invoice"}
+              onChange={() => switchMode("invoice")} />
+            <span>شمارهٔ کامل فاکتور</span>
+          </label>
+        </fieldset>
+        {mode === "short" ? (
           <div className={styles.field}>
             <label htmlFor="short-tracking-code">کد ۴ رقمی پیگیری</label>
             <input id="short-tracking-code" className={styles.short} type="text" inputMode="numeric"
@@ -181,6 +213,7 @@ export default function TrackingForm({ code, initial, demo, gateway }: Props) {
               }} />
             <p id="short-tracking-help">کد چهاررقمی روی رسید سفارش‌های جدید است.</p>
           </div>
+        ) : (
           <form className={styles.field} aria-label="جست‌وجو با شمارهٔ کامل فاکتور" onSubmit={(event) => {
             event.preventDefault();
             const invoice = normalizeTrackingDigits(invoiceDraft).trim();
@@ -197,13 +230,13 @@ export default function TrackingForm({ code, initial, demo, gateway }: Props) {
             </div>
             <p id="full-invoice-help">برای سفارش‌های قدیمی هم از شمارهٔ کامل استفاده کنید.</p>
           </form>
-        </div>
+        )}
         {searchMessage && <p role="status">{searchMessage}</p>}
         {!trackingCode && filter && <p role="status">{visible.length ? 'نتیجهٔ جست‌وجوی شمارهٔ فاکتور نمایش داده شد.' : 'سفارشی با این شماره در فهرست حساب شما پیدا نشد.'}</p>}
       </section>
       {!trackingCode && offline && <p role="status">فعلاً وضعیت سفارش به‌روزرسانی نشد.</p>}
       {visible.map((order) => <TrackingCard key={order.id} order={order} demo={demo} gateway={gateway} refresh={refreshVisible} />)}
-      {!trackingCode && !filter && !visible.length && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}
+      {mode === "short" && !trackingCode && !filter && !visible.length && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}
     </div>
   );
 }

@@ -7,6 +7,16 @@
   --brand: #a21f36;
   --soft: #f8e9e9;
   --shadow: 0 8px 30px #472b2510;
+  /* Status messages (tracking) */
+  --status-success: #166534;
+  --status-success-bg: #dcfce7;
+  --status-success-border: #4f9d6e;
+  --status-danger: #991b1b;
+  --status-danger-bg: #fee2e2;
+  --status-danger-border: #c96a72;
+  --status-neutral: #4b5563;
+  --status-neutral-bg: #f3f4f6;
+  --status-neutral-border: #8b9199;
   color-scheme: light;
 }
 html[data-theme="dark"] {
@@ -18,6 +28,15 @@ html[data-theme="dark"] {
   --brand: #fa8191;
   --soft: #40262a;
   --shadow: none;
+  --status-success: #b7f0c8;
+  --status-success-bg: #16352a;
+  --status-success-border: #4e9a74;
+  --status-danger: #ffc9c9;
+  --status-danger-bg: #3b1d20;
+  --status-danger-border: #b05862;
+  --status-neutral: #d6d3d1;
+  --status-neutral-bg: #2c2727;
+  --status-neutral-border: #7a716d;
   color-scheme: dark;
 }
 * {
@@ -823,4 +842,8 @@ main {
 .customer-track-actions details { width: 100%; }
 .customer-track-actions summary { cursor: pointer; width: fit-content; }
 .customer-track-message { font-size: .9rem; }
+.customer-track-message[data-status] { display: inline-flex; align-items: center; min-inline-size: 0; max-inline-size: 100%; padding: 5px 11px; border: 1px solid; border-radius: 999px; font-size: .88rem; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
+.customer-track-message[data-status="success"] { color: var(--status-success); background: var(--status-success-bg); border-color: var(--status-success-border); }
+.customer-track-message[data-status="danger"] { color: var(--status-danger); background: var(--status-danger-bg); border-color: var(--status-danger-border); }
+.customer-track-message[data-status="neutral"] { color: var(--status-neutral); background: var(--status-neutral-bg); border-color: var(--status-neutral-border); }
 .customer-track-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
