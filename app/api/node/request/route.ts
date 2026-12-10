@@ -22,7 +22,7 @@ export async function POST(request: Request) {
       return Response.json(await deliveryQuoteWithAddress(body?.destination), {headers:{"Cache-Control":"no-store"}});
     if (operation === "checkout")
       return Response.json(await checkout(user, body));
-    if (operation === "orders") return Response.json(await list(user));
+    if (operation === "orders") return Response.json(await list(user, body?.trackingCode));
     if (operation === "command" && body.action === "cancel-request")
       return Response.json(await change(user, body));
     throw Error("عملیات مشتری مجاز نیست");

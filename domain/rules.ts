@@ -211,6 +211,7 @@ export function transition(
             o.method === "terminal" &&
             o.dispatch === "route")) &&
           o.method !== "gateway" &&
+          (o.method !== "cashier" || (o.mode === "pickup" && !o.hold && o.dispatch === "queued" && o.tickets.length > 0 && o.tickets.every(t => t.state === "ready"))) &&
           !o.paid,
         "ثبت وصول مجاز نیست",
       );
@@ -219,12 +220,16 @@ export function transition(
         "مبلغ وصول با جمع فاکتور برابر نیست؛ تسویه ثبت نشد",
       );
       insist(
-        String(c.reference || "").trim().length >= 4,
+        String(c.reference || "").trim().length >= 4 && String(c.reference).trim().length <= 120,
         "مرجع وصول معتبر وارد کنید",
       );
+      if (o.method === "cashier") {
+        insist(c.counterTender === "cash" || c.counterTender === "card", "نوع تسویه در کانتر را مشخص کنید");
+        o.counterTender = c.counterTender;
+      }
       o.paid = true;
       o.paidAmount = o.total;
-      o.payRef = c.reference;
+      o.payRef = String(c.reference).trim();
       break;
     case "assign":
       insist(

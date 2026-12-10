@@ -18,9 +18,9 @@ import {roleNames} from "@/domain/test-accounts";
 import AccountMenu from "./AccountMenu";
 import NotificationBell from "./NotificationBell";
 import TestAccountSwitcher from "./TestAccountSwitcher";
-export function Brand() {
+export function Brand({href="/"}: {href?: string} = {}) {
   return (
-    <Link href="/" className="brand">
+    <Link href={href} className="brand">
       <span className="monogram">
         N<span>✦</span>
       </span>
@@ -31,7 +31,7 @@ export function Brand() {
     </Link>
   );
 }
-export default function Header({user,demo}:{user:Actor|null;demo:boolean}) {
+export default function Header({user,demo,kiosk=false,preview=false}:{user:Actor|null;demo:boolean;kiosk?:boolean;preview?:boolean}) {
   const role=user?.role;
   const path = usePathname(),
     cart = useBasket(),
@@ -44,8 +44,8 @@ export default function Header({user,demo}:{user:Actor|null;demo:boolean}) {
   return (
     <header className={user?"top signed-header":"top"}>
       <div className="nav wrap">
-        <Brand />
-        {!role && <nav>
+        <Brand href={preview ? "/settings/kiosk-preview" : kiosk ? "/kiosk" : "/"} />
+        {!role && !kiosk && <nav>
           <Link className={path === "/" ? "current" : ""} href="/">
             <Utensils size={16} /> منوی غذا
           </Link>
@@ -72,8 +72,8 @@ export default function Header({user,demo}:{user:Actor|null;demo:boolean}) {
           >
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          <a className="icon" href={process.env.NEXT_PUBLIC_ORDER_SITE_URL || (role&&role!=="customer"?"/?storefront=1":"/")} target="_blank" rel="noopener noreferrer" title="سایت سفارش (تب جدید)" aria-label="باز کردن سایت سفارش در تب جدید"><ExternalLink size={19}/></a>
-          {(!role||role==="customer")&&<Link className="bag" href="/cart">
+          {!kiosk && <a className="icon" href={process.env.NEXT_PUBLIC_ORDER_SITE_URL || (role&&role!=="customer"?"/?storefront=1":"/")} target="_blank" rel="noopener noreferrer" title="سایت سفارش (تب جدید)" aria-label="باز کردن سایت سفارش در تب جدید"><ExternalLink size={19}/></a>}
+          {!preview&&(!role||role==="customer")&&<Link className="bag" href={kiosk ? "/kiosk/cart" : "/cart"}>
             <ShoppingBag size={18} />
             <span>سبد سفارش</span>
             <b>{number(cart.count)}</b>

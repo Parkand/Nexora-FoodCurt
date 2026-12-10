@@ -1,0 +1,15 @@
+.previewBar{display:flex;justify-content:center;margin-block:0 1rem}
+.preview{display:inline-flex;align-items:center;justify-content:center;gap:.65rem}
+.preview svg{flex:none}
+.content{display:grid;gap:.85rem;margin-block-start:1rem}
+.content > p{margin:0}
+.content > button{justify-self:start}
+.channels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem}
+.methods{min-width:0;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 20%,transparent);border-radius:.75rem;padding:.65rem .9rem}
+.methods legend{font-weight:700;padding-inline:.35rem}
+.methods label{display:flex;align-items:center;gap:.55rem;min-height:2.4rem;cursor:pointer}
+.methods input[type=checkbox]{width:1.1rem;height:1.1rem;margin:0}
+.stands{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
+.stands li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.65rem;padding:.7rem .85rem;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 15%,transparent);border-radius:.65rem}
+.stands li span{min-width:0;overflow-wrap:anywhere}
+.stands small{display:block}

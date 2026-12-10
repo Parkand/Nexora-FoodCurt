@@ -3,6 +3,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS current_stall_slot ON objects (((data->>'slot'
 CREATE TABLE IF NOT EXISTS dishes(id text PRIMARY KEY,normalized text NOT NULL UNIQUE,data jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS orders(id uuid PRIMARY KEY, code text NOT NULL UNIQUE, token_hash text UNIQUE NOT NULL, phone text NOT NULL, request_key uuid NOT NULL UNIQUE, rev int NOT NULL, data jsonb NOT NULL);
 CREATE INDEX IF NOT EXISTS orders_phone ON orders(phone);
+-- Keep legacy orders unchanged; uniqueness applies to issued tracking codes only.
+CREATE UNIQUE INDEX IF NOT EXISTS orders_phone_tracking_code_uidx
+  ON orders (phone, (data->>'trackingCode')) WHERE data->>'trackingCode' IS NOT NULL;
 CREATE TABLE IF NOT EXISTS accounts(id text PRIMARY KEY,data jsonb NOT NULL,password_hash text);
 CREATE TABLE IF NOT EXISTS sessions(hash text PRIMARY KEY,actor text REFERENCES accounts(id),expires timestamptz NOT NULL);
 CREATE TABLE IF NOT EXISTS attempts(key text PRIMARY KEY,count int NOT NULL,until_at timestamptz NOT NULL);

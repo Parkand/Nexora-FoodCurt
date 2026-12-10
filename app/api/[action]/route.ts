@@ -82,7 +82,7 @@ export async function POST(
       else if (action === "routes") result = await suggestions(user);
       else if (action === "shift") result = await courierUpdate(user, body);
       else if (action === "checkout") result = await checkout(user, body);
-      else if (action === "orders") result = await list(user);
+      else if (action === "orders") result = await list(user, body?.trackingCode);
       else if (action === "command") result = await change(user, body);
       else if (action === "manage") result = await manage(user, body);
       else if (action === "formula")

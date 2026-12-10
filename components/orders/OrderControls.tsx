@@ -80,11 +80,12 @@ export default function OrderControls({
     if (
       !order.paid &&
       order.method !== "gateway" &&
+      (order.method !== "cashier" || (order.mode === "pickup" && !order.hold && order.dispatch === "queued" && order.tickets.length > 0 && order.tickets.every(t => t.state === "ready"))) &&
       (ops ||
         user.role === "finance" ||
         (user.role === "courier" && order.method === "terminal"))
     )
-      actions.receive = "ثبت وصول";
+      actions.receive = order.method === "cashier" ? "ثبت تسویه در کانتر" : "ثبت وصول";
     if (
       !demo &&
       user.role === "customer" &&
@@ -288,17 +289,25 @@ export default function OrderControls({
               </label>
             </fieldset>
           )}
+          {action === "receive" && order.method === "cashier" && <label>
+            نوع تسویه در کانتر
+            <select name="counterTender" required defaultValue="">
+              <option value="" disabled>انتخاب نوع تسویه</option>
+              <option value="cash">نقدی</option>
+              <option value="card">کارت‌خوان کانتر</option>
+            </select>
+          </label>}
           {["receive", "refund"].includes(action) && (
             <label>
-              مرجع واقعی تراکنش
-              <input name="reference" required minLength={4} />
+              {action === "receive" && order.method === "cashier" ? "شماره رسید نقدی یا مرجع تراکنش کارت‌خوان" : "مرجع واقعی تراکنش"}
+              <input name="reference" required minLength={4} maxLength={120} />
             </label>
           )}
           {action === "receive" && (
             <label>
               مبلغ وصول‌شده (تومان)
               <input type="number" name="amount" min="0" step="1" required
-                defaultValue={order.method === "transfer" ? order.total : undefined} />
+                defaultValue={order.method === "transfer" || order.method === "cashier" ? order.total : undefined} />
             </label>
           )}
           {action === "assign" && (

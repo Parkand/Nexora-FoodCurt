@@ -70,7 +70,7 @@ export type Ticket = {
   started?: string;
   readyAt?: string;
 };
-export type Payment = "gateway" | "transfer" | "terminal";
+export type Payment = "gateway" | "transfer" | "terminal" | "cashier";
 export type DeliveryPoint = { lat: number; lng: number };
 export function isDeliveryPoint(value: unknown): value is DeliveryPoint {
   if (!value || typeof value !== "object") return false;
@@ -79,6 +79,7 @@ export function isDeliveryPoint(value: unknown): value is DeliveryPoint {
     typeof lng === "number" && Math.abs(lng) <= 180;
 }
 export type Order = {
+  trackingCode?: string;
   id: string;
   code: string;
   token: string;
@@ -91,8 +92,10 @@ export type Order = {
   created: string;
   rev: number;
   method: Payment;
+  kioskDeviceId?: string;
   paid: boolean;
   paidAmount: number;
+  counterTender?: "cash" | "card";
   payRef?: string;
   formal: boolean;
   restricted: boolean;
@@ -123,6 +126,7 @@ export type Command = {
   reference?: string;
   minutes?: number;
   amount?: number;
+  counterTender?: "cash" | "card";
   consent?: boolean;
   lines?: { id: string; qty: number }[];
   driver?: string;

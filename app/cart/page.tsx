@@ -1,3 +1,4 @@
+import { readPaymentSettings } from "@/server/channel-payments";
 import {readTransferCard} from "@/server/transfer-card";
 import {redirect} from "next/navigation";
 import { gatewayEnabled } from "@/server/gateway";
@@ -14,7 +15,7 @@ function foodCourtOrigin() {
   return Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180 ? point : null;
 }
 export default async function Page() {
-  const [user, data] = await Promise.all([actor(), catalog()]);
+  const [user, data, config] = await Promise.all([actor(), catalog(), readPaymentSettings()]);
   if(user&&user.role!=="customer")redirect("/workspace");
   return (
     <>
@@ -22,6 +23,7 @@ export default async function Page() {
       <CartForm
         user={user}
         demo={isDemo()}
+        paymentConfig={config.site}
         gateway={gatewayEnabled() || process.env.NODE_ROLE === "central"}
         origin={data.origin ?? foodCourtOrigin()}
         transferCard={user?.role === "customer" ? await readTransferCard() : ""}

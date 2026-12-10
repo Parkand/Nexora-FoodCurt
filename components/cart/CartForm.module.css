@@ -1,5 +1,8 @@
 .cart { direction: rtl; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); grid-template-areas: "details summary"; gap: 1rem; align-items: start; max-width: 1160px; margin-inline: auto; }
 .cart > * { min-width: 0; padding: clamp(.8rem, 2vw, 1.25rem); }
+.cart.kiosk { grid-template-columns: minmax(0,1fr); grid-template-areas: "details" "summary"; }
+.kiosk .contact { grid-template-columns: minmax(0,1fr); }
+.kiosk :is(input:not([type=radio]), textarea, select) { min-height: 44px; }
 .details { grid-area: details; gap: .75rem; }
 .summary { grid-area: summary; }
 .cart h2 { margin: 0 0 .6rem; font-size: 1.15rem; }

@@ -1,0 +1,56 @@
+[
+  {
+    "rel": "domain/types.ts",
+    "saved": "0.original",
+    "originalHash": "eba9f7fd0a933a93333318cfb0bed68de62e27dff33680ec0c4753a3d3a2d936",
+    "installedHash": "21cf3c128f8c52b2bd0581977b9dd25ad0f7f95bd76d5104c8dff5f6d9b1fd32"
+  },
+  {
+    "rel": "db/001.sql",
+    "saved": "1.original",
+    "originalHash": "7d9bae494bae42e308105628cba56f74ebb714e58250600bdf5a68c1f2767650",
+    "installedHash": "3ca9e7b5c3f013ddb17fea8af8d046b9c2bd37d3f3ce01a3e4f00b1d8fcd77f7"
+  },
+  {
+    "rel": "server/orders.ts",
+    "saved": "2.original",
+    "originalHash": "1ade33cbdd6e6738cc5bd489b126f7db0c83b652281d5aa9756293feb32fb3dc",
+    "installedHash": "2bdcc061432a64f7be2f014938afdc6a95c813715287090b408421d3c68265df"
+  },
+  {
+    "rel": "app/api/[action]/route.ts",
+    "saved": "3.original",
+    "originalHash": "b1f46c2cecd72b15e15d926aab6f900b356d35fc90d467e3c4784e1ee9674f6a",
+    "installedHash": "84abf7789c25896adf0bc2f4ea109cfcf894405219962eda90d116c987f59bf4"
+  },
+  {
+    "rel": "app/api/node/request/route.ts",
+    "saved": "4.original",
+    "originalHash": "d2e707e787c4a1f96845df97a7078a9720fd32276df2910af6c0993280ebbca3",
+    "installedHash": "bd05d28116d91bad501aedcc908ee8df1c35a8bf7462af3318e72174c657fb27"
+  },
+  {
+    "rel": "components/tracking/TrackingForm.tsx",
+    "saved": "5.original",
+    "originalHash": "ef7dfd29a9d8f495b0ff4640a17bb658f995d7a14b7595f4830b9bac34c19347",
+    "installedHash": "fe2e4ba68985ebd0b9e85c463ebbd465f77a406c353d769f08aae332548a0719"
+  },
+  {
+    "rel": "components/cart/CartForm.tsx",
+    "saved": "6.original",
+    "originalHash": "0cc412db6cdccfa11d9c7accc793099a0c3231fe171aaef98d7a2c5ec78bdef1",
+    "installedHash": "364e6dd6f5d0b3dbdb52e945365b9e72c18ee93d27fab32d452a212cbecfa098"
+  },
+  {
+    "rel": "domain/tracking-code.ts",
+    "saved": null,
+    "originalHash": null,
+    "installedHash": "fe3281e05761aa00ec6f38556aa31e204bd4a4e6a9106f846af7259b775a15e9"
+  },
+  {
+    "rel": "components/tracking/TrackingLookup.module.css",
+    "saved": null,
+    "originalHash": null,
+    "installedHash": "4882f7c710fb38cf13db98f37231c5f8c3153d475389c7fa88995fb3891217e8"
+  }
+]

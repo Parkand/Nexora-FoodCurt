@@ -10,7 +10,8 @@ import "./panel-header.css";
 import "./stall-cards.css";
 import PanelSidebar from "@/components/workspace/PanelSidebar";
 import { actor, isDemo } from "@/server/session";
-import { BasketProvider } from "@/components/shared/BasketProvider";
+import StoreShell from "@/components/shared/StoreShell";
+import "./kiosk-portrait.css";
 import NetworkState from "@/components/shared/NetworkState";
 import Header, { Brand } from "@/components/shared/Header";
 export const metadata = {
@@ -22,22 +23,13 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <html lang="fa" dir="rtl" data-scroll-behavior="smooth">
       <body>
-        <BasketProvider key={user?.id||"guest"} account={user?.id}>
-          <a href="#main" className="skip">
-            رفتن به محتوا
-          </a>
-          <Header user={user} demo={isDemo()} />
-          <NetworkState /><ToastHost/>
-          <div className={user?"panel-layout":"wrap"}>
-            {user&&<PanelSidebar user={user}/>}
-            <main id="main">{children}</main>
-          </div>
-          <footer className="wrap">
-            <Brand />
-            <span>آشپزخانه‌های مستقل، یک میز مشترک.</span>
-            <small dir="ltr">NEXORA · FOOD HALL</small>
-          </footer>
-        </BasketProvider>
+        <NetworkState /><ToastHost />
+        <StoreShell account={user?.id} demo={isDemo()}
+          header={<Header user={user} demo={isDemo()} />}
+          sidebar={user && <PanelSidebar user={user} />}
+          footer={<footer className="wrap"><Brand /><span>آشپزخانه‌های مستقل، یک میز مشترک.</span><small dir="ltr">NEXORA · FOOD HALL</small></footer>}>
+          {children}
+        </StoreShell>
       </body>
     </html>
   );

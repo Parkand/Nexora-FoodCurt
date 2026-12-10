@@ -218,7 +218,7 @@ export default function OrderBoard(props: BoardProps) {
             {order.total !== undefined && (
               <div className="invoice-strip" data-tone={order.paid?"good":"wait"}><strong>جمع فاکتور · {number(order.total)} تومان</strong><span className="state-tag">
                 {order.paid ? "وصول تأیید شده" : "پرداخت تأیید نشده"} ·{" "}
-                {labels[order.method || ""]}</span>
+                {labels[order.method || ""]}{order.counterTender === "cash" ? " · نقدی" : order.counterTender === "card" ? " · کارت‌خوان کانتر" : ""}</span>
               </div>
             )}
             {compact ? (

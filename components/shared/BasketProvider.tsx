@@ -10,11 +10,12 @@ type Cart = {
   total: number;
 };
 const Context = createContext<Cart | null>(null);
-export function BasketProvider({ children,account }: { children: React.ReactNode;account?:string }) {
+export function BasketProvider({ children,account,kiosk=false }: { children: React.ReactNode;account?:string;kiosk?:boolean }) {
   const storage=account?"nx-cart:"+account:"nx-cart";
   const [items, set] = useState<Item[]>([]),
     [hydrated, ready] = useState(false);
   useEffect(() => {
+    if (kiosk) return; // Shared device: never restore a previous customer’s basket.
     try {
       const saved=localStorage.getItem(storage),guest=localStorage.getItem("nx-cart");
       const value = JSON.parse(saved || guest || "[]");
@@ -27,10 +28,10 @@ export function BasketProvider({ children,account }: { children: React.ReactNode
         );
     } catch {}
     ready(true);
-  }, [account,storage]);
+  }, [account,storage,kiosk]);
   useEffect(() => {
-    if (hydrated) localStorage.setItem(storage, JSON.stringify(items));
-  }, [items, hydrated,storage]);
+    if (!kiosk && hydrated) localStorage.setItem(storage, JSON.stringify(items));
+  }, [items, hydrated,storage,kiosk]);
   const update = (dish: Dish, delta: number) =>
     set((prev) => {
       const qty = Math.min(

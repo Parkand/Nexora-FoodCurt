@@ -14,14 +14,18 @@ export default function CartForm({
   user,
   demo,
   gateway,
+  paymentConfig,
   transferCard,
   mapKey,
   canSearch,
   origin,
+  kiosk = false,
 }: {
   user: Actor | null;
   demo: boolean;
   gateway: boolean;
+  kiosk?: boolean;
+  paymentConfig: Record<Exclude<Payment, "terminal">, boolean>;
   transferCard: string;
   mapKey: string;
   canSearch: boolean;
@@ -30,7 +34,7 @@ export default function CartForm({
   const basket = useBasket(),
     router = useRouter(),
     key = useRef(""),
-    [delivery, mode] = useState(true),
+    [delivery, mode] = useState(!kiosk),
     [busy, setBusy] = useState(false),
     [point, setPoint] = useState<DeliveryPoint | null>(null),
     [confirmed, setConfirmed] = useState(false),
@@ -38,14 +42,17 @@ export default function CartForm({
     [quoting, setQuoting] = useState(false),
     [quoteError, setQuoteError] = useState(""),
     [address, setAddress] = useState(""),
-    [payment, setPayment] = useState<Payment>(demo || gateway ? "gateway" : "transfer");
+    [selection, setPayment] = useState<Payment>();
   const [saved, setSaved] = useState<SavedAddress[] | null>(null);
   const [addressMode, setAddressMode] = useState<"saved" | "new">("saved");
   const [activeAddress, setActiveAddress] = useState("");
   const [addressLabel, setAddressLabel] = useState("");
   const [saving, setSaving] = useState(false);
-  const receiveDelivery = useRef(true);
-  const customerId = user?.role === "customer" ? user.id : null;
+  const receiveDelivery = useRef(!kiosk);
+  const menuHref = kiosk ? "/kiosk" : "/";
+  const allowed = kiosk || user?.role === "customer";
+  const [receipt, setReceipt] = useState<{code: string; trackingCode?: string; method: Payment} | null>(null);
+  const customerId = !kiosk && user?.role === "customer" ? user.id : null;
   const card = transferCard.replace(/[\s-]/g, "");
   const hasCard = /^\d{16}$/.test(card);
   useEffect(() => {
@@ -64,17 +71,23 @@ export default function CartForm({
     });
     return () => {alive = false;};
   }, [customerId]);
-  const defaultPayment = demo || gateway ? "gateway" : "transfer";
   const payments = [
-    ...((demo || gateway) ? [{ value: "gateway", label: demo ? "درگاه آزمایشی" : "درگاه بانکی", Icon: CreditCard }] as const : []),
-    { value: "transfer", label: "کارت‌به‌کارت", Icon: Landmark },
-    ...(delivery ? [{ value: "terminal", label: "کارت‌خوان پیک", Icon: WalletCards }] as const : []),
+    ...((demo || gateway) && paymentConfig.gateway ? [{ value: "gateway", label: demo ? "درگاه آزمایشی" : "درگاه بانکی", Icon: CreditCard }] as const : []),
+    ...(paymentConfig.transfer && (hasCard || !allowed) ? [{ value: "transfer", label: "کارت‌به‌کارت", Icon: Landmark }] as const : []),
+    ...(!delivery && paymentConfig.cashier ? [{ value: "cashier", label: "تسویه در کانتر تحویل", Icon: Store }] as const : []),
   ] as const;
+  const payment = payments.find(option => option.value === selection)?.value ?? payments[0]?.value;
   const requestStorage="nx-request:"+(user?.id||"guest");
   useEffect(() => {
+    if (kiosk) return;
     key.current = sessionStorage.getItem(requestStorage) || crypto.randomUUID();
     sessionStorage.setItem(requestStorage, key.current);
-  }, [requestStorage]);
+  }, [kiosk, requestStorage]);
+  useEffect(() => {
+    if (!receipt) return;
+    const timer = window.setTimeout(() => router.replace(menuHref), 30000);
+    return () => window.clearTimeout(timer);
+  }, [receipt, router, menuHref]);
   const waiting = delivery && (!confirmed || !point || !quote);
   const fee = delivery ? quote?.fee ?? 0 : 0;
   const toRial = (toman: number) => Math.round(toman * 10);
@@ -112,13 +125,13 @@ export default function CartForm({
   }
   async function confirmDestination(previous?: SavedAddress) {
     const destination = previous?.point ?? point;
-    if (!destination || quoting || user?.role !== "customer") return;
+    if (!destination || quoting || !allowed) return;
     if (previous) {changePoint(previous.point); setAddress(previous.address); setActiveAddress(previous.id);}
     const revision = addressRevision.current;
     const pointKey = `${destination.lat},${destination.lng}`;
     setConfirmed(true); setQuoting(true); setQuote(null); setQuoteError("");
     try {
-      const result = await post<DeliveryQuote>("delivery-quote", {destination});
+      const result = await post<DeliveryQuote>(kiosk ? "kiosk" : "delivery-quote", {action: "quote", destination});
       setQuote(result);
       if (!previous && result.address && resolvedPoint.current !== pointKey && addressRevision.current === revision) {
         setAddress(result.address);
@@ -129,18 +142,25 @@ export default function CartForm({
     catch (e) {setQuoteError(msg(e)); toast(msg(e),true);}
     finally {setQuoting(false);}
   }
+  if (receipt) return <section className="panel form">
+    <h2>سفارش ثبت شد</h2>
+    {receipt.trackingCode && <p>کد ۴ رقمی پیگیری: <strong dir="ltr">{receipt.trackingCode}</strong></p>}
+    <p>شمارهٔ کامل فاکتور: <strong dir="ltr">{receipt.code}</strong></p>
+    <p>{receipt.method === "cashier" ? "پس از آماده‌شدن سفارش، شمارهٔ کامل فاکتور را برای تسویهٔ نقدی یا با کارت‌خوان به کانتر تحویل نشان دهید." : receipt.method === "gateway" ? "با شمارهٔ همراه واردشده، در گوشی خود به بخش پیگیری سفارش سایت بروید. پس از تأیید غرفه‌ها می‌توانید از همان‌جا به درگاه بروید." : "پس از کارت‌به‌کارت مرجع پرداخت را به کارکنان اعلام کنید. وضعیت سفارش را با شمارهٔ همراه خود در سایت پیگیری کنید."}</p>
+    <Link className="btn" href={menuHref} replace>پایان و بازگشت به منو</Link>
+  </section>;
   if (!basket.items.length)
     return (
       <div className="empty">
         <ShoppingBag />
         <h2>سبد شما هنوز خالی است</h2>
-        <Link className="btn" href="/">
+        <Link className="btn" href={menuHref}>
           انتخاب از منو
         </Link>
       </div>
     );
   return (
-    <div className={styles.cart}>
+    <div className={`${styles.cart} ${kiosk ? styles.kiosk : ""}`}>
       <aside id="cart-summary" className={`panel ${styles.summary}`} aria-label="خلاصه سفارش">
         <h2><ShoppingBag size={19} aria-hidden="true" /> خلاصه سفارش و اقلام</h2>
         {basket.items.map(({ dish, qty }) => (
@@ -164,14 +184,14 @@ export default function CartForm({
             </div>
           </div>
         ))}
-        <Link href="/">افزودن غذای دیگر ←</Link>
+        <Link href={menuHref}>افزودن غذای دیگر ←</Link>
         <dl className={styles.totals}>
           <div><dt>جمع غذاها</dt><dd>{number(toRial(basket.total))} ریال</dd></div>
           <div><dt>هزینهٔ ارسال</dt><dd>{quoting ? "در حال محاسبه…" : waiting ? "—" : `${number(toRial(fee))} ریال`}</dd></div>
           <div><dt>مبلغ نهایی</dt><dd>{waiting ? "—" : `${number(payableRial)} ریال`}</dd></div>
         </dl>
-        {user?.role === "customer" ? (
-          <button type="submit" form="cart-checkout" className="btn" disabled={busy || waiting}>{busy ? "در حال ارسال…" : "اقدام به سفارش"}</button>
+        {allowed ? (
+          <button type="submit" form="cart-checkout" className="btn" disabled={busy || waiting || !payment}>{busy ? "در حال ارسال…" : "اقدام به سفارش"}</button>
         ) : (
           <Link className="btn" href="/login?next=cart">ورود برای اقدام به سفارش</Link>
         )}
@@ -181,11 +201,14 @@ export default function CartForm({
         className={`panel form ${styles.details}`}
         onSubmit={async (event) => {
           event.preventDefault();
-          if (busy || !key.current || waiting) return;
+          if (busy || !allowed || waiting || !payment) return;
+          if (kiosk && !key.current) key.current = Array.from(crypto.getRandomValues(new Uint8Array(16)), v => v.toString(16).padStart(2, "0")).join("");
+          if (!key.current) return;
           setBusy(true);
           const values = new FormData(event.currentTarget);
           try {
-            const result = await post<{ code: string }>("checkout", {
+            const result = await post<{ code: string; trackingCode?: string }>(kiosk ? "kiosk" : "checkout", {
+              ...(kiosk ? {action: "checkout", total: basket.total + fee} : {}),
               customer: values.get("customer"),
               phone: values.get("phone"),
               address: delivery ? address : "",
@@ -198,9 +221,14 @@ export default function CartForm({
                 qty: row.qty,
               })),
             });
-            sessionStorage.removeItem(requestStorage);
             basket.clear();
-            router.push("/tracking?code=" + result.code);
+            if (kiosk) {
+              key.current = "";
+              setReceipt({code: result.code, trackingCode: result.trackingCode, method: payment});
+            } else {
+              sessionStorage.removeItem(requestStorage);
+              router.push("/tracking?code=" + result.code);
+            }
           } catch (e) {
             toast(msg(e),true);
           } finally {
@@ -214,13 +242,13 @@ export default function CartForm({
           <legend>روش دریافت</legend>
           <div className={styles.options}>
             <label className={styles.option}><input type="radio" name="receive" checked={delivery} onChange={() => {receiveDelivery.current = true; mode(true); if (addressMode === "saved" && saved?.length === 1) void confirmDestination(saved[0]);}} /><Bike size={19} /> ارسال با پیک</label>
-            <label className={styles.option}><input type="radio" name="receive" checked={!delivery} onChange={() => {receiveDelivery.current = false; mode(false); switchAddress(saved?.length ? "saved" : "new"); if (payment === "terminal") setPayment(defaultPayment);}} /><Store size={19} /> دریافت حضوری</label>
+            <label className={styles.option}><input type="radio" name="receive" checked={!delivery} onChange={() => {receiveDelivery.current = false; mode(false); switchAddress(saved?.length ? "saved" : "new");}} /><Store size={19} /> دریافت حضوری</label>
           </div>
         </fieldset>
         <div className={styles.contact}>
         <label>
           نام تحویل‌گیرنده
-          <input name="customer" required maxLength={80} />
+          <input name="customer" required maxLength={80} autoComplete={kiosk ? "off" : "name"} />
         </label>
         <label>
           شماره همراه
@@ -229,7 +257,9 @@ export default function CartForm({
             required
             type="tel"
             defaultValue={user?.phone}
-            readOnly={user?.role === "customer"}
+              autoComplete="off"
+              maxLength={24}
+              readOnly={user?.role === "customer"}
           />
         </label>
         </div>
@@ -257,7 +287,7 @@ export default function CartForm({
               {quote && <span>مسافت مسیر پیک: {number(quote.meters / 1000)} کیلومتر</span>}
               {quoting && <span role="status">در حال محاسبه…</span>}
               <div style={{marginLeft:0,marginRight:"auto",display:"flex",gap:".5rem",alignItems:"center"}}>
-                <button className="btn" type="button" disabled={busy || quoting || !point || user?.role !== "customer" || !!quote} onClick={() => void confirmDestination()}>{quote ? "مقصد تأیید شد" : "تأیید مقصد"}</button>
+                <button className="btn" type="button" disabled={busy || quoting || !point || !allowed || !!quote} onClick={() => void confirmDestination()}>{quote ? "مقصد تأیید شد" : "تأیید مقصد"}</button>
                 {confirmed && <button type="button" aria-label="ویرایش مقصد" title="ویرایش مقصد" disabled={busy || quoting || saving} onClick={editDestination} style={{display:"grid",placeItems:"center",width:44,height:44,padding:0,background:"none",border:0,cursor:"pointer"}}><Pencil size={19} /></button>}
               </div>
             </div>
@@ -277,6 +307,7 @@ export default function CartForm({
           <legend><WalletCards size={17} aria-hidden="true" /> روش پرداخت</legend>
           <p role="status">مبلغ قابل پرداخت{delivery ? " با هزینهٔ ارسال" : ""}: {waiting ? (quoting ? "در حال محاسبهٔ کرایه…" : quoteError ? "کرایه محاسبه نشد؛ دوباره تلاش کنید" : "پس از انتخاب آدرس ذخیره‌شده یا تأیید مقصد جدید مشخص می‌شود") : <strong>{number(payableRial)} ریال</strong>}</p>
           <div className={styles.options}>
+            {!payments.length && <p>روش پرداخت فعالی برای این نوع تحویل وجود ندارد.</p>}
             {payments.map(({value, label, Icon}) => <label key={value} className={styles.option}><input type="radio" name="method" value={value} checked={payment === value} onChange={() => {setPayment(value); if (value === "transfer" && !hasCard) toast("شماره کارت مقصد هنوز تنظیم نشده است.",true);}} required /><Icon size={19} /> {label}</label>)}
           </div>
           {payment === "transfer" && <div style={{display:"grid",gap:".65rem",marginBlockStart:".75rem"}}>

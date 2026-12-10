@@ -1,0 +1,10 @@
+.kiosk-shell .wrap {width: min(94%, 56rem); margin-inline: auto;}
+.kiosk-shell .hero {min-height: 0; display: grid; grid-template-columns: minmax(0,1fr);}
+.kiosk-shell .hero-photo {position: relative; inset: auto; height: clamp(12rem, 28vw, 20rem);}
+.kiosk-shell .hero-copy {width: auto; max-width: none;}
+.kiosk-shell .hero-seal, .kiosk-shell .hero-no {display: none;}
+.kiosk-shell .food-grid {grid-template-columns: repeat(auto-fit,minmax(min(100%, 18rem),1fr));}
+.kiosk-shell .nav {flex-wrap: wrap; min-height: 4.5rem;}
+.kiosk-shell :is(button, .btn, .chip, .bag, .icon) {min-height: 44px;}
+.kiosk-shell .stepper button {min-width: 44px;}
+.kiosk-shell .kiosk-pair {max-width: 32rem; margin: 2rem auto;}

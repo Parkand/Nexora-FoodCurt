@@ -35,7 +35,7 @@ export const labels: Record<string, string> = {
   gateway: "درگاه",
   transfer: "کارت‌به‌کارت",
   terminal: "کارت‌خوان پیک",
-  cashier: "صندوق‌دار",
+  cashier: "تسویه در کانتر تحویل",
   variable: "هزینه متغیر",
   standby: "آماده‌باش",
   draft: "پیش‌نویس",

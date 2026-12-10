@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BoardProps, DisplayOrder } from "../orders/OrderBoard";
 import { number, post } from "../shared/client";
+import { isTrackingCode, normalizeTrackingDigits } from "../../domain/tracking-code";
+import styles from "./TrackingLookup.module.css";
 
 type Props = Pick<BoardProps, "code" | "initial" | "demo"> & { gateway: boolean };
 const closed = new Set(["delivered", "cancelled", "returned", "unclaimed"]);
@@ -62,7 +64,7 @@ function TrackingCard({ order, demo, gateway, refresh }: Omit<Props, "code" | "i
   return (
     <article className="panel customer-track-card" dir="rtl">
       <div className="customer-track-heading">
-        <h2>سفارش <bdi dir="ltr">{order.code}</bdi></h2>
+        <h2>{order.trackingCode ? <>کد پیگیری <bdi dir="ltr" className={styles.badge}>{order.trackingCode}</bdi></> : <>سفارش <bdi dir="ltr">{order.code}</bdi></>}</h2>
         {order.total !== undefined && <strong>{number(order.total)} تومان</strong>}
       </div>
       <ol className="customer-track-steps" aria-label="مراحل سفارش">
@@ -87,6 +89,7 @@ function TrackingCard({ order, demo, gateway, refresh }: Omit<Props, "code" | "i
       <div className="customer-track-actions">
         <details>
           <summary>جزئیات سفارش</summary>
+          {order.trackingCode && <p>شمارهٔ کامل فاکتور: <bdi dir="ltr">{order.code}</bdi></p>}
           <ul>
             {order.tickets.flatMap((ticket) => ticket.lines.map((line) => (
               <li key={`${ticket.stall}:${line.id}`}>{line.title} × {number(line.qty)}</li>
@@ -109,6 +112,9 @@ function TrackingCard({ order, demo, gateway, refresh }: Omit<Props, "code" | "i
 export default function TrackingForm({ code, initial, demo, gateway }: Props) {
   const [orders, setOrders] = useState(initial);
   const [filter, setFilter] = useState(code || "");
+  const [trackingCode, setTrackingCode] = useState("");
+  const [lookup, setLookup] = useState<{ code: string; orders: DisplayOrder[]; error?: boolean }>();
+  const [lookupRetry, setLookupRetry] = useState(0);
   const [offline, setOffline] = useState(false);
   const refresh = useCallback(async () => {
     try {
@@ -119,16 +125,67 @@ export default function TrackingForm({ code, initial, demo, gateway }: Props) {
     }
   }, []);
   useEffect(() => {
+    if (trackingCode) return;
     const timer = setInterval(() => void refresh(), 6000);
     return () => clearInterval(timer);
-  }, [refresh]);
-  const visible = orders.filter((order) => order.code.toUpperCase().includes(filter.trim().toUpperCase()));
+  }, [refresh, trackingCode]);
+  useEffect(() => {
+    if (!isTrackingCode(trackingCode)) return;
+    let active = true;
+    let busy = false;
+    async function find() {
+      if (busy) return;
+      busy = true;
+      try {
+        const matches = await post<DisplayOrder[]>("orders", { trackingCode });
+        if (active) setLookup({ code: trackingCode, orders: matches });
+      } catch {
+        if (active) setLookup({ code: trackingCode, orders: [], error: true });
+      } finally {
+        busy = false;
+      }
+    }
+    const start = setTimeout(() => void find(), 250);
+    const timer = setInterval(() => void find(), 6000);
+    return () => {
+      active = false;
+      clearTimeout(start);
+      clearInterval(timer);
+    };
+  }, [trackingCode, lookupRetry]);
+  const visible = trackingCode ? (lookup?.code === trackingCode ? lookup.orders : []) :
+    orders.filter((order) => order.code.toUpperCase().includes(normalizeTrackingDigits(filter).trim().toUpperCase()));
+  const searchMessage = !trackingCode ? "" : !isTrackingCode(trackingCode) ? "هر چهار رقم را وارد کنید." :
+    lookup?.code !== trackingCode ? "در حال جست‌وجو…" : lookup.error ? "جست‌وجو انجام نشد؛ اتصال را بررسی کنید." :
+      !visible.length ? "سفارشی با این کد در حساب شما پیدا نشد." : "";
+  async function refreshVisible() {
+    if (isTrackingCode(trackingCode)) setLookupRetry((value) => value + 1);
+    else await refresh();
+  }
   return (
     <div className="stack customer-track">
-      <input type="search" aria-label="جستجوی شماره سفارش" placeholder="جستجوی شماره سفارش" value={filter} onChange={(event) => setFilter(event.target.value)} />
-      {offline && <p role="status">فعلاً وضعیت سفارش به‌روزرسانی نشد.</p>}
-      {visible.map((order) => <TrackingCard key={order.id} order={order} demo={demo} gateway={gateway} refresh={refresh} />)}
-      {!visible.length && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}
+      <div className={styles.search}>
+        <label htmlFor="short-tracking-code">کد ۴ رقمی پیگیری</label>
+        <input id="short-tracking-code" className={styles.short} type="text" inputMode="numeric"
+          dir="ltr" autoComplete="off" placeholder="0000" value={trackingCode}
+          aria-describedby="short-tracking-help"
+          onChange={(event) => {
+            const next = normalizeTrackingDigits(event.target.value).replace(/[^0-9]/g, "").slice(0, 4);
+            if (next !== trackingCode) setLookup(undefined);
+            setTrackingCode(next);
+            if (next) setFilter("");
+          }} />
+        <p id="short-tracking-help">کد روی رسید را وارد کنید. فقط سفارش‌های حساب شما جست‌وجو می‌شوند.</p>
+        <details>
+          <summary>جست‌وجو با شمارهٔ کامل فاکتور</summary>
+          <input type="search" dir="ltr" aria-label="شمارهٔ کامل فاکتور" value={filter}
+            onChange={(event) => { setTrackingCode(""); setLookup(undefined); setFilter(event.target.value); }} />
+        </details>
+        {searchMessage && <p role="status">{searchMessage}</p>}
+      </div>
+      {!trackingCode && offline && <p role="status">فعلاً وضعیت سفارش به‌روزرسانی نشد.</p>}
+      {visible.map((order) => <TrackingCard key={order.id} order={order} demo={demo} gateway={gateway} refresh={refreshVisible} />)}
+      {!trackingCode && !visible.length && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { deliveryQuote } from "./delivery-quote";
+import { readTransferCard } from "./transfer-card";
 import { gatewayEnabled } from "./gateway";
 import { central, remoteCustomer } from "./sync";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
+import { chooseTrackingCode, isTrackingCode } from "../domain/tracking-code";
 import {
   advance,
   canDecide,
@@ -24,6 +26,8 @@ import type {
 } from "../domain/types";
 import { db, tx, event, hash, put, type Conn } from "./db";
 import { isDemo } from "./session";
+import { kioskDevice } from "./kiosk-device";
+import { readPaymentSettings } from "./channel-payments";
 export type Basket = {
   key: string;
   customer: string;
@@ -107,48 +111,56 @@ export function view(order: Order, user: Actor) {
       : undefined,
   };
 }
+function deviceRequestKey(device: string, key: string) {
+  const digest = hash(`kiosk:${device}:${key}`);
+  return `${digest.slice(0, 8)}-${digest.slice(8, 12)}-8${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
+}
 export async function checkout(
   user: Actor,
   input: Basket,
-): Promise<{ code: string }> {
-  if (central()) return remoteCustomer(user, "checkout", input);
+  kiosk?: { credential: string; total: number },
+): Promise<{ code: string; trackingCode?: string }> {
+  if (!kiosk && central()) return remoteCustomer(user, "checkout", input);
   const phone = mobile(input.phone);
+  const paymentMethod = input.method;
   insist(input.mode !== "delivery" || (isDeliveryPoint(input.deliveryPoint) && typeof input.address === "string" && input.address.trim().length >= 6),
     "مقصد روی نقشه و نشانی تحویل لازم است");
   insist(
-    user.role === "customer" && user.phone === phone,
+    (kiosk || user.role === "customer" && user.phone === phone),
     "شماره مشتری تأیید نشده",
   );
   insist(
     ["pickup", "delivery"].includes(input.mode) &&
-      ["gateway", "transfer", "terminal"].includes(input.method),
+    (paymentMethod === "gateway" || paymentMethod === "transfer" || paymentMethod === "cashier") &&
+    (input.method !== "cashier" || input.mode === "pickup"),
     "گزینه نامعتبر",
   );
   insist(
     input.method !== "gateway" || isDemo() || gatewayEnabled(),
     "درگاه فعال نیست",
   );
-  insist(
-    input.method !== "terminal" || input.mode === "delivery",
-    "کارت‌خوان فقط برای پیک است",
-  );
+  if (input.method === "transfer") {
+    insist(/^\d{16}$/.test((await readTransferCard()).replace(/[\s-]/g, "")), "کارت مقصد تنظیم نشده است");
+  }
   insist(
     input.customer?.trim() && input.customer.length <= 80,
     "نام را وارد کنید",
   );
   return tx(async (client) => {
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
-      input.key,
-    ]);
+    const device = kiosk ? await kioskDevice(kiosk.credential, client) : null;
+    insist(!kiosk || device, "مجوز دستگاه معتبر نیست");
+    insist(typeof input.key === "string" && (device ? /^[a-f0-9]{32}$/.test(input.key) : /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(input.key)), "کلید ثبت نامعتبر است");
+    const key = device ? deviceRequestKey(device, input.key) : input.key.toLowerCase();
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [key]);
     const existing = (
-      await client.query("SELECT data FROM orders WHERE request_key=$1", [
-        input.key,
-      ])
+      await client.query("SELECT data FROM orders WHERE request_key=$1", [key])
     ).rows[0]?.data;
     if (existing) {
-      insist(existing.phone === phone, "درخواست نامعتبر");
-      return { code: existing.code };
+      insist(existing.phone === phone && (kiosk ? existing.kioskDeviceId === device && existing.total === kiosk.total && existing.method === input.method && existing.mode === input.mode : !existing.kioskDeviceId), "درخواست نامعتبر");
+      return { code: existing.code, trackingCode: existing.trackingCode };
     }
+    const config = await readPaymentSettings(client);
+    insist(config[kiosk ? "kiosk" : "site"][paymentMethod], "این روش پرداخت فعال نیست");
     const quote = input.mode === "delivery" ? await deliveryQuote(input.deliveryPoint, client) : null;
     insist(!quote || quote.fee === input.expectedFee, "کرایه تغییر کرده است؛ مقصد را دوباره تأیید کنید");
     const groups = await tickets(client, input.lines, input.mode);
@@ -161,7 +173,6 @@ export async function checkout(
             [phone],
           )
         ).rowCount;
-    insist(!restricted || input.method !== "terminal", "پیش‌پرداخت الزامی است");
     const order: Order = {
       id: randomUUID(),
       token: randomBytes(32).toString("hex"),
@@ -177,6 +188,7 @@ export async function checkout(
       rev: 1,
       mode: input.mode,
       method: input.method,
+      ...(device ? { kioskDeviceId: device } : {}),
       paid: false,
       paidAmount: 0,
       formal: false,
@@ -193,20 +205,39 @@ export async function checkout(
       dispatch: "waiting",
       audit: [],
     };
-    log(order, user, "درخواست بررسی");
+    insist(!kiosk || kiosk.total === order.total, "جمع سفارش تغییر کرده است؛ منو را دوباره بارگیری کنید");
+    log(order, user, input.method === "cashier" ? "در انتظار تسویه در کانتر تحویل" : kiosk ? "درخواست بررسی از کیوسک" : "درخواست بررسی");
+    // Namespace the lock and serialize issuance for this phone across checkouts.
+    await client.query("SELECT pg_advisory_xact_lock(5124072, hashtext($1))", [phone]);
+    const assigned = await client.query<{ code: string }>(
+      "SELECT data->>'trackingCode' AS code FROM orders WHERE phone=$1 AND data->>'trackingCode' IS NOT NULL",
+      [phone],
+    );
+    const trackingCode = chooseTrackingCode(assigned.rows.map(({ code }) => code), randomInt);
+    insist(trackingCode, "ظرفیت کد پیگیری این حساب تکمیل شده است؛ با پشتیبانی تماس بگیرید");
+    order.trackingCode = trackingCode;
     await client.query("INSERT INTO orders VALUES($1,$2,$3,$4,$5,1,$6)", [
       order.id,
       order.code,
       hash(order.token),
       phone,
-      input.key,
+      key,
       order,
     ]);
     await event(client, "order", order.id, 1, order);
-    return { code: order.code };
+    return { code: order.code, trackingCode };
   });
 }
-export async function list(user: Actor): Promise<ReturnType<typeof view>[]> {
+export async function list(user: Actor, trackingCode?: unknown): Promise<ReturnType<typeof view>[]> {
+  if (trackingCode !== undefined) {
+    insist(user.role === "customer" && user.phone && isTrackingCode(trackingCode), "کد پیگیری معتبر نیست");
+    if (central()) return remoteCustomer(user, "orders", { trackingCode });
+    const result = await db.query(
+      "SELECT data FROM orders WHERE phone=$1 AND data->>'trackingCode' IS NOT NULL AND data->>'trackingCode'=$2",
+      [user.phone, trackingCode],
+    );
+    return result.rows.map((row) => view(row.data, user));
+  }
   if (central()) return remoteCustomer(user, "orders", {});
   const filter =
     user.role === "stall"

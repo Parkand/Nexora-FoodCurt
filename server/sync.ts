@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import {parsePaymentSettings, readPaymentSettings, type PaymentSettings} from "./channel-payments";
 import { db, hash, tx, objects, put } from "./db";
 import type { Conn } from "./db";
 import { insist } from "../domain/rules";
@@ -112,13 +113,16 @@ export async function acceptBatch(
     stalls: Omit<Stall, "notes" | "phone">[];
     settings: Settings;
     origin?: DeliveryPoint | null;
+    sitePayments?: PaymentSettings["site"];
   },
 ) {
   insist(central(), "نقش مرکز لازم است");
   await tx(async (client) => {
     await client.query("SELECT pg_advisory_xact_lock(8246311)");
     await ingest(client, events);
-    await put(client, "snapshot", "catalog", snapshot);
+    const {sitePayments, ...catalog} = snapshot;
+    await put(client, "snapshot", "catalog", catalog);
+    if (sitePayments) await put(client, "channel-payments", "main", parsePaymentSettings({site: sitePayments}));
     await client.query(
       "INSERT INTO sync_state(peer,seq) VALUES('branch',$1) ON CONFLICT(peer) DO UPDATE SET seq=GREATEST(sync_state.seq,excluded.seq),at=now()",
       [events.at(-1)?.seq || 0],
@@ -151,9 +155,10 @@ export async function pushOnce() {
     );
     const settings = (await objects<Settings>("settings", client))[0];
     const origin = await readFoodCourtOrigin(client);
+    const {site: sitePayments} = await readPaymentSettings(client);
     await peer(
       "/api/node/inbox",
-      { events, snapshot: { dishes, stalls, settings, origin } },
+      { events, snapshot: { dishes, stalls, settings, origin, sitePayments } },
       process.env.CENTRAL_NODE_URL,
     );
     await client.query(
