@@ -112,6 +112,7 @@ function TrackingCard({ order, demo, gateway, refresh }: Omit<Props, "code" | "i
 export default function TrackingForm({ code, initial, demo, gateway }: Props) {
   const [orders, setOrders] = useState(initial);
   const [filter, setFilter] = useState(code || "");
+  const [invoiceDraft, setInvoiceDraft] = useState(code || "");
   const [trackingCode, setTrackingCode] = useState("");
   const [lookup, setLookup] = useState<{ code: string; orders: DisplayOrder[]; error?: boolean }>();
   const [lookupRetry, setLookupRetry] = useState(0);
@@ -164,28 +165,45 @@ export default function TrackingForm({ code, initial, demo, gateway }: Props) {
   }
   return (
     <div className="stack customer-track">
-      <div className={styles.search}>
-        <label htmlFor="short-tracking-code">کد ۴ رقمی پیگیری</label>
-        <input id="short-tracking-code" className={styles.short} type="text" inputMode="numeric"
-          dir="ltr" autoComplete="off" placeholder="0000" value={trackingCode}
-          aria-describedby="short-tracking-help"
-          onChange={(event) => {
-            const next = normalizeTrackingDigits(event.target.value).replace(/[^0-9]/g, "").slice(0, 4);
-            if (next !== trackingCode) setLookup(undefined);
-            setTrackingCode(next);
-            if (next) setFilter("");
-          }} />
-        <p id="short-tracking-help">کد روی رسید را وارد کنید. فقط سفارش‌های حساب شما جست‌وجو می‌شوند.</p>
-        <details>
-          <summary>جست‌وجو با شمارهٔ کامل فاکتور</summary>
-          <input type="search" dir="ltr" aria-label="شمارهٔ کامل فاکتور" value={filter}
-            onChange={(event) => { setTrackingCode(""); setLookup(undefined); setFilter(event.target.value); }} />
-        </details>
+      <section className={`panel ${styles.search}`} aria-labelledby="tracking-lookup-title" dir="rtl">
+        <h2 id="tracking-lookup-title">جست‌وجوی سفارش</h2>
+        <div className={styles.fields}>
+          <div className={styles.field}>
+            <label htmlFor="short-tracking-code">کد ۴ رقمی پیگیری</label>
+            <input id="short-tracking-code" className={styles.short} type="text" inputMode="numeric"
+              dir="ltr" autoComplete="off" placeholder="کد روی رسید" value={trackingCode}
+              aria-describedby="short-tracking-help"
+              onChange={(event) => {
+                const next = normalizeTrackingDigits(event.target.value).replace(/[^0-9]/g, "").slice(0, 4);
+                if (next !== trackingCode) setLookup(undefined);
+                setTrackingCode(next);
+                if (next && filter) { setFilter(""); setInvoiceDraft(""); }
+              }} />
+            <p id="short-tracking-help">کد چهاررقمی روی رسید سفارش‌های جدید است.</p>
+          </div>
+          <form className={styles.field} aria-label="جست‌وجو با شمارهٔ کامل فاکتور" onSubmit={(event) => {
+            event.preventDefault();
+            const invoice = normalizeTrackingDigits(invoiceDraft).trim();
+            setTrackingCode("");
+            setLookup(undefined);
+            setFilter(invoice);
+          }}>
+            <label htmlFor="full-invoice-code">شمارهٔ کامل فاکتور</label>
+            <div className={styles.invoiceRow}>
+              <input id="full-invoice-code" type="search" dir="ltr" autoComplete="off"
+                spellCheck={false} value={invoiceDraft} aria-describedby="full-invoice-help"
+                onChange={(event) => setInvoiceDraft(event.target.value)} />
+              <button type="submit" className="btn">جست‌وجو</button>
+            </div>
+            <p id="full-invoice-help">برای سفارش‌های قدیمی هم از شمارهٔ کامل استفاده کنید.</p>
+          </form>
+        </div>
         {searchMessage && <p role="status">{searchMessage}</p>}
-      </div>
+        {!trackingCode && filter && <p role="status">{visible.length ? 'نتیجهٔ جست‌وجوی شمارهٔ فاکتور نمایش داده شد.' : 'سفارشی با این شماره در فهرست حساب شما پیدا نشد.'}</p>}
+      </section>
       {!trackingCode && offline && <p role="status">فعلاً وضعیت سفارش به‌روزرسانی نشد.</p>}
       {visible.map((order) => <TrackingCard key={order.id} order={order} demo={demo} gateway={gateway} refresh={refreshVisible} />)}
-      {!trackingCode && !visible.length && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}
+      {!trackingCode && !filter && !visible.length && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}
     </div>
   );
 }

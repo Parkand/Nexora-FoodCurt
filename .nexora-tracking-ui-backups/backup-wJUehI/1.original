@@ -1,0 +1,17 @@
+.search {
+  display: grid;
+  justify-items: start;
+  gap: .45rem;
+  width: min(100%, 32rem);
+  box-sizing: border-box;
+  padding: clamp(.75rem, 3vw, 1.1rem);
+  border: 1px solid var(--line, #d7d1d5);
+  border-radius: .9rem;
+}
+.search label { font-weight: 700; }
+.search p { margin: 0; font-size: .875rem; }
+.search input { box-sizing: border-box; min-width: 0; width: 100%; min-height: 48px; font-size: 16px; }
+.search .short { font-size: 1.3rem; letter-spacing: .28em; text-align: center; font-variant-numeric: tabular-nums; }
+.search details { width: 100%; }
+.search details summary { cursor: pointer; min-height: 44px; align-content: center; }
+.badge { font-variant-numeric: tabular-nums; white-space: nowrap; }
