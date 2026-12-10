@@ -1,0 +1,13 @@
+---
+name: foodcurt-hotspot
+description: Use when FoodCurt must be opened on a phone through that phone's existing hotspot without interrupting the PC internet or restarting the project.
+---
+
+# FoodCurt hotspot access
+
+- Only project destination: `F:\Nexora foodcurt`. Keep the phone hotspot and the existing FoodCurt instance running. Do not start `npm run dev` as a side effect (it may run migrations, seed and worker).
+- Method verified by the user: Node TCP relay on the PC Wi-Fi IPv4 port 3010 to `127.0.0.1:3000`; inbound Windows firewall allowance only for the hotspot gateway; the current Wi-Fi IPv4 must be present in Next.js `allowedDevOrigins` for dev interactivity. Do not use a wildcard, disable the firewall, expose PostgreSQL, or open/read secrets or data files.
+- Keep the bundled `Start-FoodCurtHotspot.ps1` and `relay.cjs` together. Check local `/login` first. Run the script in elevated Windows PowerShell only for a requested phone session, verify Wi-Fi is on the user's hotspot and type `YES`. Use the URL printed after `Ready`. Keep the window open. Test theme and colleague tab on PC then phone; do not submit real phone numbers or OTPs over HTTP.
+- Leave DHCP enabled by default. Script discovers current Wi-Fi IPv4 and gateway each session. If IP changed, add the exact hostname/IP (without scheme or port) to `allowedDevOrigins` in `F:\Nexora foodcurt\next.config.mjs`, preserving existing config and taking a backup. Let Next.js reload the config; if it does not reload, coordinate restarting only Next.js. Consider hotspot-side DHCP reservation only if supported and stable; do not assign a manual Windows IP from a current DHCP lease.
+- Rule is scoped to Wi-Fi, the exact local IPv4 and TCP 3010, gateway and Node executable. Stop with Ctrl+C; verify the removal message. If the session was forcibly closed, run the same script with `-Cleanup` in elevated PowerShell after verifying the relay is stopped. Do not make an always-on rule without a separate decision.
+- If port 3010 is occupied, do not kill unknown processes. If PC cannot open the URL, diagnose the relay first. If HTML loads but controls do not respond, verify `allowedDevOrigins` and Next.js effective config before treating it as a firewall issue.
