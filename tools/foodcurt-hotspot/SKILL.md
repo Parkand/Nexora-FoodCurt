@@ -1,7 +1,7 @@
 ---
 name: foodcurt-hotspot
 description: Run or troubleshoot FoodCurt on a phone through its own hotspot using the verified Windows Wi-Fi profile and a temporary firewall rule.
-version: '3.0'
+version: '3.1'
 ---
 
 # FoodCurt hotspot access
@@ -9,6 +9,23 @@ version: '3.0'
 ## تأیید اجرای سایت
 
 برای درخواست اجرای FoodCurt، ابتدا این Skill را بخوان. اگر به آن دسترسی نداری، فایل را درخواست کن و روند اجرا را حدس نزن. مقصد فقط `F:\Nexora foodcurt` است. پیش از اجرای سایت یا ارائهٔ فرمانی که آن را راه می‌اندازد، تأیید صریح همین نوبت را در چت بگیر: آیا کاربر اجرای محیط تست محلی را با احتمال اجرای migration، seed و worker می‌پذیرد؟ پس از تأیید، راه‌انداز `Restart-FoodCurt.ps1` را با `-ApprovedLocalRun` اجرا کن؛ در PowerShell دوباره درخواست تایپ `RESTART` نکن. اگر به ویندوز دسترسی نداری، دستور بده و ادعا نکن که سایت را اجرا کرده‌ای.
+
+### سؤال‌های پیش از راه‌اندازی
+
+برای «سایت را اجرا کن» یا «دوباره اجرا کن»، در همان پاسخ اول، هر سؤالِ هنوز بی‌پاسخ را جدا و شماره‌دار بپرس:
+
+1. آیا اجرای FoodCurt از `F:\Nexora foodcurt` در محیط تست محلی را برای همین نوبت، با احتمال اجرای migration، seed و worker، تأیید می‌کنی؟
+2. دسترسی از گوشی از طریق هات‌اسپات را هم می‌خواهی یا فقط کامپیوتر؟
+
+«بله» در پاسخ به سؤال تأیید اجرا برای همان نوبت کافی است؛ خواندن دوبارهٔ Skill مجوز را باطل نمی‌کند. پاسخ مبهم به سؤال گوشی مجوز فعال‌سازی نیست؛ اجرای محلیِ تأییدشده را معطل آن نکن. اگر کاربر از قبل «فقط کامپیوتر» یا «گوشی هم» گفته، همان انتخاب را لحاظ کن و دوباره نپرس.
+
+بعد از تأیید، این فرمان دقیق را در PowerShell معمولی بده؛ از مسیر نسبی استفاده نکن و `RESTART` یا تأیید دوباره نخواه:
+
+```powershell
+& 'F:\Nexora foodcurt\tools\foodcurt-hotspot\Restart-FoodCurt.ps1' -ApprovedLocalRun
+```
+
+اگر فایل یا پشتیبانی از پارامتر موجود نیست، نسخهٔ نصب‌شده را بررسی کن و مسیر جایگزین حدس نزن. مراحل گوشی را فقط اگر کاربر آن را خواست و صفحهٔ ورود محلی آماده شد ارائه کن. تأیید `YES` در اسکریپت هات‌اسپات برای قانون موقت فایروال است و با تأیید اجرای سایت فرق دارد.
 
 - Only project destination: `F:\Nexora foodcurt`. Keep the phone hotspot and the existing FoodCurt instance running. Do not start `npm run dev` as a side effect (it may run migrations, seed and worker).
 - Method verified by the user: Node TCP relay on the PC Wi-Fi IPv4 port 3010 to `127.0.0.1:3000`; inbound Windows firewall allowance only for the hotspot gateway; the current Wi-Fi IPv4 must be present in Next.js `allowedDevOrigins` for dev interactivity. Do not use a wildcard, disable the firewall, expose PostgreSQL, or open/read secrets or data files.
