@@ -1,5 +1,6 @@
 [CmdletBinding()]
-param()
+param([switch]$ApprovedLocalRun)
+if (-not $ApprovedLocalRun) { throw 'Local run not authorized. Obtain explicit approval for this run before supplying -ApprovedLocalRun.' }
 $ErrorActionPreference = 'Stop'
 $root = 'F:\Nexora foodcurt'
 if (-not (Test-Path -LiteralPath (Join-Path $root 'scripts\local.mjs') -PathType Leaf)) { throw "Project launcher not found: $root" }
@@ -11,12 +12,11 @@ if ($busy.Count) {
 }
 Write-Host "Project: $root"
 Write-Warning 'npm run dev may start local PostgreSQL, run migrations and seed, and start the worker.'
-if ((Read-Host 'Verify this is your approved local test environment. Type RESTART to authorize these effects') -cne 'RESTART') { Write-Host 'Cancelled.'; return }
-$npm = (Get-Command npm.cmd -CommandType Application | Select-Object -First 1).Source
+$node = (Get-Command node.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 Push-Location -LiteralPath $root
 try {
-    & $npm run dev
-    if ($LASTEXITCODE -ne 0) { throw "npm run dev exited with code $LASTEXITCODE" }
+    & $node --trace-uncaught .\scripts\local.mjs
+    if ($LASTEXITCODE -ne 0) { throw "FoodCurt launcher exited with code $LASTEXITCODE" }
 } finally {
     Pop-Location
 }

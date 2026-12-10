@@ -45,3 +45,10 @@ npm.cmd run worker
 ```
 
 برای توسعه با پایگاه موجود از `DATABASE_URL` و `npm run dev:external` استفاده کنید. درگاه، پیامک و تبادل گره فقط هنگام پیکربندی فعال‌اند. ایجاد واریز بانکی برای غرفه‌ها یا تأمین وجه جزو وظایف نرم‌افزار نیست.
+
+
+<!-- foodcurt-hotspot-run-policy -->
+## راهنمای اجرای محلی و هات‌اسپات
+
+مرجع اجرا: [Skill هات‌اسپات FoodCurt](tools/foodcurt-hotspot/SKILL.md). در چت جدید، فایل را پیوست کنید یا مطمئن شوید دستیار به آن دسترسی دارد. متن آماده برای تنظیمات پروژه در [Project Instructions](tools/foodcurt-hotspot/PROJECT-INSTRUCTIONS.md) است. تأیید اجرای محیط تست در همان چت گرفته می‌شود؛ PowerShell درخواست تایپ `RESTART` ندارد.
+
