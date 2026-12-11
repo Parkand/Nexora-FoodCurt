@@ -51,7 +51,7 @@ export default function CartForm({
   const receiveDelivery = useRef(!kiosk);
   const menuHref = kiosk ? "/kiosk" : "/";
   const allowed = kiosk || user?.role === "customer";
-  const [receipt, setReceipt] = useState<{code: string; trackingCode?: string; method: Payment} | null>(null);
+  const [receipt, setReceipt] = useState<{code: string; trackingCode?: string; method: Payment; simulatedPaymentPaid?: true} | null>(null);
   const customerId = !kiosk && user?.role === "customer" ? user.id : null;
   const card = transferCard.replace(/[\s-]/g, "");
   const hasCard = /^\d{16}$/.test(card);
@@ -146,7 +146,7 @@ export default function CartForm({
     <h2>سفارش ثبت شد</h2>
     {receipt.trackingCode && <p>کد ۴ رقمی پیگیری: <strong dir="ltr">{receipt.trackingCode}</strong></p>}
     <p>شمارهٔ کامل فاکتور: <strong dir="ltr">{receipt.code}</strong></p>
-    <p>{receipt.method === "cashier" ? "پس از آماده‌شدن سفارش، شمارهٔ کامل فاکتور را برای تسویهٔ نقدی یا با کارت‌خوان به کانتر تحویل نشان دهید." : receipt.method === "gateway" ? "با شمارهٔ همراه واردشده، در گوشی خود به بخش پیگیری سفارش سایت بروید. پس از تأیید غرفه‌ها می‌توانید از همان‌جا به درگاه بروید." : "پس از کارت‌به‌کارت مرجع پرداخت را به کارکنان اعلام کنید. وضعیت سفارش را با شمارهٔ همراه خود در سایت پیگیری کنید."}</p>
+    <p>{receipt.method === "cashier" ? "پس از آماده‌شدن سفارش، شمارهٔ کامل فاکتور را برای تسویهٔ نقدی یا با کارت‌خوان به کانتر تحویل نشان دهید." : receipt.simulatedPaymentPaid ? "پرداخت آزمایشی تأیید شد؛ مبلغی از حساب بانکی کسر نشده است. وضعیت تأیید غرفه‌ها را از بخش پیگیری سفارش ببینید." : receipt.method === "gateway" ? "با شمارهٔ همراه واردشده، در گوشی خود به بخش پیگیری سفارش سایت بروید. پس از تأیید غرفه‌ها می‌توانید از همان‌جا به درگاه بروید." : "پس از کارت‌به‌کارت مرجع پرداخت را به کارکنان اعلام کنید. وضعیت سفارش را با شمارهٔ همراه خود در سایت پیگیری کنید."}</p>
     <Link className="btn" href={menuHref} replace>پایان و بازگشت به منو</Link>
   </section>;
   if (!basket.items.length)
@@ -207,7 +207,7 @@ export default function CartForm({
           setBusy(true);
           const values = new FormData(event.currentTarget);
           try {
-            const result = await post<{ code: string; trackingCode?: string }>(kiosk ? "kiosk" : "checkout", {
+            const result = await post<{ code: string; trackingCode?: string; simulatedPaymentPaid?: true }>(kiosk ? "kiosk" : "checkout", {
               ...(kiosk ? {action: "checkout", total: basket.total + fee} : {}),
               customer: values.get("customer"),
               phone: values.get("phone"),
@@ -224,9 +224,10 @@ export default function CartForm({
             basket.clear();
             if (kiosk) {
               key.current = "";
-              setReceipt({code: result.code, trackingCode: result.trackingCode, method: payment});
+              setReceipt({code: result.code, trackingCode: result.trackingCode, method: payment, simulatedPaymentPaid: result.simulatedPaymentPaid});
             } else {
               sessionStorage.removeItem(requestStorage);
+              if (result.simulatedPaymentPaid) toast("سفارش ثبت شد و پرداخت آزمایشی موفق بود؛ مبلغی از حساب بانکی کسر نشد.");
               router.push("/tracking?code=" + result.code);
             }
           } catch (e) {

@@ -117,11 +117,23 @@ function deviceRequestKey(device: string, key: string) {
   const digest = hash(`kiosk:${device}:${key}`);
   return `${digest.slice(0, 8)}-${digest.slice(8, 12)}-8${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
 }
+type CheckoutReceipt = { code: string; trackingCode?: string; simulatedPaymentPaid?: true };
+
+function checkoutReceipt(order: Order): CheckoutReceipt {
+  return {
+    code: order.code,
+    trackingCode: order.trackingCode,
+    ...(order.method === "gateway" && order.paid && order.payRef?.startsWith("DEMO-")
+      ? { simulatedPaymentPaid: true as const }
+      : {}),
+  };
+}
+
 export async function checkout(
   user: Actor,
   input: Basket,
   kiosk?: { credential: string; total: number },
-): Promise<{ code: string; trackingCode?: string }> {
+): Promise<CheckoutReceipt> {
   if (!kiosk && central()) return remoteCustomer(user, "checkout", input);
   const phone = mobile(input.phone);
   const paymentMethod = input.method;
@@ -159,7 +171,7 @@ export async function checkout(
     ).rows[0]?.data;
     if (existing) {
       insist(existing.phone === phone && (kiosk ? existing.kioskDeviceId === device && existing.total === kiosk.total && existing.method === input.method && existing.mode === input.mode : !existing.kioskDeviceId), "درخواست نامعتبر");
-      return { code: existing.code, trackingCode: existing.trackingCode };
+      return checkoutReceipt(existing);
     }
     const config = await readPaymentSettings(client);
     insist(config[kiosk ? "kiosk" : "site"][paymentMethod], "این روش پرداخت فعال نیست");
@@ -209,6 +221,12 @@ export async function checkout(
     };
     insist(!kiosk || kiosk.total === order.total, "جمع سفارش تغییر کرده است؛ منو را دوباره بارگیری کنید");
     log(order, user, input.method === "cashier" ? "در انتظار تسویه در کانتر تحویل" : kiosk ? "درخواست بررسی از کیوسک" : "درخواست بررسی");
+    if (paymentMethod === "gateway" && isDemo()) {
+      order.paid = true;
+      order.paidAmount = order.total;
+      order.payRef = "DEMO-" + randomUUID();
+      log(order, { id: "demo-gateway", role: "finance", name: "شبیه‌ساز درگاه" }, "تأیید خودکار پرداخت آزمایشی", order.payRef);
+    }
     // Namespace the lock and serialize issuance for this phone across checkouts.
     await client.query("SELECT pg_advisory_xact_lock(5124072, hashtext($1))", [phone]);
     const assigned = await client.query<{ code: string }>(
@@ -227,7 +245,7 @@ export async function checkout(
       order,
     ]);
     await event(client, "order", order.id, 1, order);
-    return { code: order.code, trackingCode };
+    return checkoutReceipt(order);
   });
 }
 export const historyPageSize = 15;
