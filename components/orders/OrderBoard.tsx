@@ -1,24 +1,25 @@
 "use client";
 import Notifications from "../workspace/Notifications";
-import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { useState, useEffect, useCallback, useRef, useId, type ReactNode } from "react";
 import type { Actor, Order, Ticket, Dish } from "@/domain/types";
 import { canDecide } from "@/domain/rules";
 import { post, number, msg, labels } from "../shared/client";
-import OrderControls from "./OrderControls";
+import OrderControls, { getOrderActions, orderActionLabel } from "./OrderControls";
+import { getActionVisual, operationsActionSlots } from "./orderActionVisuals";
 import courierStyles from "./CourierDialog.module.css";
 import { Bike, Check, CircleHelp, Clock, Package, PackageCheck, RotateCcw, Truck, UserCheck, X } from "lucide-react";
 import { StallMark } from "../stalls/StallPicker";
 
-const dispatchBadges: Record<string, { icon: typeof Check; tone: string }> = {
-  waiting: { icon: Clock, tone: "amber" },
-  queued: { icon: PackageCheck, tone: "teal" },
-  assigned: { icon: UserCheck, tone: "purple" },
-  route: { icon: Bike, tone: "blue" },
-  delivered: { icon: Check, tone: "green" },
-  returned: { icon: RotateCcw, tone: "orange" },
+const dispatchBadges = {
+  waiting: { icon: Clock, tone: "warning" },
+  queued: { icon: PackageCheck, tone: "payment" },
+  assigned: { icon: UserCheck, tone: "dispatch" },
+  route: { icon: Bike, tone: "info" },
+  delivered: { icon: Check, tone: "success" },
+  returned: { icon: RotateCcw, tone: "attention" },
   unclaimed: { icon: Truck, tone: "neutral" },
-  cancelled: { icon: X, tone: "red" },
-};
+  cancelled: { icon: X, tone: "danger" },
+} satisfies Record<Order["dispatch"], { icon: typeof Check; tone: string }>;
 export type DisplayOrder = Partial<Order> &
   Pick<
     Order,
@@ -43,21 +44,71 @@ export type BoardProps = {
   seconds: number;
   kitchenCards?: boolean;
 };
-function OrderDialog({ code, kitchen, courier, children }: { code: string; kitchen: boolean; courier: boolean; children: ReactNode }) {
+function InventoryMarkers({ tickets, names, stalls }: { tickets: Ticket[]; names: BoardProps["names"]; stalls: BoardProps["stalls"] }) {
+  if (!tickets.length) return null;
+  return (
+    <div className="inventory-markers" role="group" aria-label="تأیید موجودی غرفه‌ها">
+      <small>تأیید موجودی</small>
+      {tickets.map((ticket) => {
+        const tone = ticket.state === "review" ? "warning" : ticket.state === "rejected" ? "danger" : "success";
+        const name = names[ticket.stall] || stalls.find((stall) => stall.id === ticket.stall)?.name || ticket.stall;
+        const state = tone === "success" ? "موجودی تأیید شده" : tone === "danger" ? "موجودی تأیید نشد" : "در انتظار تأیید موجودی";
+        return <span className="inventory-marker" key={ticket.stall}>
+          <button type="button" className="inventory-dot" data-status-tone={tone} aria-label={`${name} — ${state}`} onClick={(event) => event.currentTarget.focus()}>
+            {tone === "success" && <Check size={12} aria-hidden="true" />}
+            {tone === "danger" && <X size={12} aria-hidden="true" />}
+          </button>
+          <span className="inventory-tooltip" aria-hidden="true"><strong>{name}</strong><span>{state}</span></span>
+        </span>;
+      })}
+    </div>
+  );
+}
+
+function OrderDialog({ code, kitchen, courier, actions, cardMeta, children }: {
+  code: string;
+  kitchen: boolean;
+  courier: boolean;
+  actions?: Record<string, string>;
+  cardMeta?: ReactNode;
+  children: (action: string) => ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  const tooltipPrefix = useId();
+  const [selection, setSelection] = useState<string | null>(null);
+  function open(action = "") {
+    dialog.current?.showModal();
+    setSelection(action);
+  }
   return (
     <>
-      <button type="button" className="action order-dialog-trigger" onClick={() => {
-        dialog.current?.showModal();
-        setOpen(true);
-      }}>{courier ? "جزئیات و اقدامات" : kitchen ? "جزئیات / اقدام" : "جزئیات / ویرایش"}</button>
-      <dialog ref={dialog} className={courier ? `order-dialog ${courierStyles.dialog}` : "order-dialog"} aria-label={`جزئیات فیش ${code}`} onClose={() => setOpen(false)}>
+      {actions && <div className="order-quick-actions" role="group" aria-label="اقدام‌های فیش">
+        {operationsActionSlots.map(([key, fallback]) => {
+          const { icon: Icon, tone } = getActionVisual(key);
+          const enabled = !!actions[key];
+          const label = actions[key] ?? fallback;
+          const tooltipId = `${tooltipPrefix}-${key}`;
+          if (!enabled) return <span key={key} className="order-disabled-slot" tabIndex={0}
+            role="group" aria-label={label} aria-describedby={tooltipId} onClick={(event) => event.currentTarget.focus()}>
+            <button type="button" className="order-quick-action" data-status-tone={tone} disabled aria-label={label}>
+              <Icon size={17} aria-hidden="true" />
+            </button>
+            <span id={tooltipId} className="order-disabled-tooltip" role="tooltip">{label} — برای این فیش در دسترس نیست</span>
+          </span>;
+          return <button type="button" key={key} className="order-quick-action" data-status-tone={tone}
+            aria-label={label} title={label} onClick={() => open(key)}>
+            <Icon size={17} aria-hidden="true" />
+          </button>;
+        })}
+      </div>}
+      {cardMeta}
+      <button type="button" className="action order-dialog-trigger" onClick={() => open()}>{courier ? "جزئیات و اقدامات" : kitchen ? "جزئیات / اقدام" : "جزئیات / ویرایش"}</button>
+      <dialog ref={dialog} className={courier ? `order-dialog ${courierStyles.dialog}` : "order-dialog"} aria-label={`جزئیات فیش ${code}`} onClose={() => setSelection(null)}>
         <div className="spread order-dialog-header">
           <h2>جزئیات فیش <b dir="ltr">{code}</b></h2>
           <button type="button" className="action" onClick={() => dialog.current?.close()}>بستن</button>
         </div>
-        {open && <div className="stack order-dialog-body">{children}</div>}
+        {selection !== null && <div className="stack order-dialog-body">{children(selection)}</div>}
       </dialog>
     </>
   );
@@ -67,7 +118,8 @@ export default function OrderBoard(props: BoardProps) {
   const { user, initial, names } = props;
   const kitchen = user.role === "stall" && props.kitchenCards === true;
   const courier = user.role === "courier";
-  const compact = kitchen || courier || ["manager", "operations"].includes(user.role);
+  const operations = ["manager", "operations"].includes(user.role);
+  const compact = kitchen || courier || operations;
   const [orders, setOrders] = useState(initial),
     [filter, setFilter] = useState(props.code || ""),
     [error, setError] = useState(""),
@@ -180,19 +232,25 @@ export default function OrderBoard(props: BoardProps) {
               ))}
             </details>
           );
+          const { icon: StatusIcon, tone } = dispatchBadges[order.dispatch] ?? { icon: CircleHelp, tone: "neutral" };
+          const statusLabel = labels[order.dispatch] ?? "وضعیت نامشخص";
+          const actions = operations ? Object.fromEntries(Object.entries(getOrderActions({ order, user, demo: props.demo }))
+            .map(([key, label]) => [key, orderActionLabel(key, label, order)])) : undefined;
+          const notes = <>
+            {order.hold && <p className="alert">شروع پخت متوقف است: {order.hold}</p>}
+            {!order.formal && order.dispatch === "waiting" && <p className="alert">درخواست بررسی اولیه — پخت را شروع نکنید.</p>}
+            {!courier && order.due && <p>موعد مشترک بسته‌بندی: {new Date(order.due).toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran" })}</p>}
+          </>;
           return (
-          <article className={compact ? "panel order-board-card" : "panel"} key={order.id}>
+          <article className={operations ? "panel order-board-card operations-order-card" : compact ? "panel order-board-card" : "panel"} key={order.id}>
             <div className="spread">
               <h2>
                 فیش <b dir="ltr">{order.code}</b>
               </h2>
-              {courier ? (() => {
-                const { icon: StatusIcon, tone } = dispatchBadges[order.dispatch] ?? { icon: CircleHelp, tone: "neutral" };
-                return <span className={courierStyles.dispatchBadge} data-tone={tone}>
-                  <StatusIcon size={15} strokeWidth={2.5} aria-hidden="true" />
-                  {labels[order.dispatch] ?? "وضعیت نامشخص"}
-                </span>;
-              })() : <span className="pill">{labels[order.dispatch]}</span>}
+              {courier ? <span className={courierStyles.dispatchBadge} data-status-tone={tone}>
+                <StatusIcon size={15} strokeWidth={2.5} aria-hidden="true" />
+                {statusLabel}
+              </span> : <span className="pill order-dispatch-status" data-status-tone={tone}>{statusLabel}</span>}
             </div>
             <small>
               {new Date(order.created).toLocaleString("fa-IR", {
@@ -200,30 +258,19 @@ export default function OrderBoard(props: BoardProps) {
               })}{" "}
               {order.customer && " · " + order.customer}
             </small>
-            {order.hold && (
-              <p className="alert">شروع پخت متوقف است: {order.hold}</p>
-            )}
-            {!order.formal && order.dispatch === "waiting" && (
-              <p className="alert">درخواست بررسی اولیه — پخت را شروع نکنید.</p>
-            )}
-            {!courier && order.due && (
-              <p>
-                موعد مشترک بسته‌بندی:{" "}
-                {new Date(order.due).toLocaleTimeString("fa-IR", {
-                  timeZone: "Asia/Tehran",
-                })}
-              </p>
-            )}
+            {operations ? <div className="order-card-notes">{notes}</div> : notes}
             {!compact && tickets}
             {order.total !== undefined && (
               <div className="invoice-strip" data-tone={order.paid?"good":"wait"}><strong>جمع فاکتور · {number(order.total)} تومان</strong><span className="state-tag">
                 {order.paid ? "وصول تأیید شده" : "پرداخت تأیید نشده"} ·{" "}
                 {labels[order.method || ""]}{order.counterTender === "cash" ? " · نقدی" : order.counterTender === "card" ? " · کارت‌خوان کانتر" : ""}</span>
               </div>
-            )}
+            ) || (operations && <div className="order-invoice-placeholder" />)}
             {compact ? (
               <>
-                {courier ? <>
+                <OrderDialog code={order.code} kitchen={kitchen} courier={courier}
+                  actions={actions}
+                  cardMeta={courier ? <>
                   <small>{number(order.tickets.length)} غرفه · {number(order.tickets.reduce((total, ticket) => total + ticket.lines.reduce((count, line) => count + line.qty, 0), 0))} قلم</small>
                   {order.address && <p>{order.address}</p>}
                 </> : kitchen ? order.tickets.map((ticket) => (
@@ -233,19 +280,20 @@ export default function OrderBoard(props: BoardProps) {
                   </div>
                 )) : (
                   <>
-                    <small>تأیید موجودی: {number(order.tickets.filter((ticket) => ["accepted", "cooking", "ready"].includes(ticket.state)).length)} از {number(order.tickets.length)} غرفه</small>
-                    {!order.hold && order.dispatch === "waiting" && order.method === "transfer" && !order.paid && <p>در انتظار تأیید وصول کارت‌به‌کارت</p>}
+                    <div className="order-card-inventory"><InventoryMarkers tickets={order.tickets} names={names} stalls={props.stalls} /></div>
+                    <div className="order-card-payment-note">{!order.hold && order.dispatch === "waiting" && order.method === "transfer" && !order.paid && <p>در انتظار تأیید وصول کارت‌به‌کارت</p>}</div>
                   </>
-                )}
-                <OrderDialog code={order.code} kitchen={kitchen} courier={courier}>
-                  {courier && order.due && <p>موعد مشترک بسته‌بندی: {new Date(order.due).toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran" })}</p>}
-                  {courier ? courierTickets : tickets}
-                  {address}
-                  {courier ? <section className={`panel order-board-card ${courierStyles.actions}`} aria-label="اقدامات مأموریت">
-                    <h2>اقدامات مأموریت</h2>
-                    <OrderControls {...props} order={order} onDone={refresh} />
-                  </section> : <OrderControls {...props} order={order} onDone={refresh} />}
-                  {audit}
+                )}>
+                  {(action) => <>
+                    {courier && order.due && <p>موعد مشترک بسته‌بندی: {new Date(order.due).toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran" })}</p>}
+                    {courier ? courierTickets : tickets}
+                    {address}
+                    {courier ? <section className={`panel order-board-card ${courierStyles.actions}`} aria-label="اقدامات مأموریت">
+                      <h2>اقدامات مأموریت</h2>
+                      <OrderControls {...props} order={order} onDone={refresh} />
+                    </section> : (!operations || action) && <OrderControls key={action} {...props} order={order} presetAction={action || undefined} onDone={refresh} />}
+                    {audit}
+                  </>}
                 </OrderDialog>
               </>
             ) : (

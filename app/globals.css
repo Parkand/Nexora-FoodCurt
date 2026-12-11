@@ -7,7 +7,7 @@
   --brand: #a21f36;
   --soft: #f8e9e9;
   --shadow: 0 8px 30px #472b2510;
-  /* Status messages (tracking) */
+  /* Shared status palette: ink, soft background and solid accent. */
   --status-success: #166534;
   --status-success-bg: #dcfce7;
   --status-success-border: #4f9d6e;
@@ -17,6 +17,21 @@
   --status-neutral: #4b5563;
   --status-neutral-bg: #f3f4f6;
   --status-neutral-border: #8b9199;
+  --status-success-solid: #166534;
+  --status-danger-solid: #991b1b;
+  --status-warning: #92400e;
+  --status-warning-bg: #fef3c7;
+  --status-info: #1d4ed8;
+  --status-info-bg: #dbeafe;
+  --status-activity: #6d28d9;
+  --status-activity-bg: #ede9fe;
+  --status-payment: #0f766e;
+  --status-payment-bg: #ccfbf1;
+  --status-dispatch: #4338ca;
+  --status-dispatch-bg: #e0e7ff;
+  --status-attention: #9a3412;
+  --status-attention-bg: #ffedd5;
+  --status-on-solid: #fff;
   color-scheme: light;
 }
 html[data-theme="dark"] {
@@ -37,8 +52,129 @@ html[data-theme="dark"] {
   --status-neutral: #d6d3d1;
   --status-neutral-bg: #2c2727;
   --status-neutral-border: #7a716d;
+  --status-success-solid: #23704c;
+  --status-danger-solid: #a83242;
+  --status-warning: #fed089;
+  --status-warning-bg: #3d2b17;
+  --status-info: #a8caff;
+  --status-info-bg: #1f2e4a;
+  --status-activity: #dbb9ff;
+  --status-activity-bg: #33234a;
+  --status-payment: #8de7dc;
+  --status-payment-bg: #153d38;
+  --status-dispatch: #c4c8ff;
+  --status-dispatch-bg: #282c50;
+  --status-attention: #ffb691;
+  --status-attention-bg: #482919;
   color-scheme: dark;
 }
+[data-status-tone="neutral"] { --status-ink: var(--status-neutral); --status-surface: var(--status-neutral-bg); }
+[data-status-tone="success"] { --status-ink: var(--status-success); --status-surface: var(--status-success-bg); --status-solid: var(--status-success-solid); }
+[data-status-tone="danger"] { --status-ink: var(--status-danger); --status-surface: var(--status-danger-bg); --status-solid: var(--status-danger-solid); }
+[data-status-tone="warning"] { --status-ink: var(--status-warning); --status-surface: var(--status-warning-bg); }
+[data-status-tone="info"] { --status-ink: var(--status-info); --status-surface: var(--status-info-bg); }
+[data-status-tone="activity"] { --status-ink: var(--status-activity); --status-surface: var(--status-activity-bg); }
+[data-status-tone="payment"] { --status-ink: var(--status-payment); --status-surface: var(--status-payment-bg); }
+[data-status-tone="dispatch"] { --status-ink: var(--status-dispatch); --status-surface: var(--status-dispatch-bg); }
+[data-status-tone="attention"] { --status-ink: var(--status-attention); --status-surface: var(--status-attention-bg); }
+
+/* Legacy order badges also consume the shared palette. */
+[data-tone="good"] { --tone: var(--status-success-solid); }
+[data-tone="wait"] { --tone: var(--status-warning); }
+[data-tone="bad"] { --tone: var(--status-danger-solid); }
+[data-tone="wait"] .state-tag, .state-tag[data-tone="wait"] {
+  background: var(--status-warning-bg);
+  color: var(--status-warning) !important;
+}
+
+.order-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 2.75rem));
+  gap: clamp(2px, 1vw, 6px);
+  min-inline-size: 0;
+  padding: 3px;
+}
+.order-quick-action {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--status-ink);
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .order-quick-action { min-block-size: 44px; }
+}
+.order-quick-action > svg { max-inline-size: 100%; }
+.order-quick-action:not(:disabled):hover { border-color: currentColor; }
+.order-quick-action:disabled { color: var(--status-neutral); opacity: .55; }
+.order-disabled-slot { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; position: relative; cursor: not-allowed; }
+.order-disabled-slot > button:disabled { pointer-events: none; }
+.order-disabled-slot:focus-visible { outline: 2px solid var(--status-neutral); outline-offset: 1px; border-radius: 8px; }
+.order-disabled-tooltip {
+  display: none;
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  inset-block-start: 100%;
+  inline-size: max-content;
+  max-inline-size: 9rem;
+  z-index: 5;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: .75rem;
+}
+.order-disabled-slot:is(:nth-child(8n + 1), :nth-child(8n + 2)) > .order-disabled-tooltip { left: auto; inset-inline-start: 0; translate: none; }
+.order-disabled-slot:is(:nth-child(8n + 7), :nth-child(8n + 8)) > .order-disabled-tooltip { left: auto; inset-inline-end: 0; translate: none; }
+.order-disabled-slot:focus > .order-disabled-tooltip { display: block; }
+@media (hover: hover) {
+  .order-disabled-slot:hover > .order-disabled-tooltip { display: block; }
+}
+.order-action-glyph { color: var(--status-ink); flex: none; }
+.inventory-markers { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-block: 4px; }
+.inventory-marker { position: relative; display: inline-flex; }
+.inventory-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  padding: 0;
+  border: 1px solid var(--status-ink);
+  background: var(--paper);
+  color: var(--status-ink);
+}
+.inventory-dot:is([data-status-tone="success"], [data-status-tone="danger"]) {
+  background: var(--status-solid);
+  border-color: var(--status-solid);
+  color: var(--status-on-solid);
+}
+.order-quick-action:focus-visible, .inventory-dot:focus-visible { outline: 2px solid var(--status-ink); outline-offset: 2px; }
+.inventory-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 0;
+  inset-block-start: 100%;
+  width: max-content;
+  max-width: 10rem;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: .75rem;
+}
+.inventory-marker:is(:hover, :focus-within) .inventory-tooltip { display: grid; }
+
 * {
   box-sizing: border-box;
 }
@@ -611,6 +747,11 @@ footer > small {
   padding: 3px 10px;
   background: var(--soft);
   color: var(--brand);
+  white-space: nowrap;
+}
+.pill.order-dispatch-status {
+  color: var(--status-ink);
+  background: var(--status-surface);
 }
 .spread {
   display: flex;

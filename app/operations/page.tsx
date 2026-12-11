@@ -1,13 +1,14 @@
 import Title from "@/components/shared/PageTitle";
 import Form from "@/components/operations/OperationsForm";
 import { board } from "@/server/board";
+import { operationsRoles } from "@/domain/navigation";
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ code?: string }>;
 }) {
   const props = await board(
-    ["manager", "operations"],
+    operationsRoles,
     (await searchParams).code,
   );
   return (

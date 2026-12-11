@@ -1,4 +1,5 @@
 import type { Actor, Role } from "./types";
+export const operationsRoles: Role[] = ["operations", "manager"];
 type Destination = {href:string;title:string;detail:string;roles?:Role[];decision?:boolean};
 const destinations:Destination[]=[
  {href:"/workspace",title:"میز کار",detail:"نمای کلی پنل"},
@@ -9,7 +10,8 @@ const destinations:Destination[]=[
 
  {href:"/tasks",title:"وظایف سالن و خدمات",detail:"برنامه روزانه و گزارش انجام کار",roles:["service","manager"]},
  {href:"/office",title:"کارتابل اداری",detail:"مکاتبات، درخواست‌ها و پیگیری",roles:["manager","operations","finance","courier","stall","service"]},
- {href:"/operations",title:"مرکز عملیات",detail:"فیش‌ها، پرداخت و تحویل",roles:["operations","manager"]},
+ {href:"/operations",title:"مرکز عملیات",detail:"فیش‌های امروز، پرداخت و تحویل",roles:operationsRoles},
+ {href:"/operations/history",title:"سابقه فیش‌ها",detail:"جست‌وجو و مشاهده فیش‌ها بر اساس تاریخ",roles:operationsRoles},
  {href:"/stalls",title:"جایگاه‌ها و پرونده غرفه‌ها",detail:"ظرفیت، واگذاری و بایگانی",roles:["manager"]},
  {href:"/admin",title:"مدیریت عملیات غرفه‌ها",detail:"امتیاز، تعلیق و مجوزها",roles:["manager","operations"],decision:true},
  {href:"/kitchen",title:"صف آشپزخانه",detail:"تأیید و آماده‌سازی فیش",roles:["stall"]},

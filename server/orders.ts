@@ -4,6 +4,8 @@ import { gatewayEnabled } from "./gateway";
 import { central, remoteCustomer } from "./sync";
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { chooseTrackingCode, isTrackingCode } from "../domain/tracking-code";
+import { orderTimeZone } from "../domain/order-date";
+import { operationsRoles } from "../domain/navigation";
 import {
   advance,
   canDecide,
@@ -228,6 +230,23 @@ export async function checkout(
     return { code: order.code, trackingCode };
   });
 }
+export const historyPageSize = 15;
+export async function operationsReceipts(user: Actor, history?: { date: string | null; page: number }) {
+  insist(!central() && operationsRoles.includes(user.role), "دسترسی به فیش‌های عملیات مجاز نیست");
+  const date = history?.date ?? null;
+  const from = history ? (history.page - 1) * historyPageSize : 0;
+  const size = history ? historyPageSize : 150;
+  const created = "(data->>'created')::timestamptz";
+  const direction = history ? "ASC" : "DESC";
+  const scope = !history || date
+    ? `WHERE (${created} AT TIME ZONE $3)::date = ${history ? "$4::date" : "(CURRENT_TIMESTAMP AT TIME ZONE $3)::date"}`
+    : "";
+  const rows = (await db.query<{ data: Order }>(
+    `SELECT data FROM orders ${scope} ORDER BY ${created} ${direction}, id ${direction} LIMIT $1 OFFSET $2`,
+    [size + 1, from, ...(!history || date ? [orderTimeZone] : []), ...(date ? [date] : [])],
+  )).rows;
+  return { orders: rows.slice(0, size).map(({ data }) => view(data, user)), more: rows.length > size };
+}
 export async function list(user: Actor, trackingCode?: unknown): Promise<ReturnType<typeof view>[]> {
   if (trackingCode !== undefined) {
     insist(user.role === "customer" && user.phone && isTrackingCode(trackingCode), "کد پیگیری معتبر نیست");
@@ -238,6 +257,7 @@ export async function list(user: Actor, trackingCode?: unknown): Promise<ReturnT
     );
     return result.rows.map((row) => view(row.data, user));
   }
+  if (operationsRoles.includes(user.role)) return (await operationsReceipts(user)).orders;
   if (central()) return remoteCustomer(user, "orders", {});
   const filter =
     user.role === "stall"

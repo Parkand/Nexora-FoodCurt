@@ -13,15 +13,8 @@
 .stallInfo { min-width: 0; }
 .rowTitle { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .12rem .35rem; }
 .lines { display: block; line-height: 1.35; }
-.dispatchBadge { display:inline-flex; align-items:center; gap:.3rem; border-radius:999px; padding:.28rem .6rem; font-size:.8rem; font-weight:600; background:#edf0f3; color:#374151; }
+.dispatchBadge { display:inline-flex; align-items:center; gap:.3rem; border-radius:999px; padding:.28rem .6rem; font-size:.8rem; font-weight:600; background:var(--status-surface); color:var(--status-ink); }
 .dispatchBadge svg { flex:none; }
-.dispatchBadge[data-tone="green"] { background:#dcfce7; color:#166534; }
-.dispatchBadge[data-tone="amber"] { background:#fef3c7; color:#78350f; }
-.dispatchBadge[data-tone="teal"] { background:#ccfbf1; color:#115e59; }
-.dispatchBadge[data-tone="purple"] { background:#ede9fe; color:#5b21b6; }
-.dispatchBadge[data-tone="blue"] { background:#dbeafe; color:#1e40af; }
-.dispatchBadge[data-tone="orange"] { background:#ffedd5; color:#9a3412; }
-.dispatchBadge[data-tone="red"] { background:#fee2e2; color:#991b1b; }
 .dialog :global(.state-tag) { padding: .1rem .35rem; }
 .actions:global(.panel) { gap: .35rem; margin: .15rem 0 0; padding: .45rem; box-shadow: none; }
 .actions:not(:has(form)) { display: none; }

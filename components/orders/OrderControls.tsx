@@ -5,42 +5,10 @@ import { post, msg } from "../shared/client";
 import type { BoardProps, DisplayOrder } from "./OrderBoard";
 import { canDecide } from "@/domain/rules";
 
-const actionIcons: Record<string, string> = {
-  accept: "✓", start: "♨", ready: "📦", reject: "⚠", delay: "◷",
-  "cancel-request": "⊘", resolve: "🔓", replace: "✎", "no-dispatch": "⏹",
-  cancel: "✕", receive: "💳", gateway: "↗", "demo-pay": "◇", assign: "🛵",
-  collect: "↓", contact: "☎", return: "↶", deliver: "✓", refund: "↩",
-  incident: "⚑", "service-fault": "⚙",
-};
-export default function OrderControls({
-  order,
-  user,
-  names, stalls,
-  drivers,
-  dishes,
-  demo,
-  kitchenCards,
-  onDone,
-}: BoardProps & { order: DisplayOrder; onDone: () => Promise<void> }) {
-  const [selected, choose] = useState(""),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  const deadline = user.role === "stall" ? order.quoteUntil : undefined;
-  const [expiredDeadline, setExpiredDeadline] = useState<string>();
-  useEffect(() => {
-    if (!deadline) return;
-    const remaining = Date.parse(deadline) - Date.now();
-    if (!Number.isFinite(remaining)) return;
-    const timer = window.setTimeout(() => {
-      setExpiredDeadline(deadline);
-      choose((current) => current === "accept" ? "" : current);
-    }, Math.max(0, remaining));
-    return () => window.clearTimeout(timer);
-  }, [deadline]);
-  const expired = !!deadline && expiredDeadline === deadline;
-  const expiryMessage = "مهلت تأیید موجودی این فیش گذشته است.";
+import { getActionVisual } from "./orderActionVisuals";
+
+export function getOrderActions({ order, user, demo }: Pick<BoardProps, "user" | "demo"> & { order: DisplayOrder }) {
   const ops = ["manager", "operations"].includes(user.role),
-    iconActions = ops || (user.role === "stall" && kitchenCards === true),
     decision = canDecide(user),
     actions: Record<string, string> = {};
   if (
@@ -127,12 +95,39 @@ export default function OrderControls({
     actions.incident = "ثبت علت منتسب به مشتری";
     actions["service-fault"] = "ثبت خطای سرویس";
   }
-  const acceptExpired = expired && !!actions.accept;
-  const action =
-    (iconActions && !actions[selected]) || (acceptExpired && selected === "accept")
-      ? ""
-      : selected;
-  if (!Object.keys(actions).length) return null;
+  return actions;
+}
+
+export function orderActionLabel(action: string, label: string, order: DisplayOrder) {
+  return action === "receive" && order.method === "transfer" ? "تأیید وصول کارت‌به‌کارت" : label;
+}
+
+export default function OrderControls({
+  order, user, stalls, drivers, dishes, demo, kitchenCards, onDone, presetAction,
+}: BoardProps & { order: DisplayOrder; onDone: () => Promise<void>; presetAction?: string }) {
+  const [selected, choose] = useState(presetAction ?? ""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const deadline = user.role === "stall" ? order.quoteUntil : undefined;
+  const [expiredDeadline, setExpiredDeadline] = useState<string>();
+  useEffect(() => {
+    if (!deadline) return;
+    const remaining = Date.parse(deadline) - Date.now();
+    if (!Number.isFinite(remaining)) return;
+    const timer = window.setTimeout(() => {
+      setExpiredDeadline(deadline);
+      choose((current) => current === "accept" ? "" : current);
+    }, Math.max(0, remaining));
+    return () => window.clearTimeout(timer);
+  }, [deadline]);
+  const expiryMessage = "مهلت تأیید موجودی این فیش گذشته است.";
+  const actions = getOrderActions({ order, user, demo });
+  const iconActions = ["manager", "operations"].includes(user.role) || (user.role === "stall" && kitchenCards === true);
+  const acceptExpired = !!deadline && expiredDeadline === deadline && !!actions.accept;
+  const action = actions[selected] && !(acceptExpired && selected === "accept") ? selected : "";
+  // A refresh can invalidate an action between opening the dialog and submitting.
+  if (presetAction && selected && !action) return <p role="status">این اقدام دیگر برای این فیش در دسترس نیست.</p>;
+  if (!Object.keys(actions).length || (presetAction && !selected)) return null;
   return (
     <form
       className="form"
@@ -187,29 +182,28 @@ export default function OrderControls({
       {acceptExpired && error !== expiryMessage && (
         <p role="status" className="alert">{expiryMessage}</p>
       )}
-      {iconActions ? (
+      {presetAction ? <strong>{orderActionLabel(presetAction, actions[presetAction], order)}</strong> : iconActions ? (
         <fieldset className="order-action-picker" disabled={busy}>
           <legend>انتخاب اقدام</legend>
           <div className="order-action-grid">
-            {Object.entries(actions).map(([key, title]) => (
-              <button
+            {Object.entries(actions).map(([key, title]) => {
+              const { icon: Icon, tone } = getActionVisual(key);
+              return <button
                 className="order-action-card"
+                data-status-tone={tone}
                 type="button"
                 key={key}
                 aria-pressed={action === key}
                 disabled={key === "accept" && acceptExpired}
-                style={key === "accept" && acceptExpired ? { cursor: "not-allowed" } : undefined}
                 onClick={() => {
                   choose(action === key ? "" : key);
                   setError("");
                 }}
               >
-                <span aria-hidden="true">{actionIcons[key]}</span>
-                {key === "receive" && order.method === "transfer"
-                  ? "تأیید وصول کارت‌به‌کارت"
-                  : title}
-              </button>
-            ))}
+                <Icon className="order-action-glyph" size={19} aria-hidden="true" />
+                {orderActionLabel(key, title, order)}
+              </button>;
+            })}
           </div>
         </fieldset>
       ) : (
