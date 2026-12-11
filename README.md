@@ -50,5 +50,5 @@ npm.cmd run worker
 <!-- foodcurt-hotspot-run-policy -->
 ## راهنمای اجرای محلی و هات‌اسپات
 
-مرجع اجرا: [Skill هات‌اسپات FoodCurt](tools/foodcurt-hotspot/SKILL.md). در چت جدید، فایل را پیوست کنید یا مطمئن شوید دستیار به آن دسترسی دارد. متن آماده برای تنظیمات پروژه در [Project Instructions](tools/foodcurt-hotspot/PROJECT-INSTRUCTIONS.md) است. تأیید اجرای محیط تست در همان چت گرفته می‌شود؛ PowerShell درخواست تایپ `RESTART` ندارد.
+مرجع اجرا: [Skill هات‌اسپات FoodCurt](tools/foodcurt-hotspot/SKILL.md). در چت جدید، فایل را پیوست کنید یا مطمئن شوید دستیار به آن دسترسی دارد. متن آماده برای تنظیمات پروژه در [Project Instructions](tools/foodcurt-hotspot/PROJECT-INSTRUCTIONS.md) است. تأیید اجرای محیط تست در همان چت گرفته می‌شود؛ PowerShell درخواست تایپ `RESTART` ندارد. اگر گوشی هم انتخاب شد، راهنمای هر دو فرمان باید در همان پاسخ بیاید؛ اجرای هات‌اسپات بعد از باز شدن `/login` روی کامپیوتر و در PowerShell جداگانهٔ ادمین انجام می‌شود.
 

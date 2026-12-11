@@ -1,7 +1,7 @@
 ---
 name: foodcurt-hotspot
 description: Run or troubleshoot FoodCurt on a phone through its own hotspot using the verified Windows Wi-Fi profile and a temporary firewall rule.
-version: '3.1'
+version: '3.2'
 ---
 
 # FoodCurt hotspot access
@@ -19,13 +19,25 @@ version: '3.1'
 
 «بله» در پاسخ به سؤال تأیید اجرا برای همان نوبت کافی است؛ خواندن دوبارهٔ Skill مجوز را باطل نمی‌کند. پاسخ مبهم به سؤال گوشی مجوز فعال‌سازی نیست؛ اجرای محلیِ تأییدشده را معطل آن نکن. اگر کاربر از قبل «فقط کامپیوتر» یا «گوشی هم» گفته، همان انتخاب را لحاظ کن و دوباره نپرس.
 
-بعد از تأیید، این فرمان دقیق را در PowerShell معمولی بده؛ از مسیر نسبی استفاده نکن و `RESTART` یا تأیید دوباره نخواه:
+بعد از تأیید، فرمان مرحلهٔ ۱ را با مسیر کامل بده؛ `RESTART` یا تأیید دوباره نخواه. اگر کاربر «گوشی هم» را انتخاب کرده، **در همان پاسخ هر دو مرحله و هر دو فرمان را بده**. منتظر آماده‌شدن سایت برای ارائهٔ فرمان دوم نمان؛ فقط اجرای آن را به آماده‌شدن سایت مشروط کن. برای «فقط کامپیوتر» یا انتخاب نامشخص، فقط مرحلهٔ ۱ را بده. اگر سایت از قبل آماده است و کاربر گوشی می‌خواهد، فقط مرحلهٔ ۲ را بده.
+
+### مرحلهٔ ۱ — سایت، PowerShell معمولی
 
 ```powershell
 & 'F:\Nexora foodcurt\tools\foodcurt-hotspot\Restart-FoodCurt.ps1' -ApprovedLocalRun
 ```
 
-اگر فایل یا پشتیبانی از پارامتر موجود نیست، نسخهٔ نصب‌شده را بررسی کن و مسیر جایگزین حدس نزن. مراحل گوشی را فقط اگر کاربر آن را خواست و صفحهٔ ورود محلی آماده شد ارائه کن. تأیید `YES` در اسکریپت هات‌اسپات برای قانون موقت فایروال است و با تأیید اجرای سایت فرق دارد.
+پنجره را باز نگه دار و `http://127.0.0.1:3000/login` را روی کامپیوتر باز کن. این فرمان فقط سایت محلی را اجرا می‌کند؛ دسترسی گوشی ایجاد نمی‌کند. اگر فایل یا پارامتر موجود نیست، نسخهٔ نصب‌شده را بررسی کن و مسیر جایگزین حدس نزن.
+
+### مرحلهٔ ۲ — گوشی، فقط پس از باز شدن صفحهٔ ورود محلی
+
+در PowerShell جداگانه با Run as administrator:
+
+```powershell
+& 'F:\Nexora foodcurt\tools\foodcurt-hotspot\Start-FoodCurtHotspot.ps1'
+```
+
+اگر کامپیوتر به هات‌اسپات خود کاربر متصل است، `YES` برای قانون موقت فایروال وارد شود. آدرس چاپ‌شده پس از `Ready` **اسکریپت هات‌اسپات** را روی گوشی باز کن؛ برای پروفایل فعلی معمولاً `http://192.168.180.233:3010/login` است. تا صفحه روی گوشی باز نشده، دسترسی گوشی را تأییدشده اعلام نکن. اگر ورود محلی باز نشد، مرحلهٔ دوم را اجرا نکن.
 
 - Only project destination: `F:\Nexora foodcurt`. Keep the phone hotspot and the existing FoodCurt instance running. Do not start `npm run dev` as a side effect (it may run migrations, seed and worker).
 - Method verified by the user: Node TCP relay on the PC Wi-Fi IPv4 port 3010 to `127.0.0.1:3000`; inbound Windows firewall allowance only for the hotspot gateway; the current Wi-Fi IPv4 must be present in Next.js `allowedDevOrigins` for dev interactivity. Do not use a wildcard, disable the firewall, expose PostgreSQL, or open/read secrets or data files.
