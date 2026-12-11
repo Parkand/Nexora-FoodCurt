@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReceiptText } from "lucide-react";
 import Title from "@/components/shared/PageTitle";
 import { labels, number } from "@/components/shared/client";
 import { operationsRoles } from "@/domain/navigation";
@@ -7,6 +8,8 @@ import { requireRole } from "@/server/workspace";
 import { historyPageSize, operationsReceipts } from "@/server/orders";
 import { catalog } from "@/server/catalog";
 import ReceiptCalendar from "./ReceiptCalendar";
+import ReceiptDetails from "./ReceiptDetails";
+import styles from "./ReceiptHistory.module.css";
 
 const route = "/operations/history";
 const timestamp = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
@@ -30,38 +33,42 @@ export default async function Page({ searchParams }: {
     : await Promise.all([operationsReceipts(user, { date: gregorian, page }), catalog()]);
   const names = new Map(data?.stalls.map(({ id, name }) => [id, name]));
   const paramsFor = (target: number) => route + "?" + new URLSearchParams({ ...(date ? { date } : {}), page: String(target) });
+  const today = persianDay();
   return (
-    <div className="stack">
+    <div className={styles.history} dir="rtl">
       <Title title="سابقه فیش‌ها" tag="RECEIPT HISTORY" />
-      <section className="stack" aria-label="جست‌وجوی فیش بر اساس تاریخ ثبت">
-        <form action={route} className="stack" style={{ maxWidth: "26rem" }}>
-          <label htmlFor="receipt-date">تاریخ شمسی ثبت فیش (مثال: ۱۴۰۵/۰۹/۲۰)</label>
-          <input id="receipt-date" name="date" dir="ltr" defaultValue={entered} maxLength={32} aria-invalid={invalid} />
-          <div className="spread"><button className="action" type="submit">جست‌وجو</button><Link href={route}>همه تاریخ‌ها</Link></div>
-        </form>
-        <ReceiptCalendar key={date} selected={date} initial={gregorian ? persianDay(new Date(gregorian + "T12:00:00Z")) : persianDay()} />
-      </section>
-      {invalid ? <p role="alert">تاریخ شمسی معتبر نیست؛ از تاریخ‌نگار استفاده کنید یا تاریخ را با قالب سال/ماه/روز وارد کنید.</p> : (
-        <>
-          <p>ترتیب نمایش: از قدیمی به جدید</p>
-          {!orders.length && <p>{page > 1 ? "در این صفحه فیشی وجود ندارد." : "فیشی برای نمایش پیدا نشد."}</p>}
-          {orders.length > 0 && <ol className="stack" start={(page - 1) * historyPageSize + 1}>
-            {orders.map((order) => <li key={order.id}>
-              <details>
-                <summary>فیش <b dir="ltr">{order.code}</b> · <time dateTime={order.created}>{timestamp.format(new Date(order.created))}</time> · {labels[order.dispatch] ?? order.dispatch}</summary>
-                {order.tickets.map((ticket) => <section key={ticket.stall}>
-                  <h3>{names.get(ticket.stall) ?? "غرفه"} · {labels[ticket.state] ?? ticket.state}</h3>
-                  <ul>{ticket.lines.map((line) => <li key={line.id}>{line.title} × {number(line.qty)}</li>)}</ul>
-                </section>)}
-              </details>
-            </li>)}
+      <ReceiptCalendar key={`${entered}:${invalid}`} entered={entered} selected={gregorian ? date : ""}
+        invalid={invalid} today={today}
+        initial={gregorian ? persianDay(new Date(gregorian + "T12:00:00Z")) : today} />
+      {invalid ? <p className={styles.error} id="receipt-date-error" role="alert">تاریخ شمسی معتبر نیست؛ از تقویم استفاده کنید یا تاریخ را با قالب سال/ماه/روز وارد کنید.</p> : (
+        <section className={styles.results} aria-label="فیش‌های ثبت‌شده">
+          <div className={styles.resultsHeading}><h2>فیش‌های ثبت‌شده</h2><span>ترتیب نمایش: از قدیمی به جدید</span></div>
+          {!orders.length && <p className={styles.empty}>{page > 1 ? "در این صفحه فیشی وجود ندارد." : "فیشی برای نمایش پیدا نشد."}</p>}
+          {orders.length > 0 && <ol className={styles.cards} start={(page - 1) * historyPageSize + 1}>
+            {orders.map((order) => {
+              const status = labels[order.dispatch] ?? order.dispatch;
+              const tone = status.includes("تحویل شد") ? "success" : status.includes("لغو") ? "danger" : "pending";
+              return <li className={styles.card} key={order.id}>
+                <div className={styles.cardTop}><span className={styles.receiptIcon}><ReceiptText size={18} aria-hidden="true" /></span><span className={styles.badge} data-tone={tone}>{status}</span></div>
+                <h3 className={styles.code}>فیش <bdi>{order.code}</bdi></h3>
+                <time className={styles.timestamp} dateTime={order.created}>{timestamp.format(new Date(order.created))}</time>
+                <ReceiptDetails code={String(order.code)}>
+                  <p className={styles.detailsMeta}><time dateTime={order.created}>{timestamp.format(new Date(order.created))}</time><span className={styles.badge} data-tone={tone}>{status}</span></p>
+                  {!order.tickets.length && <p>آیتمی برای این فیش ثبت نشده است.</p>}
+                  {order.tickets.map((ticket) => <section key={ticket.stall} className={styles.ticket}>
+                    <h3>{names.get(ticket.stall) ?? "غرفه"} · {labels[ticket.state] ?? ticket.state}</h3>
+                    <ul>{ticket.lines.map((line) => <li key={line.id}>{line.title} × {number(line.qty)}</li>)}</ul>
+                  </section>)}
+                </ReceiptDetails>
+              </li>;
+            })}
           </ol>}
-          <nav className="spread" aria-label="صفحه‌بندی فیش‌ها">
+          <nav className={styles.pagination} aria-label="صفحه‌بندی فیش‌ها">
             {page > 1 && <Link href={paramsFor(page - 1)}>صفحه قبل</Link>}
             <span aria-current="page">صفحه {number(page)}</span>
             {more && page < 9_999_999 && <Link href={paramsFor(page + 1)}>صفحه بعد</Link>}
           </nav>
-        </>
+        </section>
       )}
     </div>
   );

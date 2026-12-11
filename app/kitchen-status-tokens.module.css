@@ -1,0 +1,4 @@
+/* Prefer a shared project tone when available. Defaults stay scoped to the kitchen queue. */
+.scope [data-tone="wait"] { --kitchen-status-tone: var(--tone, #9b5207); }
+.scope [data-tone="good"] { --kitchen-status-tone: var(--tone, #23704c); }
+.scope [data-tone="bad"] { --kitchen-status-tone: var(--tone, #ac3044); }
