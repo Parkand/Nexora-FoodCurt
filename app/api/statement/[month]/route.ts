@@ -1,12 +1,17 @@
 import { actor } from "@/server/session";
 import { objects } from "@/server/db";
+import { profileState } from "@/domain/profile";
 import type { Statement } from "@/server/finance";
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ month: string }> },
 ) {
   const user = await actor();
-  if (!user || !["manager", "finance", "stall"].includes(user.role))
+  if (
+    !user ||
+    !["manager", "finance", "stall"].includes(user.role) ||
+    !profileState(user).complete
+  )
     return new Response(null, { status: 403 });
   const { month } = await params;
   const report = (await objects<Statement>("statement")).find(

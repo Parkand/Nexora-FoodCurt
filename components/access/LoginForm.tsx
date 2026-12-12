@@ -2,7 +2,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { actors } from "@/domain/demo";
+import { staffLoginRoles } from "@/domain/access";
+import { roleNames } from "@/domain/test-accounts";
 import { post, msg } from "../shared/client";
+
+type Method = "password" | "otp";
+
 export default function LoginForm({
   demo,
   next,
@@ -12,35 +17,59 @@ export default function LoginForm({
 }) {
   const router = useRouter(),
     [staff, setStaff] = useState(false),
+    [method, setMethod] = useState<Method>("password"),
     [sent, setSent] = useState(false),
     [feedback, show] = useState(""),
     [busy, working] = useState(false);
+  const staffOtp = staff && method === "otp";
+  const go = (target: string) => {
+    router.replace(target);
+    router.refresh();
+  };
   return (
     <form
       className="panel form narrow"
       onSubmit={async (event) => {
         event.preventDefault();
         working(true);
-        const values = Object.fromEntries(new FormData(event.currentTarget));
+        const values = Object.fromEntries(
+          new FormData(event.currentTarget),
+        ) as Record<string, string>;
         try {
-          if (staff) await post("login", values);
-          else {
-            const res = await post("otp", values);
+          if (staff && method === "password") {
+            await post("login", values);
+            go("/workspace");
+          } else {
+            const res = await post<{
+              verified?: boolean;
+              message?: string;
+              next?: string;
+            }>(
+              "otp",
+              staffOtp
+                ? {
+                    phone: values.phone,
+                    code: values.code,
+                    scope: "staff",
+                    role: values.role,
+                  }
+                : { phone: values.phone, code: values.code },
+            );
             if (!res.verified) {
               setSent(true);
               show(String(res.message));
               return;
             }
+            if (staffOtp) go(res.next || "/workspace");
+            else
+              go(
+                next === "cart"
+                  ? "/cart"
+                  : next === "tracking"
+                    ? "/tracking"
+                    : "/workspace",
+              );
           }
-          router.replace(
-            "/" +
-              (next === "cart"
-                ? "cart"
-                : next === "tracking"
-                  ? "tracking"
-                  : "workspace"),
-          );
-          router.refresh();
         } catch (e) {
           show(msg(e));
         } finally {
@@ -56,6 +85,7 @@ export default function LoginForm({
             key={label}
             onClick={() => {
               setStaff(!!index);
+              setSent(false);
               show("");
             }}
           >
@@ -65,27 +95,93 @@ export default function LoginForm({
       </div>
       {staff ? (
         <>
-          {demo ? (
-            <label>
-              نقش آزمایشی
-              <select name="id">
-                {actors.map((a) => (
-                  <option value={a.id} key={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="row" role="group" aria-label="روش ورود همکار">
+            <button
+              type="button"
+              className="action"
+              aria-pressed={method === "password"}
+              onClick={() => {
+                setMethod("password");
+                setSent(false);
+                show("");
+              }}
+            >
+              شناسه و رمز عبور
+            </button>
+            <button
+              type="button"
+              className="action"
+              aria-pressed={method === "otp"}
+              onClick={() => {
+                setMethod("otp");
+                setSent(false);
+                show("");
+              }}
+            >
+              موبایل و کد تأیید
+            </button>
+          </div>
+          {method === "password" ? (
+            demo ? (
+              <label>
+                نقش آزمایشی
+                <select name="id">
+                  {actors.map((a) => (
+                    <option value={a.id} key={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <>
+                <label>
+                  شناسه کاربری
+                  <input name="id" required />
+                </label>
+                <label>
+                  رمز عبور
+                  <input name="password" type="password" required />
+                </label>
+              </>
+            )
           ) : (
             <>
+              <p>
+                ابتدا نقش را انتخاب کنید؛ کد فقط برای همان شماره و نقش معتبر
+                است.
+              </p>
               <label>
-                شناسه کاربری
-                <input name="id" required />
+                نقش همکار
+                <select name="role" required defaultValue="manager">
+                  {staffLoginRoles.map((role) => (
+                    <option value={role} key={role}>
+                      {roleNames[role]}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label>
-                رمز عبور
-                <input name="password" type="password" required />
+                شماره همراه
+                <input
+                  name="phone"
+                  type="tel"
+                  required
+                  placeholder="۰۹۱۲…"
+                  autoComplete="tel"
+                />
               </label>
+              {sent && (
+                <label>
+                  کد تأیید
+                  <input
+                    name="code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    required
+                  />
+                </label>
+              )}
             </>
           )}
         </>
@@ -104,7 +200,15 @@ export default function LoginForm({
         </>
       )}
       <button className="btn" disabled={busy}>
-        {staff ? "ورود به پنل" : sent ? "تأیید و ورود" : "دریافت کد تأیید"}
+        {staff
+          ? method === "password"
+            ? "ورود به پنل"
+            : sent
+              ? "تأیید و ورود"
+              : "دریافت کد تأیید"
+          : sent
+            ? "تأیید و ورود"
+            : "دریافت کد تأیید"}
       </button>
       {feedback && <p role="status">{feedback}</p>}
       {demo && (

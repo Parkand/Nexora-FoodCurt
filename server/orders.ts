@@ -6,6 +6,7 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { chooseTrackingCode, isTrackingCode } from "../domain/tracking-code";
 import { orderTimeZone } from "../domain/order-date";
 import { operationsRoles } from "../domain/navigation";
+import { orderScope } from "../domain/access";
 import {
   advance,
   canDecide,
@@ -271,6 +272,8 @@ export async function operationsReceipts(user: Actor, history?: { date: string |
   return { orders: rows.slice(0, size).map(({ data }) => view(data, user)), more: rows.length > size };
 }
 export async function list(user: Actor, trackingCode?: unknown): Promise<ReturnType<typeof view>[]> {
+  const scope = orderScope(user.role);
+  if (!scope) throw Error("دسترسی به سفارش‌های این نقش مجاز نیست");
   if (trackingCode !== undefined) {
     insist(user.role === "customer" && user.phone && isTrackingCode(trackingCode), "کد پیگیری معتبر نیست");
     if (central()) return remoteCustomer(user, "orders", { trackingCode });
@@ -283,19 +286,19 @@ export async function list(user: Actor, trackingCode?: unknown): Promise<ReturnT
   if (operationsRoles.includes(user.role)) return (await operationsReceipts(user)).orders;
   if (central()) return remoteCustomer(user, "orders", {});
   const filter =
-    user.role === "stall"
+    scope === "stall"
       ? "WHERE data->'tickets' @> $1::jsonb"
-      : user.role === "customer"
+      : scope === "customer"
         ? "WHERE phone=$1"
-        : user.role === "courier"
+        : scope === "courier"
           ? "WHERE data->>'driver'=$1"
           : "";
   const params = !filter
     ? []
     : [
-        user.role === "stall"
+        scope === "stall"
           ? JSON.stringify([{ stall: user.stall }])
-          : user.role === "customer"
+          : scope === "customer"
             ? user.phone
             : user.id,
       ];

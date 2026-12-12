@@ -5,6 +5,8 @@ export type Role =
   | "stall"
   | "courier"
   | "finance"
+  | "hygiene"
+  | "tower"
   | "customer";
 export type Actor = {
   id: string;

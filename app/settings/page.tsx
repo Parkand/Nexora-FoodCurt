@@ -1,12 +1,12 @@
-import {requireRole} from "@/server/workspace";
-import {readFoodCourtOrigin} from "@/server/foodcourt-origin";
-import {readDeliveryTariff} from "@/server/delivery-quote";
-import {readTransferCard} from "@/server/transfer-card";
+import {requireRole, directory} from "@/server/workspace";
+import { readFoodCourtOrigin } from "@/server/foodcourt-origin";
+import { readDeliveryTariff } from "@/server/delivery-quote";
+import { readTransferCard } from "@/server/transfer-card";
 import Title from "@/components/shared/PageTitle";
 import TariffEditor from "./TariffEditor";
 import TransferCardEditor from "./TransferCardEditor";
 import OriginEditor from "../admin/location/OriginEditor";
-import {MapPin, Bike, WalletCards, MonitorCog, MonitorPlay, ArrowLeft, LayoutGrid} from "lucide-react";
+import {MapPin, Bike, WalletCards, MonitorCog, MonitorPlay, ArrowLeft, LayoutGrid, Users} from "lucide-react";
 import { revalidatePath } from "next/cache";
 import { channels, methods, readPaymentSettings, savePaymentSettings } from "@/server/channel-payments";
 import { parsePaymentForm } from "@/domain/channel-payments";
@@ -18,7 +18,10 @@ import { validOrderExpiryMinutes } from "@/domain/order-policy";
 import OrderExpiryEditor, { type OrderExpiryState } from "./OrderExpiryEditor";
 import PaymentChannelsEditor, { type PaymentState } from "./PaymentChannelsEditor";
 import CapacityEditor, { type CapacityState } from "./CapacityEditor";
+import StaffPhones, { type StaffPhoneState } from "./StaffPhones";
 import { readRegistry, setCapacity } from "@/server/registry";
+import { saveStaffLoginPhone } from "@/server/staff-phone";
+import { profileState } from "@/domain/profile";
 import { number } from "@/components/shared/client";
 
 export const dynamic = "force-dynamic";
@@ -92,6 +95,25 @@ async function updateStand(_: string, form: FormData) {
   revalidatePath("/settings");
   return code;
 }
+
+async function saveStaffPhone(_: StaffPhoneState, form: FormData): Promise<StaffPhoneState> {
+  "use server";
+  const manager = await requireRole(["manager"]);
+  try {
+    const phone = await saveStaffLoginPhone(
+      manager,
+      String(form.get("id") ?? ""),
+      String(form.get("phone") ?? ""),
+    );
+    revalidatePath("/settings");
+    return { message: phone ? "شمارهٔ ورود ذخیره شد." : "شمارهٔ ورود حذف شد." };
+  } catch (error) {
+    return {
+      error: true,
+      message: error instanceof Error ? error.message : "ذخیرهٔ شماره انجام نشد.",
+    };
+  }
+}
 export default async function Page({searchParams}:{searchParams:Promise<{section?:string|string[]}>}) {
   await requireRole(["manager"]);
   const section = (await searchParams).section;
@@ -102,6 +124,15 @@ export default async function Page({searchParams}:{searchParams:Promise<{section
     central ? [] : devices(),
     central ? null : readRegistry(),
   ]);
+  const staff = central
+    ? []
+    : (await directory()).map((account) => ({
+        id: account.id,
+        name: account.name,
+        role: account.role,
+        phone: account.phone ?? "",
+        complete: profileState(account).complete,
+      }));
   const activeMethods = config
     ? channels.reduce((total, channel) => total + methods.filter(method => config[channel][method]).length, 0)
     : 0;
@@ -151,6 +182,10 @@ export default async function Page({searchParams}:{searchParams:Promise<{section
       <details id="capacity" name="foodcourt-settings" className="panel" open={capacityOpen || undefined}>
         <summary style={summary}><LayoutGrid size={17} aria-hidden="true" /> تنظیم تعداد جایگاه‌های فودکورت</summary>
         <CapacityEditor saved={registry?.capacity ?? 0} save={saveCapacity} />
+      </details>
+      <details name="foodcourt-settings" className="panel">
+        <summary style={summary}><Users size={17} aria-hidden="true" /> شمارهٔ ورود همکاران</summary>
+        <StaffPhones staff={staff} save={saveStaffPhone} />
       </details>
     </div>}
   </>;

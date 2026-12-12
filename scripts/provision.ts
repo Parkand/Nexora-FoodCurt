@@ -6,7 +6,7 @@ async function provision() {
   if (
     !id ||
     !name ||
-    !["manager", "operations", "finance", "courier", "stall"].includes(role) ||
+    !["manager", "operations", "finance", "courier", "stall", "hygiene", "tower"].includes(role) ||
     (role === "stall" && !stall) ||
     !password ||
     password.length < 14

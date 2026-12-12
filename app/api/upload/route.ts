@@ -1,4 +1,5 @@
 import { actor } from "@/server/session";
+import { profileState } from "@/domain/profile";
 import { upload } from "@/server/media";
 export async function POST(request: Request) {
   try {
@@ -6,6 +7,7 @@ export async function POST(request: Request) {
     if (
       !user ||
       !["stall", "manager"].includes(user.role) ||
+      !profileState(user).complete ||
       process.env.NODE_ROLE === "central"
     )
       return Response.json({ error: "مجوز ندارید" }, { status: 403 });

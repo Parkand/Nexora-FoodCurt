@@ -1,20 +1,26 @@
 "use client";
 import Link from "next/link";
 import type { Actor } from "@/domain/types";
-import {navigation} from "@/domain/navigation";
+import { navigation } from "@/domain/navigation";
 export default function WorkspaceForm({ user }: { user: Actor }) {
-
+  const items = navigation(user).filter((item) => item.href !== "/workspace");
   return (
     <>
-      <div className="tiles">
-        {navigation(user).filter(item=>item.href!=="/workspace").map(({href,title,detail:subtitle}) => (
+      {items.length ? (
+        <div className="tiles">
+          {items.map(({ href, title, detail: subtitle }) => (
             <Link key={href} href={href} className="tile">
               <b>{title} ←</b>
               <small>{subtitle}</small>
             </Link>
           ))}
-      </div>
-
+        </div>
+      ) : (
+        <p className="panel">
+          هنوز دسترسی عملیاتی برای این نقش تعریف نشده است. اعلان‌های شخصی از
+          زنگ بالای صفحه در دسترس است.
+        </p>
+      )}
     </>
   );
 }

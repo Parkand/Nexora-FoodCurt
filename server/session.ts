@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
-import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { db, hash } from "./db";
+import { insertSession } from "./session-store";
 import { insist } from "../domain/rules";
+import { verifyPassword } from "./password";
 import type { Actor } from "../domain/types";
 export const isDemo = () =>
   process.env.NODE_ENV === "development" && process.env.DEMO_MODE === "1";
@@ -14,12 +15,7 @@ export async function actor() {
   );
   return (result.rows[0]?.data || null) as Actor | null;
 }
-export async function beginSession(id: string) {
-  const token = randomBytes(32).toString("hex");
-  await db.query(
-    "INSERT INTO sessions VALUES($1,$2,now()+interval '10 hours')",
-    [hash(token), id],
-  );
+export async function setSessionCookie(token: string) {
   (await cookies()).set("nx_session", token, {
     httpOnly: true,
     sameSite: "strict",
@@ -27,6 +23,10 @@ export async function beginSession(id: string) {
     path: "/",
     maxAge: 36000,
   });
+}
+export async function beginSession(id: string) {
+  const token = await insertSession(db, id);
+  await setSessionCookie(token);
 }
 export async function limit(key: string, max: number) {
   const result = await db.query(
@@ -40,17 +40,15 @@ export async function login(id: string, password: string) {
   const row = (await db.query("SELECT * FROM accounts WHERE id=$1", [id]))
     .rows[0];
   insist(row, "اطلاعات ورود معتبر نیست");
-  if (!isDemo() || password || row.data.role === "customer") {
-    const [salt, digest] = String(row.password_hash || "").split(":");
-    insist(
-      digest &&
-        timingSafeEqual(
-          Buffer.from(digest, "hex"),
-          scryptSync(password, salt, 64),
-        ),
-      "اطلاعات ورود معتبر نیست",
-    );
-  }
+  insist(
+    verifyPassword(
+      row.password_hash,
+      password,
+      row.data.role,
+      isDemo(),
+    ),
+    "اطلاعات ورود معتبر نیست",
+  );
   await beginSession(id);
   return row.data as Actor;
 }

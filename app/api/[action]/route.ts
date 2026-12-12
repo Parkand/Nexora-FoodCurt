@@ -11,6 +11,8 @@ import { courierUpdate, suggestions } from "@/server/delivery";
 import { NextResponse } from "next/server";
 import { actor, isDemo, limit, login, logout } from "@/server/session";
 import { isDeliveryPoint } from "@/domain/types";
+import { apiActionAllowed } from "@/domain/access";
+import { profileState } from "@/domain/profile";
 import { otp } from "@/server/otp";
 import { checkout, change, list } from "@/server/orders";
 import { manage } from "@/server/admin";
@@ -30,12 +32,29 @@ export async function POST(
       { action } = await params;
     let result: unknown = { ok: true };
     if (action === "login") result = await login(body.id, body.password || "");
-    else if (action === "otp") result = await otp(body.phone, body.code);
+    else if (action === "otp")
+      result = await otp(body.phone, body.code, body.scope, body.role);
     else if (action === "logout") await logout();
     else {
       const user = await actor();
       if (!user)
         return NextResponse.json({ error: "ابتدا وارد شوید" }, { status: 401 });
+      const demoSwitch =
+        isDemo() && ["test-options", "switch-test"].includes(action);
+      const profile = profileState(user);
+      if (!demoSwitch && !profile.complete)
+        return NextResponse.json(
+          {
+            error: "برای ادامه، ابتدا پروفایل خود را تکمیل کنید",
+            missing: profile.missing,
+          },
+          { status: 403 },
+        );
+      if (!apiActionAllowed(user.role, action))
+        return NextResponse.json(
+          { error: "این نقش به این بخش دسترسی ندارد" },
+          { status: 403 },
+        );
       if (action === "neshan-search") {
         const key = process.env.NESHAN_SEARCH_API_KEY?.trim();
         const term = typeof body?.term === "string" ? body.term.trim() : "";
