@@ -1,62 +1,89 @@
 import assert from "node:assert/strict";
-import { channels, methods, parsePaymentForm, type Channel, type Method, type PaymentSettings } from "../domain/channel-payments";
+import {
+  channels,
+  methods,
+  parsePaymentForm,
+  type Channel,
+  type Method,
+  type PaymentSettings,
+} from "../domain/channel-payments";
 
-const base: PaymentSettings = {
-  site: { gateway: true, transfer: true, cashier: false },
-  kiosk: { gateway: false, transfer: false, cashier: true },
+type Store = { payments: PaymentSettings; transferCard: string };
+
+const initial: Store = {
+  payments: {
+    site: { gateway: true, transfer: true, cashier: false },
+    kiosk: { gateway: false, transfer: false, cashier: true },
+  },
+  transferCard: "6104-3378-0000-0000",
 };
+const snapshot = (): Store => ({
+  payments: {
+    site: { ...initial.payments.site },
+    kiosk: { ...initial.payments.kiosk },
+  },
+  transferCard: initial.transferCard,
+});
 const keyOf = (channel: Channel, method: Method) => `${channel}:${method}` as const;
 
-function form(input: {
-  values?: Record<string, string>;
-  omit?: string;
-  duplicate?: { key: string; value: string };
+/** Builds a browser-like FormData from the saved settings, then applies overrides. */
+function form(overrides: {
+  values?: Partial<Record<`${Channel}:${Method}`, string>>;
+  omit?: `${Channel}:${Method}`;
+  append?: { key: `${Channel}:${Method}`; value: string };
 } = {}) {
   const data = new FormData();
   for (const channel of channels) for (const method of methods) {
     const key = keyOf(channel, method);
-    if (key === input.omit) continue;
-    data.append(key, input.values?.[key] ?? (base[channel][method] ? "on" : "off"));
-    if (input.duplicate?.key === key) data.append(key, input.duplicate.value);
+    if (key === overrides.omit) continue;
+    data.append(key, overrides.values?.[key] ?? (initial.payments[channel][method] ? "on" : "off"));
+    if (overrides.append?.key === key) data.append(key, overrides.append.value);
   }
   return data;
 }
 
-function merge(parsed: Extract<ReturnType<typeof parsePaymentForm>, { ok: true }>) {
-  const next: PaymentSettings = { site: { ...base.site }, kiosk: { ...base.kiosk } };
+/**
+ * Mirrors the server action: the store is touched only after the form passes
+ * validation, so a rejected request leaves both settings and card untouched.
+ */
+function savePaymentSettingsAction(store: Store, data: FormData) {
+  const parsed = parsePaymentForm(data);
+  if (!parsed.ok) return parsed;
   for (const channel of channels) for (const method of methods) {
-    next[channel][method] = parsed.values[keyOf(channel, method)];
+    store.payments[channel][method] = parsed.values[keyOf(channel, method)];
   }
-  return next;
+  return parsed;
 }
 
-// 1. An intentional "off" is stored while every other method keeps its value.
-const intentionalOff = parsePaymentForm(form({ values: { "site:gateway": "off" } }));
-if (!intentionalOff.ok) throw new Error(`unexpected rejection: ${intentionalOff.reason}`);
-const saved = merge(intentionalOff);
-assert.deepEqual(saved, {
-  site: { gateway: false, transfer: true, cashier: false },
-  kiosk: { gateway: false, transfer: false, cashier: true },
-});
-assert.equal(Object.keys(intentionalOff.values).length, channels.length * methods.length);
-console.log("PASS  intentional off is explicit and other methods stay unchanged");
+// 1. Intentional "off": stored exactly, every other method and the card unchanged.
+{
+  const store = snapshot();
+  const result = savePaymentSettingsAction(store, form({ values: { "site:gateway": "off" } }));
+  assert.equal(result.ok, true, "a complete form with one explicit off must be accepted");
+  assert.deepEqual(store.payments, {
+    site: { gateway: false, transfer: true, cashier: false },
+    kiosk: { gateway: false, transfer: false, cashier: true },
+  });
+  assert.equal(store.transferCard, initial.transferCard);
+  console.log("PASS  intentional off saved; other methods and destination card unchanged");
+}
 
-// 2. A missing pair is rejected, so the caller has nothing to save.
-assert.deepEqual(parsePaymentForm(form({ omit: "kiosk:cashier" })), {
-  ok: false, key: "kiosk:cashier", reason: "missing",
-});
-console.log("PASS  missing channel/method value is rejected");
+// 2. Rejections happen before any write: one case per failure mode.
+const rejected: Array<[string, `${Channel}:${Method}`, FormData]> = [
+  ["missing pair", "kiosk:cashier", form({ omit: "kiosk:cashier" })],
+  ["duplicated pair", "site:transfer", form({ append: { key: "site:transfer", value: "off" } })],
+  ["invalid value", "site:cashier", form({ values: { "site:cashier": "maybe" } })],
+];
+for (const [label, key, data] of rejected) {
+  const store = snapshot();
+  const before = JSON.stringify(store);
+  const result = savePaymentSettingsAction(store, data);
+  assert.equal(result.ok, false, `${label} must be rejected`);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.key, key);
+  assert.equal(JSON.stringify(store), before, `${label} must not change stored settings`);
+  assert.equal(store.transferCard, initial.transferCard);
+  console.log(`PASS  ${label} rejected with no settings change (${result.reason})`);
+}
 
-// 3. A duplicated pair is rejected instead of taking the first/last value.
-assert.deepEqual(parsePaymentForm(form({ duplicate: { key: "site:transfer", value: "off" } })), {
-  ok: false, key: "site:transfer", reason: "duplicate",
-});
-console.log("PASS  duplicated channel/method value is rejected");
-
-// 4. Values other than the explicit on/off pair are rejected.
-assert.deepEqual(parsePaymentForm(form({ values: { "site:cashier": "maybe" } })), {
-  ok: false, key: "site:cashier", reason: "invalid",
-});
-console.log("PASS  invalid channel/method value is rejected");
-
-console.log("payment settings targeted tests: 4 passed");
+console.log("payment settings targeted tests: 2 scenarios / 4 checks passed");
