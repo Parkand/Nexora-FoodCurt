@@ -37,8 +37,8 @@ export default function ReceiptCalendar({ initial, selected, entered, today, inv
       ? { year: year + 1, month: 1, day: 1 } : { year, month: month + step, day: 1 });
 
   return (
-    <form action={route} method="get" className={styles.filter} aria-label="جست‌وجوی فیش بر اساس تاریخ ثبت">
-      <label className={styles.label} htmlFor="receipt-date">تاریخ ثبت فیش</label>
+    <form action={route} method="get" className={styles.filter} aria-label="جست‌وجوی فاکتور بر اساس تاریخ ثبت">
+      <label className={styles.label} htmlFor="receipt-date">تاریخ ثبت فاکتور</label>
       <div className={styles.filterRow}>
         <div className={styles.dateField}>
           <input id="receipt-date" name="date" dir="ltr" value={value} maxLength={32}

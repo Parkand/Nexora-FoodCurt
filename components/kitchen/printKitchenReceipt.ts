@@ -8,7 +8,7 @@ const dateTime = new Intl.DateTimeFormat("fa-IR", { timeZone: "Asia/Tehran", dat
 export function printKitchenReceipt(order: DisplayOrder, ticket: Ticket, name: string) {
   activeFrame?.remove();
   const frame = document.createElement("iframe");
-  frame.title = "چاپ فیش غرفه";
+  frame.title = "چاپ فاکتور غرفه";
   frame.setAttribute("aria-hidden", "true");
   frame.tabIndex = -1;
   frame.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0";
@@ -22,7 +22,7 @@ export function printKitchenReceipt(order: DisplayOrder, ticket: Ticket, name: s
     const doc = frame.contentDocument;
     const view = frame.contentWindow;
     if (!doc || !view) throw new Error("Print frame unavailable");
-    doc.title = `فیش ${order.code}`;
+    doc.title = `فاکتور ${order.code}`;
     doc.documentElement.lang = "fa";
     doc.documentElement.dir = "rtl";
     const style = doc.createElement("style");
@@ -34,10 +34,10 @@ export function printKitchenReceipt(order: DisplayOrder, ticket: Ticket, name: s
       parent.append(item);
       return item;
     };
-    const heading = append(doc.body, "h1", "فیش غرفه ");
+    const heading = append(doc.body, "h1", "فاکتور غرفه ");
     append(heading, "bdi", order.code);
     append(doc.body, "p", `${name} · نسخهٔ ${number(ticket.version)}`);
-    append(doc.body, "p", `ثبت فیش: ${dateTime.format(new Date(order.created))}`);
+    append(doc.body, "p", `ثبت فاکتور: ${dateTime.format(new Date(order.created))}`);
     append(doc.body, "p", `وضعیت: ${labels[ticket.state]}`);
     if (order.hold || (!order.formal && order.dispatch === "waiting"))
       append(doc.body, "p", order.hold ? `شروع پخت متوقف است: ${order.hold}` : "بررسی اولیه — پخت را شروع نکنید.");

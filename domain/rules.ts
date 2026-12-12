@@ -95,7 +95,7 @@ export function transition(
       (t) => t.stall === (a.role === "stall" ? a.stall : c.stall),
     );
   const target = (): Ticket => {
-    insist(ticket && (a.role === "stall" || decision), "دسترسی به فیش ندارید");
+    insist(ticket && (a.role === "stall" || decision), "دسترسی به فاکتور ندارید");
     if (a.role === "stall" && c.stall)
       insist(c.stall === a.stall, "دسترسی به غرفه دیگر ندارید");
     return ticket;
@@ -121,8 +121,8 @@ export function transition(
     case "accept": {
       const t = target();
       insist(!o.hold, "تأیید موجودی ممکن نیست؛ سفارش متوقف شده است.");
-      insist(t.state === "review", "این فیش دیگر در وضعیت منتظر بررسی نیست.");
-      insist(quoteIsOpen(o.quoteUntil, Date.parse(now)), "مهلت تأیید موجودی این فیش گذشته است.");
+      insist(t.state === "review", "این فاکتور دیگر در وضعیت منتظر بررسی نیست.");
+      insist(quoteIsOpen(o.quoteUntil, Date.parse(now)), "مهلت تأیید موجودی این فاکتور گذشته است.");
       t.promise = eta(ticketPreparation(t.lines).total);
       t.state = "accepted";
       break;
@@ -130,7 +130,7 @@ export function transition(
     case "reject": {
       const t = target();
       reason();
-      insist(t.state !== "ready", "فیش بسته‌بندی شده است");
+      insist(t.state !== "ready", "فاکتور بسته‌بندی شده است");
       if (t.state !== "cooking") t.state = "rejected";
       o.hold = note;
       break;
@@ -157,7 +157,7 @@ export function transition(
       const t = target();
       insist(
         ["accepted", "cooking"].includes(t.state),
-        "فیش در حال آماده‌سازی نیست",
+        "فاکتور در حال آماده‌سازی نیست",
       );
       t.promise = eta();
       break;

@@ -122,13 +122,13 @@ export default function OrderControls({
     }, Math.max(0, remaining));
     return () => window.clearTimeout(timer);
   }, [deadline]);
-  const expiryMessage = "مهلت تأیید موجودی این فیش گذشته است.";
+  const expiryMessage = "مهلت تأیید موجودی این فاکتور گذشته است.";
   const actions = getOrderActions({ order, user, demo });
   const iconActions = ["manager", "operations"].includes(user.role) || (user.role === "stall" && kitchenCards === true);
   const acceptExpired = !!actions.accept && (!quoteIsOpen(deadline) || (!!deadline && expiredDeadline === deadline));
   const action = actions[selected] && !(acceptExpired && selected === "accept") ? selected : "";
   // A refresh can invalidate an action between opening the dialog and submitting.
-  if (presetAction && selected && !action) return <p role="status">این اقدام دیگر برای این فیش در دسترس نیست.</p>;
+  if (presetAction && selected && !action) return <p role="status">این اقدام دیگر برای این فاکتور در دسترس نیست.</p>;
   if (!Object.keys(actions).length || (presetAction && !selected)) return null;
   return (
     <form
@@ -233,7 +233,7 @@ export default function OrderControls({
             ["accept", "reject", "start", "delay", "ready"].includes(
               action,
             ) && (
-              <StallPicker options={stallOptions} value={selectedStall} onPick={pickStall} name="stall" label="فیش غرفه"/>
+              <StallPicker options={stallOptions} value={selectedStall} onPick={pickStall} name="stall" label="فاکتور غرفه"/>
             )}
           {action === "accept" && preparation && acceptedTicket && <TicketPreparation lines={acceptedTicket.lines} preparation={preparation} />}
           {(action === "delay" || (action === "accept" && !preparation)) && (

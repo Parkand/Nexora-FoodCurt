@@ -6,15 +6,20 @@ import Title from "@/components/shared/PageTitle";
 import TariffEditor from "./TariffEditor";
 import TransferCardEditor from "./TransferCardEditor";
 import OriginEditor from "../admin/location/OriginEditor";
-import {MapPin, Bike, CreditCard, WalletCards, MonitorCog, MonitorPlay, ArrowLeft} from "lucide-react";
+import {MapPin, Bike, WalletCards, MonitorCog, MonitorPlay, ArrowLeft, LayoutGrid} from "lucide-react";
 import { revalidatePath } from "next/cache";
-import { channels, methods, paymentOptions, readPaymentSettings, savePaymentSettings } from "@/server/channel-payments";
+import { channels, methods, readPaymentSettings, savePaymentSettings } from "@/server/channel-payments";
+import { parsePaymentForm } from "@/domain/channel-payments";
 import { devices, issueDevice, kioskOnBranch, setDevice } from "@/server/kiosk-device";
 import PairForm from "./kiosk-devices/PairForm";
 import styles from "./kiosk-settings.module.css";
 import { readOrderExpiry, saveOrderExpiry } from "@/server/order-policy";
 import { validOrderExpiryMinutes } from "@/domain/order-policy";
 import OrderExpiryEditor, { type OrderExpiryState } from "./OrderExpiryEditor";
+import PaymentChannelsEditor, { type PaymentState } from "./PaymentChannelsEditor";
+import CapacityEditor, { type CapacityState } from "./CapacityEditor";
+import { readRegistry, setCapacity } from "@/server/registry";
+import { number } from "@/components/shared/client";
 
 export const dynamic = "force-dynamic";
 const summary = {cursor:"pointer",fontWeight:700};
@@ -31,16 +36,43 @@ async function saveExpiry(_: OrderExpiryState, form: FormData): Promise<OrderExp
   return { minutes, message: "مهلت انقضای سفارش ذخیره شد." };
 }
 
-async function savePayments(form: FormData) {
+async function savePayments(_: PaymentState, form: FormData): Promise<PaymentState> {
   "use server";
   await requireRole(["manager"]);
-  if (!kioskOnBranch()) throw new Error("تنظیمات پرداخت فقط در شعبه ذخیره می‌شود");
+  if (!kioskOnBranch()) return { error: true, message: "تنظیمات پرداخت فقط در شعبه ذخیره می‌شود" };
+  // Each channel/method pair must arrive exactly once with an explicit on/off
+  // value, so a partial, duplicated or tampered form is rejected before any write.
+  const parsed = parsePaymentForm(form);
+  if (!parsed.ok)
+    return { error: true, message: "یکی از روش‌های پرداخت روشن یا خاموش مشخص نیست؛ هیچ تغییری ذخیره نشد." };
   const values = await readPaymentSettings();
   for (const channel of channels) for (const method of methods) {
-    values[channel][method] = form.get(`${channel}:${method}`) === "on";
+    values[channel][method] = parsed.values[`${channel}:${method}`];
   }
   await savePaymentSettings(values);
   revalidatePath("/settings");
+  return { message: "تنظیمات پرداخت ذخیره شد." };
+}
+
+async function saveCapacity(_: CapacityState, form: FormData): Promise<CapacityState> {
+  "use server";
+  const user = await requireRole(["manager"]);
+  if (!kioskOnBranch()) return { capacity: 0, error: true, message: "ظرفیت جایگاه‌ها فقط در شعبه ذخیره می‌شود" };
+  const value = form.get("capacity");
+  const count = typeof value === "string" && /^\d{1,4}$/.test(value.trim()) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(count) || count < 0 || count > 1000) {
+    const current = await readRegistry();
+    return { capacity: current.capacity, error: true, message: "تعداد جایگاه باید عددی صحیح بین صفر و هزار باشد." };
+  }
+  try {
+    await setCapacity(user, count);
+    revalidatePath("/settings");
+    revalidatePath("/stalls");
+    return { capacity: count, message: "ظرفیت جایگاه‌های فودکورت ذخیره شد." };
+  } catch (error) {
+    const current = await readRegistry();
+    return { capacity: current.capacity, error: true, message: error instanceof Error ? error.message : "ذخیرهٔ ظرفیت انجام نشد." };
+  }
 }
 
 async function issue(_: string, form: FormData) {
@@ -60,13 +92,19 @@ async function updateStand(_: string, form: FormData) {
   revalidatePath("/settings");
   return code;
 }
-export default async function Page() {
+export default async function Page({searchParams}:{searchParams:Promise<{section?:string|string[]}>}) {
   await requireRole(["manager"]);
+  const section = (await searchParams).section;
+  const capacityOpen = section === "capacity";
   const central = !kioskOnBranch();
-  const [config, stands] = await Promise.all([
+  const [config, stands, registry] = await Promise.all([
     central ? null : readPaymentSettings(),
     central ? [] : devices(),
+    central ? null : readRegistry(),
   ]);
+  const activeMethods = config
+    ? channels.reduce((total, channel) => total + methods.filter(method => config[channel][method]).length, 0)
+    : 0;
   return <>
     <Title tag="SETTINGS" title="تنظیمات" />
     <div className={styles.previewBar}>
@@ -87,35 +125,32 @@ export default async function Page() {
       <details name="foodcourt-settings" className="panel"><summary style={summary}><Bike size={17} aria-hidden="true" /> تعرفه و محدودهٔ ارسال</summary>
         <TariffEditor saved={await readDeliveryTariff()} />
       </details>
-      <details name="foodcourt-settings" className="panel"><summary style={summary}><CreditCard size={17} aria-hidden="true" /> شماره کارت مقصد</summary>
-        <TransferCardEditor saved={await readTransferCard()} />
-      </details>
       <details name="foodcourt-settings" className="panel">
-        <summary style={summary}><WalletCards size={17} aria-hidden="true" /> تنظیمات پرداخت سایت و کیوسک</summary>
-        <form action={savePayments} className={styles.content}>
-          <p>این تنظیمات برای سفارش‌های جدید است. تسویه در کانتر برای دریافت حضوری است و کارکنان نوع وصول را ثبت می‌کنند.</p>
-          <div className={styles.channels}>
-            {channels.map(channel => <fieldset key={channel} className={styles.methods}>
-              <legend>{channel === "site" ? "سایت" : "کیوسک"}</legend>
-              {methods.map(method => <label key={method}>
-                <input type="checkbox" name={`${channel}:${method}`} defaultChecked={config[channel][method]} />
-                {paymentOptions[method]}
-              </label>)}
-            </fieldset>)}
-          </div>
-          <button className="btn" type="submit">ذخیرهٔ تنظیمات پرداخت</button>
-        </form>
+        <summary style={summary}><WalletCards size={17} aria-hidden="true" /> شماره کارت مقصد و روش‌های پرداخت <small>{number(activeMethods)} روش فعال</small></summary>
+        <div className={styles.content}>
+          <section className={styles.group} aria-labelledby="transfer-card-title">
+            <h3 id="transfer-card-title">شماره کارت مقصد</h3>
+            <TransferCardEditor saved={await readTransferCard()} />
+          </section>
+          <section className={styles.group} aria-labelledby="payment-methods-title">
+            <h3 id="payment-methods-title">روش‌های پرداخت سایت و کیوسک</h3>
+            <PaymentChannelsEditor saved={config} save={savePayments} />
+          </section>
+        </div>
       </details>
       <details name="foodcourt-settings" className="panel">
         <summary style={summary}><MonitorCog size={17} aria-hidden="true" /> مدیریت استندهای کیوسک</summary>
         <div className={styles.content}>
-          <p>کد یک‌بارمصرف را روی دستگاه در مسیر <bdi>/kiosk</bdi> وارد کنید. کد و استند انقضای خودکار ندارند.</p>
+          <p>با تخصیص کد انحصاری، استند را ثبت کنید؛ سپس کد را روی دستگاه در مسیر <bdi>/kiosk</bdi> وارد کنید. کد و استند انقضای خودکار ندارند.</p>
           <PairForm issue={issue} />
           {stands.length ? <ul className={styles.stands}>{stands.map(stand => <li key={stand.id}>
-            <span><b>{stand.label}</b><small>{!stand.enabled ? "غیرفعال" : stand.paired ? "فعال" : "منتظر اتصال"}</small></span>
             <PairForm issue={updateStand} stand={stand} />
           </li>)}</ul> : <p>هنوز استندی ثبت نشده است.</p>}
         </div>
+      </details>
+      <details id="capacity" name="foodcourt-settings" className="panel" open={capacityOpen || undefined}>
+        <summary style={summary}><LayoutGrid size={17} aria-hidden="true" /> تنظیم تعداد جایگاه‌های فودکورت</summary>
+        <CapacityEditor saved={registry?.capacity ?? 0} save={saveCapacity} />
       </details>
     </div>}
   </>;

@@ -171,7 +171,7 @@ function KitchenCard({ order, ticket, name, catalog, refresh }: { order: Display
     if (!action || pending.current) return;
     if ((action === "accept" || action === "print") && !quoteIsOpen(order.quoteUntil)) {
       setChoice(null);
-      setError("مهلت تأیید موجودی این فیش گذشته است.");
+      setError("مهلت تأیید موجودی این فاکتور گذشته است.");
       return;
     }
     const form = new FormData(e.currentTarget);
@@ -191,7 +191,7 @@ function KitchenCard({ order, ticket, name, catalog, refresh }: { order: Display
       setChoice(null);
       if (action === "print") {
         try { printKitchenReceipt(order, { ...ticket, state: "accepted" }, name); }
-        catch { setError("موجودی تأیید شد، اما پنجرهٔ چاپ باز نشد. از دکمهٔ چاپ فیش روی کارت استفاده کنید."); }
+        catch { setError("موجودی تأیید شد، اما پنجرهٔ چاپ باز نشد. از دکمهٔ چاپ فاکتور روی کارت استفاده کنید."); }
       }
     } catch (e) { setError(msg(e)); }
     finally {
@@ -211,7 +211,7 @@ function KitchenCard({ order, ticket, name, catalog, refresh }: { order: Display
   return (
     <article className={styles.card}>
       <div className={styles.row}>
-        <h2>فیش <bdi>{order.code}</bdi></h2>
+        <h2>فاکتور <bdi>{order.code}</bdi></h2>
         <span className={styles.badge} data-state={ticket.state} data-tone={ticketTones[ticket.state]}>{labels[ticket.state]}</span>
       </div>
       <p className={styles.meta}>{name} · نسخهٔ {number(ticket.version)} · {stamp.format(new Date(order.created))}</p>
@@ -221,14 +221,14 @@ function KitchenCard({ order, ticket, name, catalog, refresh }: { order: Display
       </div>
       {warning && <p className={styles.warning} data-tone="wait">{warning}</p>}
       {printError && <p role="alert" className={styles.warning} data-tone="bad">{printError}</p>}
-      <div className={styles.footer} role="group" aria-label="اقدام‌های فیش">
+      <div className={styles.footer} role="group" aria-label="اقدام‌های فاکتور">
         <button type="button" className={`${styles.button} ${styles.actionTile}`} data-variant="details" aria-haspopup="dialog" onClick={() => openDetails()}>
-          <FileText aria-hidden="true" /> جزئیات فیش
+          <FileText aria-hidden="true" /> جزئیات فاکتور
         </button>
         <button type="button" className={`${styles.button} ${styles.actionTile}`} onClick={() => {
           setPrintError("");
           try { printKitchenReceipt(order, ticket, name); } catch { setPrintError("پنجرهٔ چاپ باز نشد. دوباره امتحان کنید."); }
-        }}><Printer aria-hidden="true" /> چاپ فیش</button>
+        }}><Printer aria-hidden="true" /> چاپ فاکتور</button>
         {(Object.keys(choices) as Choice[]).map((key) => {
           const { title, icon: Icon, tone } = choices[key];
           return <button key={key} className={`${styles.button} ${styles.actionTile}`} data-tone={tone} type="button" aria-haspopup="dialog" disabled={busy || !available[key]} onClick={() => openDetails(key)}><Icon aria-hidden="true" /> {title}</button>;
@@ -237,16 +237,16 @@ function KitchenCard({ order, ticket, name, catalog, refresh }: { order: Display
 
       <dialog ref={dialog} className={styles.dialog} aria-labelledby={id} dir="rtl" onCancel={(e) => { if (pending.current) e.preventDefault(); }}>
         <header className={styles.dialogHeader}>
-          <div><h2 id={id}>جزئیات فیش <bdi>{order.code}</bdi></h2><p className={styles.meta}>{name} · نسخهٔ {number(ticket.version)}</p></div>
+          <div><h2 id={id}>جزئیات فاکتور <bdi>{order.code}</bdi></h2><p className={styles.meta}>{name} · نسخهٔ {number(ticket.version)}</p></div>
           <button type="button" className={styles.button} disabled={busy} onClick={() => dialog.current?.close()}><X aria-hidden="true" /> بستن</button>
         </header>
         <div className={styles.dialogBody}>
           <div className={styles.row}><span className={styles.badge} data-state={ticket.state} data-tone={ticketTones[ticket.state]}>{labels[ticket.state]}</span><small>{stamp.format(new Date(order.created))}</small></div>
           {warning && <p className={styles.warning} data-tone="wait">{warning}</p>}
-          {open && expired && <p className={styles.warning} data-tone="wait">مهلت تأیید موجودی این فیش گذشته است.</p>}
+          {open && expired && <p className={styles.warning} data-tone="wait">مهلت تأیید موجودی این فاکتور گذشته است.</p>}
           {(order.due || ticket.promise) && <p className={styles.meta}>{order.due ? `موعد مشترک بسته‌بندی: ${time.format(new Date(order.due))}` : `زمان اعلامی غرفه: ${time.format(new Date(ticket.promise!))}`}</p>}
-          <section className={styles.items} aria-label="اقلام فیش">
-            <h3>اقلام فیش</h3>
+          <section className={styles.items} aria-label="اقلام فاکتور">
+            <h3>اقلام فاکتور</h3>
             <ul>{ticket.lines.map((line) => <li key={line.id}><span>{line.title}</span><b>{number(line.qty)} عدد</b></li>)}</ul>
           </section>
         </div>

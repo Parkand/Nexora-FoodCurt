@@ -1,10 +1,7 @@
 import {db, put, tx, type Conn} from './db';
-export const paymentOptions = {gateway:'درگاه اینترنتی', transfer:'کارت‌به‌کارت', cashier:'تسویه در کانتر تحویل'} as const;
-export type Method = keyof typeof paymentOptions;
-export type Channel = 'site' | 'kiosk';
-export const channels = ['site','kiosk'] as const;
-export const methods = Object.keys(paymentOptions) as Method[];
-export type PaymentSettings = Record<Channel, Record<Method, boolean>>;
+import {channels, methods, type Method, type Channel, type PaymentSettings} from '../domain/channel-payments';
+export {paymentOptions, channels, methods} from '../domain/channel-payments';
+export type {Method, Channel, PaymentSettings} from '../domain/channel-payments';
 const defaults: PaymentSettings = {site:{gateway:true,transfer:true,cashier:false},kiosk:{gateway:false,transfer:false,cashier:true}};
 export function parsePaymentSettings(value: unknown): PaymentSettings {
   const source = value as Partial<Record<Channel, Partial<Record<Method, unknown>>>> | null;

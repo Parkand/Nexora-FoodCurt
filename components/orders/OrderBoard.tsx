@@ -6,6 +6,7 @@ import { canDecide } from "@/domain/rules";
 import { post, number, msg, labels } from "../shared/client";
 import OrderControls, { getOrderActions, orderActionLabel } from "./OrderControls";
 import { getActionVisual, operationsActionSlots } from "./orderActionVisuals";
+import EmptyQueue from "./EmptyQueue";
 import courierStyles from "./CourierDialog.module.css";
 import { Bike, Check, CircleHelp, Clock, Package, PackageCheck, RotateCcw, Truck, UserCheck, X } from "lucide-react";
 import { StallMark } from "../stalls/StallPicker";
@@ -82,7 +83,7 @@ function OrderDialog({ code, kitchen, courier, actions, cardMeta, children }: {
   }
   return (
     <>
-      {actions && <div className="order-quick-actions" role="group" aria-label="اقدام‌های فیش">
+      {actions && <div className="order-quick-actions" role="group" aria-label="اقدام‌های فاکتور">
         {operationsActionSlots.map(([key, fallback]) => {
           const { icon: Icon, tone } = getActionVisual(key);
           const enabled = !!actions[key];
@@ -93,7 +94,7 @@ function OrderDialog({ code, kitchen, courier, actions, cardMeta, children }: {
             <button type="button" className="order-quick-action" data-status-tone={tone} disabled aria-label={label}>
               <Icon size={17} aria-hidden="true" />
             </button>
-            <span id={tooltipId} className="order-disabled-tooltip" role="tooltip">{label} — برای این فیش در دسترس نیست</span>
+            <span id={tooltipId} className="order-disabled-tooltip" role="tooltip">{label} — برای این فاکتور در دسترس نیست</span>
           </span>;
           return <button type="button" key={key} className="order-quick-action" data-status-tone={tone}
             aria-label={label} title={label} onClick={() => open(key)}>
@@ -103,9 +104,9 @@ function OrderDialog({ code, kitchen, courier, actions, cardMeta, children }: {
       </div>}
       {cardMeta}
       <button type="button" className="action order-dialog-trigger" onClick={() => open()}>{courier ? "جزئیات و اقدامات" : kitchen ? "جزئیات / اقدام" : "جزئیات / ویرایش"}</button>
-      <dialog ref={dialog} className={courier ? `order-dialog ${courierStyles.dialog}` : "order-dialog"} aria-label={`جزئیات فیش ${code}`} onClose={() => setSelection(null)}>
+      <dialog ref={dialog} className={courier ? `order-dialog ${courierStyles.dialog}` : "order-dialog"} aria-label={`جزئیات فاکتور ${code}`} onClose={() => setSelection(null)}>
         <div className="spread order-dialog-header">
-          <h2>جزئیات فیش <b dir="ltr">{code}</b></h2>
+          <h2>جزئیات فاکتور <b dir="ltr">{code}</b></h2>
           <button type="button" className="action" onClick={() => dialog.current?.close()}>بستن</button>
         </div>
         {selection !== null && <div className="stack order-dialog-body">{children(selection)}</div>}
@@ -123,14 +124,22 @@ export default function OrderBoard(props: BoardProps) {
   const [orders, setOrders] = useState(initial),
     [filter, setFilter] = useState(props.code || ""),
     [error, setError] = useState(""),
+    [ready, setReady] = useState(false),
+    [loading, setLoading] = useState(false),
     [sound, setSound] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
   const latest = useRef(orders);
   latest.current = orders;
   const refresh = useCallback(async () => {
+    setLoading(true);
     try {
       setOrders(await post<DisplayOrder[]>("orders", {}));
+      setError("");
     } catch (error) {
       setError(msg(error));
+    } finally {
+      setLoading(false);
+      setReady(true);
     }
   }, []);
   useEffect(() => {
@@ -167,11 +176,15 @@ export default function OrderBoard(props: BoardProps) {
     }, props.seconds * 1000);
     return () => clearInterval(timer);
   }, [sound, user.role, props.seconds]);
+  const query = filter.toUpperCase().trim(),
+    visible = orders.filter((order) => order.code.includes(query)),
+    hasQueue = ["manager", "operations", "stall", "courier"].includes(user.role);
   return (
     <div className="stack">
       {!["manager","operations"].includes(user.role)&&<Notifications />}
       <div className="spread">
         <input
+          ref={search}
           type="search"
           placeholder="جستجوی کد پیگیری"
           aria-label="جستجوی کد"
@@ -184,11 +197,15 @@ export default function OrderBoard(props: BoardProps) {
           </button>
         )}
       </div>
-      {error && <p role="alert">{error}</p>}
-      <div className={compact ? "order-board-grid" : "stack"}>
-      {orders
-        .filter((order) => order.code.includes(filter.toUpperCase().trim()))
-        .map((order) => {
+      {error && <div className="spread" role="alert">
+        <p className="alert">{error}</p>
+        <button type="button" className="action" disabled={loading} onClick={() => void refresh()}>
+          {loading ? "در حال تلاش…" : "تلاش دوباره"}
+        </button>
+      </div>}
+      {!error && !ready && !orders.length && <p className="empty" role="status">در حال بارگیری فاکتورها…</p>}
+      {visible.length > 0 && <div className={compact ? "order-board-grid" : "stack"}>
+      {visible.map((order) => {
           const tickets = order.tickets.map((ticket) => (
               <section className="order-ticket" data-tone={ticket.state==="review"?"wait":ticket.state==="rejected"?"bad":"good"} key={ticket.stall}>
                 <div className="spread">
@@ -245,7 +262,7 @@ export default function OrderBoard(props: BoardProps) {
           <article className={operations ? "panel order-board-card operations-order-card" : compact ? "panel order-board-card" : "panel"} key={order.id}>
             <div className="spread">
               <h2>
-                فیش <b dir="ltr">{order.code}</b>
+                فاکتور <b dir="ltr">{order.code}</b>
               </h2>
               {courier ? <span className={courierStyles.dispatchBadge} data-status-tone={tone}>
                 <StatusIcon size={15} strokeWidth={2.5} aria-hidden="true" />
@@ -306,10 +323,12 @@ export default function OrderBoard(props: BoardProps) {
           </article>
           );
         })}
-      </div>
-      {!orders.some((order) =>
-        order.code.includes(filter.toUpperCase().trim()),
-      ) && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}
+      </div>}
+      {!error && ready && !visible.length && (hasQueue
+        ? orders.length === 0
+          ? <EmptyQueue variant="none" role={user.role} />
+          : <EmptyQueue variant="filter" role={user.role} query={query} onClear={() => { setFilter(""); search.current?.focus(); }} />
+        : <EmptyQueue variant="role" role={user.role} />)}
     </div>
   );
 }

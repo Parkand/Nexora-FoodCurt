@@ -12,7 +12,7 @@ export default function OrderExpiryEditor({ saved, save }: {
 }) {
   const [state, action, pending] = useActionState(save, { minutes: saved });
   return <form action={action} className="form" style={{ marginBlockStart: ".6rem" }}>
-    <p id="order-expiry-help">مهلت بررسی سفارش و پرداخت درگاه (در صورت نیاز)، به دقیقه. صفر یعنی بدون انقضا. مقدار جدید روی سفارش‌های تازه و فیش‌هایی که دوباره وارد بررسی می‌شوند اعمال می‌شود.</p>
+    <p id="order-expiry-help">مهلت بررسی سفارش و پرداخت درگاه (در صورت نیاز)، به دقیقه. صفر یعنی بدون انقضا. مقدار جدید روی سفارش‌های تازه و فاکتورهایی که دوباره وارد بررسی می‌شوند اعمال می‌شود.</p>
     <label>مهلت انقضای سفارش (دقیقه)
       <input name="minutes" type="number" min={0} max={maxOrderExpiryMinutes} step={1} required defaultValue={state.minutes} aria-describedby="order-expiry-help" />
     </label>

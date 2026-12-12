@@ -117,7 +117,7 @@ export default function StatementForm({
                 هزینه {number(row.charges)} = {number(row.balance)}
               </p>
               <small>
-                واحد ارسال: {number(row.units)} · فیش‌ها:{" "}
+                واحد ارسال: {number(row.units)} · فاکتورها:{" "}
                 {row.sources.join("، ") || "بدون سفارش"}
               </small>
               {row.detail.map((item) => (

@@ -36,25 +36,25 @@ export default async function Page({ searchParams }: {
   const today = persianDay();
   return (
     <div className={styles.history} dir="rtl">
-      <Title title="سابقه فیش‌ها" tag="RECEIPT HISTORY" />
+      <Title title="سابقه فاکتورها" tag="RECEIPT HISTORY" />
       <ReceiptCalendar key={`${entered}:${invalid}`} entered={entered} selected={gregorian ? date : ""}
         invalid={invalid} today={today}
         initial={gregorian ? persianDay(new Date(gregorian + "T12:00:00Z")) : today} />
       {invalid ? <p className={styles.error} id="receipt-date-error" role="alert">تاریخ شمسی معتبر نیست؛ از تقویم استفاده کنید یا تاریخ را با قالب سال/ماه/روز وارد کنید.</p> : (
-        <section className={styles.results} aria-label="فیش‌های ثبت‌شده">
-          <div className={styles.resultsHeading}><h2>فیش‌های ثبت‌شده</h2><span>ترتیب نمایش: از قدیمی به جدید</span></div>
-          {!orders.length && <p className={styles.empty}>{page > 1 ? "در این صفحه فیشی وجود ندارد." : "فیشی برای نمایش پیدا نشد."}</p>}
+        <section className={styles.results} aria-label="فاکتورهای ثبت‌شده">
+          <div className={styles.resultsHeading}><h2>فاکتورهای ثبت‌شده</h2><span>ترتیب نمایش: از جدید به قدیم</span></div>
+          {!orders.length && <p className={styles.empty}>{page > 1 ? "در این صفحه فاکتوری وجود ندارد." : "فاکتوری برای نمایش پیدا نشد."}</p>}
           {orders.length > 0 && <ol className={styles.cards} start={(page - 1) * historyPageSize + 1}>
             {orders.map((order) => {
               const status = labels[order.dispatch] ?? order.dispatch;
               const tone = status.includes("تحویل شد") ? "success" : status.includes("لغو") ? "danger" : "pending";
               return <li className={styles.card} key={order.id}>
                 <div className={styles.cardTop}><span className={styles.receiptIcon}><ReceiptText size={18} aria-hidden="true" /></span><span className={styles.badge} data-tone={tone}>{status}</span></div>
-                <h3 className={styles.code}>فیش <bdi>{order.code}</bdi></h3>
+                <h3 className={styles.code}>فاکتور <bdi>{order.code}</bdi></h3>
                 <time className={styles.timestamp} dateTime={order.created}>{timestamp.format(new Date(order.created))}</time>
                 <ReceiptDetails code={String(order.code)}>
                   <p className={styles.detailsMeta}><time dateTime={order.created}>{timestamp.format(new Date(order.created))}</time><span className={styles.badge} data-tone={tone}>{status}</span></p>
-                  {!order.tickets.length && <p>آیتمی برای این فیش ثبت نشده است.</p>}
+                  {!order.tickets.length && <p>آیتمی برای این فاکتور ثبت نشده است.</p>}
                   {order.tickets.map((ticket) => <section key={ticket.stall} className={styles.ticket}>
                     <h3>{names.get(ticket.stall) ?? "غرفه"} · {labels[ticket.state] ?? ticket.state}</h3>
                     <ul>{ticket.lines.map((line) => <li key={line.id}>{line.title} × {number(line.qty)}</li>)}</ul>
@@ -63,7 +63,7 @@ export default async function Page({ searchParams }: {
               </li>;
             })}
           </ol>}
-          <nav className={styles.pagination} aria-label="صفحه‌بندی فیش‌ها">
+          <nav className={styles.pagination} aria-label="صفحه‌بندی فاکتورها">
             {page > 1 && <Link href={paramsFor(page - 1)}>صفحه قبل</Link>}
             <span aria-current="page">صفحه {number(page)}</span>
             {more && page < 9_999_999 && <Link href={paramsFor(page + 1)}>صفحه بعد</Link>}

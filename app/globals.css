@@ -690,6 +690,25 @@ small,
   padding: 36px;
   color: var(--muted);
 }
+.empty h2 {
+  margin: .55rem 0 .35rem;
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+.empty p {
+  margin-inline: auto;
+  max-width: 34rem;
+}
+.empty-art {
+  display: block;
+  width: 6.5rem;
+  height: auto;
+  margin-inline: auto;
+  color: var(--muted);
+}
+.empty-action {
+  margin-block-start: 1rem;
+}
 .tabs,
 .row {
   gap: 8px;

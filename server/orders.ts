@@ -255,12 +255,12 @@ export async function checkout(
 }
 export const historyPageSize = 15;
 export async function operationsReceipts(user: Actor, history?: { date: string | null; page: number }) {
-  insist(!central() && operationsRoles.includes(user.role), "دسترسی به فیش‌های عملیات مجاز نیست");
+  insist(!central() && operationsRoles.includes(user.role), "دسترسی به فاکتورهای عملیات مجاز نیست");
   const date = history?.date ?? null;
   const from = history ? (history.page - 1) * historyPageSize : 0;
   const size = history ? historyPageSize : 150;
   const created = "(data->>'created')::timestamptz";
-  const direction = history ? "ASC" : "DESC";
+  const direction = "DESC";
   const scope = !history || date
     ? `WHERE (${created} AT TIME ZONE $3)::date = ${history ? "$4::date" : "(CURRENT_TIMESTAMP AT TIME ZONE $3)::date"}`
     : "";
@@ -321,7 +321,7 @@ export async function change(
     ).rows[0]?.data as Order;
     insist(
       order && order.rev === input.rev,
-      "فیش تغییر کرده؛ دوباره بارگیری کنید",
+      "فاکتور تغییر کرده؛ دوباره بارگیری کنید",
     );
     if (["incident", "service-fault"].includes(input.action)) {
       insist(
@@ -374,7 +374,7 @@ export async function change(
         )
           Object.assign(updated, old);
         else {
-          insist(!old.started, "فیش شروع‌شده قابل بازنویسی نیست");
+          insist(!old.started, "فاکتور شروع‌شده قابل بازنویسی نیست");
           if (updated) updated.version = old.version + 1;
         }
       }

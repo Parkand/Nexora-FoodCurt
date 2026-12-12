@@ -4,12 +4,38 @@
 .content{display:grid;gap:.85rem;margin-block-start:1rem}
 .content > p{margin:0}
 .content > button{justify-self:start}
+.group{display:grid;gap:.6rem;padding-block-start:.85rem;border-block-start:1px solid var(--line)}
+.content > .group:first-child{padding-block-start:0;border-block-start:0}
+.group h3{margin:0;font-size:1rem}
 .channels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem}
 .methods{min-width:0;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 20%,transparent);border-radius:.75rem;padding:.65rem .9rem}
 .methods legend{font-weight:700;padding-inline:.35rem}
 .methods label{display:flex;align-items:center;gap:.55rem;min-height:2.4rem;cursor:pointer}
-.methods input[type=checkbox]{width:1.1rem;height:1.1rem;margin:0}
+.option{min-width:0;border:0;margin:0;padding:.3rem 0}
+.option legend{font-weight:600;font-size:.9rem;padding:0}
+.optionChoices{display:flex;flex-wrap:wrap;gap:.4rem 1rem}
+.methods .optionChoices label{min-height:2.1rem}
+.optionChoices input{width:1.05rem;height:1.05rem;margin:0}
 .stands{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
-.stands li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.65rem;padding:.7rem .85rem;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 15%,transparent);border-radius:.65rem}
-.stands li span{min-width:0;overflow-wrap:anywhere}
-.stands small{display:block}
+.stands li{list-style:none}
+.newStand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem .75rem;align-items:end;padding:.75rem .85rem;border:1px solid var(--line);border-radius:.7rem}
+.newStandLabel{display:grid;gap:.35rem}
+.newStand .feedback,.newStand .codeLine{grid-column:1/-1}
+.assign{justify-self:end;padding:.6rem}
+.standCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem .8rem;align-items:center;padding:.7rem .85rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper)}
+.standInfo{display:grid;gap:.2rem;min-width:0;overflow-wrap:anywhere}
+.standInfo small{display:block;color:var(--muted)}
+.standActions{display:flex;gap:.35rem;justify-self:end;flex-wrap:wrap;justify-content:flex-end}
+.standActions .standAction{padding:.5rem}
+.codeLine{display:flex;align-items:center;gap:.4rem;margin:0;flex-wrap:wrap}
+.masked{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem;letter-spacing:.12em;overflow-wrap:anywhere}
+.codeCopy{padding:.3rem .45rem}
+.warning{grid-column:1/-1;display:flex;align-items:flex-start;gap:.45rem;margin:0;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.5rem;background:var(--soft);color:var(--brand);font-size:.85rem}
+.warning svg{flex:none;margin-block-start:.15rem}
+.feedback{grid-column:1/-1;margin:0}
+.feedback:empty{display:none}
+@media (max-width:32rem){
+  .standCard,.newStand{grid-template-columns:minmax(0,1fr)}
+  .standActions,.assign{justify-self:start}
+  .standActions{justify-content:flex-start}
+}

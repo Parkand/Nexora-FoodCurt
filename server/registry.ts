@@ -20,6 +20,7 @@ async function inventory(client: Conn) {
   return {capacity,records};
 }
 export const readRegistry=()=>tx(inventory);
+export const setCapacity=(user:Actor,value:number)=>tx(client=>registryAction(client,user,{action:"registry:capacity",capacity:value}));
 function field(value:unknown,max:number) {insist(typeof value==="string" && value.trim().length<=max,"اطلاعات پرونده معتبر نیست");return value.trim()}
 function day(value:unknown) {const date=field(value,10);insist(/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date,"تاریخ معتبر وارد کنید");return date}
 export async function registryAction(client:Conn,user:Actor,input:Record<string,unknown>) {

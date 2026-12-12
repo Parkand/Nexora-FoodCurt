@@ -9,7 +9,7 @@ export default async function Page({
   const props = await board(["stall"], (await searchParams).code);
   return (
     <>
-      <Title title="صف فیش غرفه" tag="KITCHEN TICKETS" />
+      <Title title="صف فاکتور غرفه" tag="KITCHEN TICKETS" />
       <Form {...props} />
     </>
   );
