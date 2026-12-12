@@ -5,6 +5,7 @@ import { canDecide, insist, norm, mobile } from "../domain/rules";
 import { db, event, put, tx } from "./db";
 import { isDeliveryTariff } from "./delivery-quote";
 import { registryAction } from "./registry";
+import { dishImages, isDishImage, validDishImages } from "../domain/dish-images";
 export async function manage(user: Actor, b: Record<string, unknown>) {
   return tx(async (client) => {
     const action = String(b.action),
@@ -83,10 +84,11 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
           dish.price > 0 &&
           Number.isInteger(dish.minutes) &&
           dish.minutes > 0 &&
-          (/^\/images\/[a-z0-9-]+\.(webp|jpg|png)$/.test(dish.image) ||
-            /^\/api\/media\/[a-f0-9-]{36}$/.test(dish.image)),
+          isDishImage(dish.image) &&
+          (dish.images === undefined || (validDishImages(dish.images) && dish.images[0] === dish.image)),
         "مشخصات غذا نامعتبر",
       );
+      if (dish.images === undefined && old) dish.images = dishImages({ image: dish.image, images: dishImages(old).slice(1) });
       await client.query(
         "INSERT INTO dishes VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET normalized=excluded.normalized,data=excluded.data",
         [dish.id, norm(dish.title), dish],

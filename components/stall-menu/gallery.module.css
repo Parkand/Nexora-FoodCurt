@@ -1,0 +1,11 @@
+.layout { display:grid; gap:1rem; min-width:0; align-items:start; }
+@media (min-width: 78rem) { .layout { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.gallery { display:grid; gap:.75rem; min-inline-size:0; border:1px solid var(--line); border-radius:1rem; padding:.75rem; background:var(--paper); color:var(--ink); }
+.gallery legend { color:var(--brand); font-weight:750; }
+.large { display:block; width:100%; aspect-ratio:16/10; object-fit:contain; background:var(--soft); border-radius:.65rem; }
+.items { display:flex; flex-wrap:wrap; gap:.4rem; }
+.items button { max-width:100%; }
+.items button[aria-pressed] { display:grid; padding:.2rem; border:1px solid var(--line); border-radius:.45rem; background:var(--paper); color:var(--ink); cursor:pointer; }
+.items button[aria-pressed=true] { outline:2px solid var(--brand); }
+.thumb { width:2.7rem; height:2.35rem; object-fit:cover; border-radius:.3rem; }
+.gallery input { max-width:100%; }

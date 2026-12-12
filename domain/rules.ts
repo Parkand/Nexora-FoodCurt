@@ -192,6 +192,7 @@ export function transition(
       );
       reason();
       o.noDispatch = true;
+      o.statusReason = note;
       o.dispatch = "waiting";
       o.hold = "";
       break;
@@ -202,6 +203,7 @@ export function transition(
       );
       reason();
       o.dispatch = "cancelled";
+      o.statusReason = note;
       if (o.paid) o.refund = { amount: o.paidAmount, state: "pending" };
       break;
     case "receive":
@@ -279,6 +281,7 @@ export function transition(
       );
       reason();
       o.dispatch = "returned";
+      o.statusReason = note;
       break;
     case "refund":
       insist(

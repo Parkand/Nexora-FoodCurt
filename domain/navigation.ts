@@ -4,6 +4,7 @@ type Destination = {href:string;title:string;detail:string;roles?:Role[];decisio
 const destinations:Destination[]=[
  {href:"/workspace",title:"میز کار",detail:"نمای کلی پنل"},
  {href:"/settings",title:"تنظیمات",detail:"تنظیم موقعیت فودکورت",roles:["manager"]},
+ {href:"/people",title:"لیست اشخاص",detail:"تعریف همکاران و مدیریت دسترسی ورود",roles:["manager"]},
  {href:"/",title:"منو و سفارش",detail:"مشاهده غذاها و غرفه‌ها",roles:["customer"]},
  {href:"/cart",title:"سبد سفارش",detail:"تکمیل سفارش",roles:["customer"]},
  {href:"/tracking",title:"پیگیری سفارش",detail:"وضعیت سفارش‌ها",roles:["customer"]},

@@ -56,6 +56,8 @@ export async function setStaffLoginPhone(
   // Invalidate pending codes for the old and new number, and anything already
   // bound to this account, in the same transaction as the phone change.
   await clearStaffOtps(client, id, target.role, oldPhone, phone);
+  if (target.managedStaff && oldPhone !== phone)
+    await client.query("DELETE FROM sessions WHERE actor=$1", [id]);
 }
 
 export async function saveStaffLoginPhone(

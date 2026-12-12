@@ -1,9 +1,9 @@
 .history {
-  --receipt-accent: #8a263e;
-  --receipt-ink: #302326;
-  --receipt-muted: #67585c;
-  --receipt-border: #e8dfe0;
-  --receipt-rose: #fbf0f2;
+  --receipt-accent: var(--brand);
+  --receipt-ink: var(--ink);
+  --receipt-muted: var(--muted);
+  --receipt-border: var(--line);
+  --receipt-rose: var(--soft);
   display: grid;
   min-inline-size: 0;
   gap: clamp(1rem, 2vw, 1.65rem);
@@ -59,6 +59,11 @@
 .badge[data-tone='danger'] { color: #8b263d; background: #fce9ed; }
 .code { font-size: .91rem; margin: 0; overflow-wrap: anywhere; }
 .code bdi { font-variant-numeric: tabular-nums; }
+.rating { display: grid; gap: .25rem; }
+.rating > div { display: flex; flex-wrap: wrap; gap: .15rem; }
+.rating button { display: inline-grid; place-items: center; min-inline-size: 1.65rem; min-block-size: 2rem; border: 0; border-radius: .45rem; padding: 0; color: var(--brand); background: transparent; cursor: pointer; }
+.rating button:hover:not(:disabled) { background: var(--soft); }
+.rating small { color: var(--muted); overflow-wrap: anywhere; }
 .details { border-block-start: 1px solid var(--receipt-border); padding-block-start: .48rem; }
 .detailsTrigger { display: flex; inline-size: 100%; align-items: center; justify-content: space-between; gap: .35rem; padding: .28rem 0; color: var(--receipt-accent); font: inherit; font-size: .82rem; font-weight: 720; cursor: pointer; text-align: start; border: 0; background: transparent; }
 .detailsTrigger:hover { text-decoration: underline; }

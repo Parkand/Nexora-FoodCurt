@@ -6,10 +6,10 @@ import { beginPayment } from "@/server/gateway";
 import { central, remoteCustomer } from "@/server/sync";
 import { deliveryQuoteWithAddress, type DeliveryQuote } from "@/server/delivery-quote";
 import { notices } from "@/server/notices";
-import { availableAccounts,switchTestAccount } from "@/server/test-account";
+import { availableAccounts, canSwitchDemoRequest, switchTestAccount } from "@/server/test-account";
 import { courierUpdate, suggestions } from "@/server/delivery";
 import { NextResponse } from "next/server";
-import { actor, isDemo, limit, login, logout } from "@/server/session";
+import { actor, limit, login, logout } from "@/server/session";
 import { isDeliveryPoint } from "@/domain/types";
 import { apiActionAllowed } from "@/domain/access";
 import { profileState } from "@/domain/profile";
@@ -39,8 +39,9 @@ export async function POST(
       const user = await actor();
       if (!user)
         return NextResponse.json({ error: "ابتدا وارد شوید" }, { status: 401 });
-      const demoSwitch =
-        isDemo() && ["test-options", "switch-test"].includes(action);
+      const demoSwitch = ["test-options", "switch-test"].includes(action);
+      if (demoSwitch && !canSwitchDemoRequest(request))
+        return NextResponse.json({ error: "تغییر حساب فقط در محیط آزمایشی محلی مجاز است" }, { status: 403 });
       const profile = profileState(user);
       if (!demoSwitch && !profile.complete)
         return NextResponse.json(

@@ -6,15 +6,17 @@ export default function StoreShell({children, header, sidebar, footer, account, 
   const path = usePathname();
   const preview = path === "/settings/kiosk-preview";
   const kiosk = preview || path === "/kiosk" || path.startsWith("/kiosk/");
+  const panel = !kiosk && Boolean(account);
   return <BasketProvider key={preview ? "kiosk-preview" : kiosk ? "kiosk" : account || "guest"} account={kiosk ? undefined : account} kiosk={kiosk}>
     <div className={kiosk ? "kiosk-shell" : undefined}>
       <a href="#main" className="skip">رفتن به محتوا</a>
       {kiosk ? <Header user={null} demo={demo} kiosk preview={preview} /> : header}
-      <div className={!kiosk && account ? "panel-layout" : "wrap"}>
+      <div className={panel ? "panel-layout" : "wrap"}>
         {!kiosk && sidebar}
         <main id="main">{children}</main>
+        {panel && footer}
       </div>
-      {kiosk ? <footer className="wrap">NEXORA · FOOD HALL</footer> : footer}
+      {kiosk ? <footer className="wrap">NEXORA · FOOD HALL</footer> : !panel && footer}
     </div>
   </BasketProvider>;
 }

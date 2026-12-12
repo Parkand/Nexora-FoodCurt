@@ -3,7 +3,7 @@ import { useActionState, useId, useState } from "react";
 import { Copy, KeyRound, MonitorPlay, Power, PowerOff, TriangleAlert } from "lucide-react";
 import styles from "../kiosk-settings.module.css";
 
-type Stand = { id: string; label: string; enabled: boolean; paired: boolean };
+type Stand = { id: string; label: string; enabled: boolean; paired: boolean; codeHint?: string };
 
 // Middle of the one-time code stays hidden; the first four and the exact last
 // five characters are enough to match it with the device screen.
@@ -50,8 +50,8 @@ export default function PairForm({ issue, stand }: { issue: (prev: string, form:
     <input type="hidden" name="id" value={stand.id} />
     <div className={styles.standInfo}>
       <b>{stand.label}</b>
-      <small>{status}</small>
-      {masked}
+      <small style={{display:"inline-flex",alignItems:"center",gap:".4rem"}}><span aria-hidden="true" style={{width:".5rem",height:".5rem",borderRadius:"50%",background:stand.enabled ? "var(--green, #16a34a)" : "var(--red, #dc2626)"}} />{status}</small>
+      {masked || (stand.codeHint && <p className={styles.codeLine}><span className={styles.masked} dir="ltr">{stand.codeHint}</span></p>)}
     </div>
     <div className={styles.standActions}>
       <a className={`icon ${styles.standAction}`} href={`/settings/kiosk-preview?stand=${encodeURIComponent(stand.id)}`}

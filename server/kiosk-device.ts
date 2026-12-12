@@ -2,7 +2,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { insist } from "../domain/rules";
 import { db, hash, put, tx, type Conn } from "./db";
 
-type Device = { label: string; created?: string; expires?: number; tokenHash?: string; revoked?: boolean };
+type Device = { label: string; created?: string; expires?: number; tokenHash?: string; revoked?: boolean; codeHint?: string };
+const hint = (code: string) => `${code.slice(0, 4)}********${code.slice(-5)}`;
 export const kioskCookie = "nx_kiosk";
 export const kioskOnBranch = () => process.env.NODE_ROLE !== "central";
 // Legacy records require explicit opt-in before becoming non-expiring.
@@ -14,7 +15,7 @@ export async function issueDevice(label: string) {
   const code = newCode();
   await tx(async c => {
     const id = randomUUID();
-    await put(c, "kiosk-device", id, { label: label.trim(), created: new Date().toISOString() });
+    await put(c, "kiosk-device", id, { label: label.trim(), created: new Date().toISOString(), codeHint: hint(code) });
     await put(c, "kiosk-pair", hash(code), { id });
   });
   return code;
@@ -42,7 +43,7 @@ export async function kioskDevice(value: string, client?: Conn) {
 }
 export async function devices() {
   const rows = (await db.query("SELECT id,data FROM objects WHERE kind='kiosk-device' ORDER BY data->>'created' DESC NULLS LAST,id LIMIT 100")).rows as { id: string; data: Device }[];
-  return rows.map(({ id, data }) => ({ id, label: data.label, enabled: enabled(data), paired: !!data.tokenHash }));
+  return rows.map(({ id, data }) => ({ id, label: data.label, enabled: enabled(data), paired: !!data.tokenHash, codeHint: data.codeHint }));
 }
 export async function setDevice(id: string, action: "activate" | "deactivate" | "repair") {
   insist(kioskOnBranch() && /^[a-f0-9-]{36}$/.test(id), "دستگاه نامعتبر است");
@@ -61,7 +62,7 @@ export async function setDevice(id: string, action: "activate" | "deactivate" | 
     const {tokenHash: _previous, ...next} = rest;
     const code = newCode();
     await c.query("DELETE FROM objects WHERE kind='kiosk-pair' AND data->>'id'=$1", [id]);
-    await put(c, "kiosk-device", id, {...next, revoked: false});
+    await put(c, "kiosk-device", id, {...next, revoked: false, codeHint: hint(code)});
     await put(c, "kiosk-pair", hash(code), {id});
     return code;
   });

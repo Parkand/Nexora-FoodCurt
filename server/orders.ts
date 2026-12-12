@@ -5,6 +5,7 @@ import { central, remoteCustomer } from "./sync";
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { chooseTrackingCode, isTrackingCode } from "../domain/tracking-code";
 import { orderTimeZone } from "../domain/order-date";
+import { receiptStatusReason, validReceiptRating } from "../domain/receipt-review";
 import { operationsRoles } from "../domain/navigation";
 import { orderScope } from "../domain/access";
 import {
@@ -94,7 +95,7 @@ async function tickets(client: Conn, lines: Basket["lines"], mode: string) {
   return [...groups.values()];
 }
 export function view(order: Order, user: Actor) {
-  const { token, phone, address, audit, ...safe } = order;
+  const { token, phone, address, audit, staffRating, statusReason, ...safe } = order;
   if (user.role === "stall")
     return {
       id: order.id,
@@ -269,7 +270,10 @@ export async function operationsReceipts(user: Actor, history?: { date: string |
     `SELECT data FROM orders ${scope} ORDER BY ${created} ${direction}, id ${direction} LIMIT $1 OFFSET $2`,
     [size + 1, from, ...(!history || date ? [orderTimeZone] : []), ...(date ? [date] : [])],
   )).rows;
-  return { orders: rows.slice(0, size).map(({ data }) => view(data, user)), more: rows.length > size };
+  return { orders: rows.slice(0, size).map(({ data }) => ({
+    ...view(data, user),
+    ...(history && { statusReason: receiptStatusReason(data), staffRating: user.role === "manager" ? data.staffRating : undefined }),
+  })), more: rows.length > size };
 }
 export async function list(user: Actor, trackingCode?: unknown): Promise<ReturnType<typeof view>[]> {
   const scope = orderScope(user.role);
@@ -314,7 +318,7 @@ export async function list(user: Actor, trackingCode?: unknown): Promise<ReturnT
 export async function change(
   user: Actor,
   input: Command & { id: string; rev: number },
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; rev?: number; rating?: Order["staffRating"] }> {
   if (central()) return remoteCustomer(user, "command", input);
   return tx(async (client) => {
     const order = (
@@ -326,7 +330,13 @@ export async function change(
       order && order.rev === input.rev,
       "فاکتور تغییر کرده؛ دوباره بارگیری کنید",
     );
-    if (["incident", "service-fault"].includes(input.action)) {
+    if (input.action === "rate-receipt") {
+      insist(user.role === "manager" && validReceiptRating(input.score), "امتیاز فاکتور باید بین ۱ تا ۵ و توسط مدیر ثبت شود");
+      const at = new Date().toISOString();
+      order.staffRating = { score: input.score, by: user.id, name: user.name, at };
+      log(order, user, "ارزیابی داخلی فاکتور", String(input.score), at);
+      order.rev++;
+    } else if (["incident", "service-fault"].includes(input.action)) {
       insist(
         canDecide(user) &&
           ["returned", "unclaimed"].includes(order.dispatch) &&
@@ -461,6 +471,6 @@ export async function change(
       order.id,
     ]);
     await event(client, "order", order.id, order.rev, order);
-    return { ok: true };
+    return input.action === "rate-receipt" ? { ok: true, rev: order.rev, rating: order.staffRating } : { ok: true };
   });
 }

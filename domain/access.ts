@@ -52,11 +52,11 @@ export function staffOtpKey(role: Role, phone: string) {
 }
 
 export function staffIdentityMatches(
-  account: { role?: string; phone?: string },
+  account: { role?: string; phone?: string; disabledAt?: string },
   role: Role,
   phone: string,
 ) {
-  return account.role === role && account.phone === phone;
+  return !account.disabledAt && account.role === role && account.phone === phone;
 }
 
 export function phoneRoleTaken(

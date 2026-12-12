@@ -23,6 +23,9 @@ import { readRegistry, setCapacity } from "@/server/registry";
 import { saveStaffLoginPhone } from "@/server/staff-phone";
 import { profileState } from "@/domain/profile";
 import { number } from "@/components/shared/client";
+import { smsStatus } from "@/server/sms";
+import { isDemo } from "@/server/session";
+import { MessageSquare } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 const summary = {cursor:"pointer",fontWeight:700};
@@ -133,6 +136,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{section
         phone: account.phone ?? "",
         complete: profileState(account).complete,
       }));
+  const sms = smsStatus();
+  const demoSms = isDemo();
   const activeMethods = config
     ? channels.reduce((total, channel) => total + methods.filter(method => config[channel][method]).length, 0)
     : 0;
@@ -182,6 +187,16 @@ export default async function Page({searchParams}:{searchParams:Promise<{section
       <details id="capacity" name="foodcourt-settings" className="panel" open={capacityOpen || undefined}>
         <summary style={summary}><LayoutGrid size={17} aria-hidden="true" /> تنظیم تعداد جایگاه‌های فودکورت</summary>
         <CapacityEditor saved={registry?.capacity ?? 0} save={saveCapacity} />
+      </details>
+      <details name="foodcourt-settings" className="panel">
+        <summary style={summary}><MessageSquare size={17} aria-hidden="true" /> سرویس پیامک ورود</summary>
+        <div className={styles.content}>
+          <p><b>{demoSms ? "شبیه‌ساز آزمایشی؛ بدون ارسال پیامک" : sms.configured ? "اتصال پیامکی پیکربندی شده؛ تحویل بررسی نشده" : "اتصال پیامکی پیکربندی نشده"}</b></p>
+          {demoSms && <p>کد آزمایشی از فرم ورود نمایش داده می‌شود. این حالت برای کاربران واقعی نیست.</p>}
+          {sms.sender && <p>فرستنده: <bdi>{sms.sender}</bdi></p>}
+          {sms.provider && <p>ارائه‌دهنده: <bdi>{sms.provider}</bdi></p>}
+          <p>نشانی HTTPS، توکن و شمارهٔ فرستنده به‌ترتیب از <code>SMS_ENDPOINT</code>، <code>SMS_TOKEN</code> و <code>SMS_SENDER</code> در محیط سرور خوانده می‌شوند. کلید در پنل نمایش داده نمی‌شود.</p>
+        </div>
       </details>
       <details name="foodcourt-settings" className="panel">
         <summary style={summary}><Users size={17} aria-hidden="true" /> شمارهٔ ورود همکاران</summary>

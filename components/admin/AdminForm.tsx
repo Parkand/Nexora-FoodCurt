@@ -84,7 +84,7 @@ export default function AdminForm({
           </>
         )}
         <label>
-          علت، شماره فیش و مرجع مستندات
+          علت، شماره فاکتور و مرجع مستندات
           <textarea name="reason" required />
         </label>
       </ActionForm>

@@ -14,6 +14,7 @@ import type { Actor } from "../domain/types";
 import { db, put, tx } from "./db";
 import { beginSession, isDemo, limit, setSessionCookie } from "./session";
 import { staffOtpLogin, staffOwner } from "./staff-otp";
+import { sendSms } from "./sms";
 
 export async function otp(
   raw: string,
@@ -45,23 +46,7 @@ export async function otp(
     }
 
     const value = String(randomInt(100000, 1000000));
-    if (!isDemo()) {
-      const url = process.env.SMS_ENDPOINT;
-      insist(
-        url?.startsWith("https://") && process.env.SMS_TOKEN,
-        "سرویس پیامک فعال نیست",
-      );
-      const result = await fetch(url!, {
-        method: "POST",
-        headers: {
-          authorization: "Bearer " + process.env.SMS_TOKEN,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ to: phone, message: "کد ورود: " + value }),
-        signal: AbortSignal.timeout(5000),
-      });
-      insist(result.ok, "ارسال پیامک انجام نشد");
-    }
+    if (!isDemo()) await sendSms(phone, "کد ورود: " + value);
 
     let stored = false;
     await tx(async (client) => {

@@ -9,6 +9,7 @@ import { historyPageSize, operationsReceipts } from "@/server/orders";
 import { catalog } from "@/server/catalog";
 import ReceiptCalendar from "./ReceiptCalendar";
 import ReceiptDetails from "./ReceiptDetails";
+import ReceiptRating from "./ReceiptRating";
 import styles from "./ReceiptHistory.module.css";
 
 const route = "/operations/history";
@@ -52,8 +53,10 @@ export default async function Page({ searchParams }: {
                 <div className={styles.cardTop}><span className={styles.receiptIcon}><ReceiptText size={18} aria-hidden="true" /></span><span className={styles.badge} data-tone={tone}>{status}</span></div>
                 <h3 className={styles.code}>فاکتور <bdi>{order.code}</bdi></h3>
                 <time className={styles.timestamp} dateTime={order.created}>{timestamp.format(new Date(order.created))}</time>
+                {user.role === "manager" && <ReceiptRating key={`${order.id}:${order.rev}`} id={order.id} rev={order.rev} rating={order.staffRating} />}
                 <ReceiptDetails code={String(order.code)}>
                   <p className={styles.detailsMeta}><time dateTime={order.created}>{timestamp.format(new Date(order.created))}</time><span className={styles.badge} data-tone={tone}>{status}</span></p>
+                  {order.statusReason && <p><strong>دلیل عدم تحویل / وضعیت:</strong> {order.statusReason}</p>}
                   {!order.tickets.length && <p>آیتمی برای این فاکتور ثبت نشده است.</p>}
                   {order.tickets.map((ticket) => <section key={ticket.stall} className={styles.ticket}>
                     <h3>{names.get(ticket.stall) ?? "غرفه"} · {labels[ticket.state] ?? ticket.state}</h3>

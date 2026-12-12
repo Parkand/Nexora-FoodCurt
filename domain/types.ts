@@ -19,6 +19,8 @@ export type Actor = {
   bio?:string;
   firstName?:string;lastName?:string;contactPhone?:string;
   phone?: string;
+  managedStaff?: boolean;
+  disabledAt?: string;
 };
 export type Stall = {
   slot?: number;
@@ -58,6 +60,7 @@ export type Dish = {
   price: number;
   minutes: number;
   image: string;
+  images?: string[];
   available: boolean;
 };
 export type Line = Pick<Dish, "id" | "stall" | "title" | "price"> & {
@@ -120,6 +123,8 @@ export type Order = {
     | "cancelled";
   driver?: string;
   refund?: { amount: number; state: "pending" | "done"; ref?: string };
+  statusReason?: string;
+  staffRating?: { score: number; by: string; name: string; at: string };
   audit: { at: string; by: string; action: string; note: string }[];
 };
 export type Command = {
@@ -127,6 +132,7 @@ export type Command = {
   stall?: string;
   note?: string;
   reference?: string;
+  score?: number;
   minutes?: number;
   amount?: number;
   counterTender?: "cash" | "card";

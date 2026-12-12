@@ -10,7 +10,7 @@ export async function actor() {
   const token = (await cookies()).get("nx_session")?.value;
   if (!token) return null;
   const result = await db.query(
-    "SELECT a.data FROM accounts a JOIN sessions s ON s.actor=a.id WHERE s.hash=$1 AND s.expires>now()",
+    "SELECT a.data FROM accounts a JOIN sessions s ON s.actor=a.id WHERE s.hash=$1 AND s.expires>now() AND COALESCE(a.data->>'disabledAt','')=''",
     [hash(token)],
   );
   return (result.rows[0]?.data || null) as Actor | null;
@@ -39,7 +39,7 @@ export async function login(id: string, password: string) {
   await limit("login:" + id, 30);
   const row = (await db.query("SELECT * FROM accounts WHERE id=$1", [id]))
     .rows[0];
-  insist(row, "اطلاعات ورود معتبر نیست");
+  insist(row && !row.data.disabledAt && !row.data.managedStaff, "اطلاعات ورود معتبر نیست");
   insist(
     verifyPassword(
       row.password_hash,

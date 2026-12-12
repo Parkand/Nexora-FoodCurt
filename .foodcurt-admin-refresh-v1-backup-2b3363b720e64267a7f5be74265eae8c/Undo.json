@@ -1,0 +1,132 @@
+﻿[
+    {
+        "rel":  "app/operations/history/ReceiptHistory.module.css",
+        "original":  "2955f47e87cd7941ee5c3b55914dbf33669e0d106d829e0ef1efc0f554c333bd",
+        "after":  "03eef90cb13588f38cac875bb6a13138633018baaaee7432a5119a7016896cf8"
+    },
+    {
+        "rel":  "app/operations/history/ReceiptRating.tsx",
+        "original":  null,
+        "after":  "f38e0719fd086fa94fbd52410d93a2654ae62b5603bd330da95397058b310b8c"
+    },
+    {
+        "rel":  "app/operations/history/page.tsx",
+        "original":  "0bcee3eb6558bb6483bd2746bc006d8dcc96d5818d6d332d4b3a0a4257470877",
+        "after":  "18227a11317c76c33c69f0edb9192f2e50991581861aa36ebccc5be8ef7398a7"
+    },
+    {
+        "rel":  "app/settings/kiosk-devices/PairForm.tsx",
+        "original":  "0d401ee1ceddb52bd34f12312446720442b41ab71b77b3005dc7cb7538873045",
+        "after":  "b7a45f9399f64b7855871a1fc0d1ea510c5a98e75cff15e5a83288ecca0eed60"
+    },
+    {
+        "rel":  "app/settings/page.tsx",
+        "original":  "c01ac0167e1e65f583e9bbba97bcc48dc01cb3dbb54068ef91d6de00a5b09242",
+        "after":  "0c1de3a446808e70f4a4ff976cddc73a28d7968ace858017a676e11bb3c9a6da"
+    },
+    {
+        "rel":  "app/tasks/page.tsx",
+        "original":  "ca2aed598043cbeb59c79c4b36187a148a2cde19682ee62d191efc6631fe086a",
+        "after":  "5de5365cdd9c0fd43b47c08f78924adafba00a23171122993140aa0abcb0a6f7"
+    },
+    {
+        "rel":  "components/admin/AdminForm.tsx",
+        "original":  "e54795856e88771f3c6b503652ad87a4552927dc6fdca1993085d2b392a69a79",
+        "after":  "6d11e5e16c79e07a12ed4ff12d2855f3ee989f6217bd6a9ad844d9e4e375de89"
+    },
+    {
+        "rel":  "components/stall-menu/DishGallery.tsx",
+        "original":  null,
+        "after":  "5a0b08762b86847b5804a75427fe5dfbe9e6df9ad96dbaf6c8db8e53dc0c07ec"
+    },
+    {
+        "rel":  "components/stall-menu/StallMenuForm.tsx",
+        "original":  "a257b0475eb1299ab38289c2e7a5459823bbe1beb9ecf8823bb8de97a7b6995c",
+        "after":  "27ed944081fcb71da83ff991df8bff8fde513f052ffa7c3397870d06a6e4ad2d"
+    },
+    {
+        "rel":  "components/stall-menu/gallery.module.css",
+        "original":  null,
+        "after":  "c28b3800daa0617e76b35ddbf540562382c8fce62e657d258516102e37707bae"
+    },
+    {
+        "rel":  "components/stalls/StallDirectory.tsx",
+        "original":  "b87ed606f340755f31a92d60024eeb8bc3ff8867f89e1e10b806cbdb87033e76",
+        "after":  "36e084b3e4680b05e8bf74b5206b49225f36a71ee969e4a50ce3775413c0cb83"
+    },
+    {
+        "rel":  "components/stalls/directory.module.css",
+        "original":  null,
+        "after":  "90ff06b54d995f14a589c08062db847103c69236fd5cad4353090259b842da47"
+    },
+    {
+        "rel":  "components/tasks/TaskBoard.tsx",
+        "original":  "5a45c411804a27b5c45a3c68f82931abc21d5e1cb143a14ea1ea854be75e90e8",
+        "after":  "e1cbfbad1335c91555edb6149aff6d295055f98de838559f7baf39da9f6d3d8c"
+    },
+    {
+        "rel":  "components/tasks/task-filters.css",
+        "original":  null,
+        "after":  "c3db7ca0f52d0f82731a1116a749ae739cf80960dff23cbdf45212b86f1fe5dd"
+    },
+    {
+        "rel":  "domain/dish-images.ts",
+        "original":  null,
+        "after":  "a31fe7e824981de73b3e280270e9ccb0cbaa28e2b9b8d2a9498f802d11ed2e5f"
+    },
+    {
+        "rel":  "domain/receipt-review.ts",
+        "original":  null,
+        "after":  "302f44d1a5339efd7d98b574b3a9cc002a5df44952974d97cd44ad70f3350e15"
+    },
+    {
+        "rel":  "domain/rules.ts",
+        "original":  "310643bd8c4bfb1e377e969eb23fcd3f1d069c318d4ee9cdf9222829f57cc85b",
+        "after":  "e5e09a04a2f2446d2b47e14240f667399b9d6b2d68d7f83dc69c89122df203e6"
+    },
+    {
+        "rel":  "domain/task-period.ts",
+        "original":  null,
+        "after":  "1e9d7ed8c793deed0f99bef4e2a08173481f92f01ab8a172151b41fa6e1f4bfb"
+    },
+    {
+        "rel":  "domain/types.ts",
+        "original":  "219bebd6106d01a6fe6d9e3920311a7c7cadae84dfeb087ebb21fc5f89c0dbda",
+        "after":  "92b517e5a3a1fcbc968f572542fbe2ef0ea623ca1e06777d6788139ff409c267"
+    },
+    {
+        "rel":  "server/admin.ts",
+        "original":  "aae130699ee86baf01babb4850798c99b3a1738628445277828b39593c423c2d",
+        "after":  "07fe92fa82338d89c1d6a7805bed1f4b1152b6634daef92046cca5c91f538ee8"
+    },
+    {
+        "rel":  "server/kiosk-device.ts",
+        "original":  "427c93b973ae82a5b0b0f6dd7ecbe1ab5f75a2214c93bc910666df6abb586fce",
+        "after":  "b743f08e0641b597dc700b771ece9010a7397e4be24d6921d80a40fe05fab709"
+    },
+    {
+        "rel":  "server/orders.ts",
+        "original":  "80deaa9982623382289810cf794760f86be1b82da3e60b8f2ca137ea9c77a709",
+        "after":  "08602fd535dcf62a1b1f96d778c05c07d2e796fd980109fdf7d456bbf817efed"
+    },
+    {
+        "rel":  "server/otp.ts",
+        "original":  "7feb31b17e9702255bd35b8fae8c55a48b86ff3999730ef21feb0a3916cae42d",
+        "after":  "e34c8f933f69f660fc9719a1fe4cb3ede61f6f14e63c1a9f465e391ee299b837"
+    },
+    {
+        "rel":  "server/sms.ts",
+        "original":  null,
+        "after":  "f70fe89fc6ec6f4447b4933deba18adc9aa4adc314aba24cf7e8aa334f665132"
+    },
+    {
+        "rel":  "server/tasks.ts",
+        "original":  "7a8dba0c7d04300c421db92d17a7c6b2ddaabd6640e624f45917343e6b296f20",
+        "after":  "fdd9c3060e48d6b177c4ab1aeebc0a85c91dcf05ef50936a31ce33e3534eb48a"
+    },
+    {
+        "rel":  "tests/admin-panel-refresh.test.ts",
+        "original":  null,
+        "after":  "b04c72e6512eb94cbe624903622365fedffa4dd87c6b42db80fe7b239b948b22"
+    }
+]

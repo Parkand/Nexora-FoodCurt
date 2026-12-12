@@ -1,0 +1,5 @@
+.metrics { margin: 0; }
+.metric { display: grid; gap: .65rem; align-content: start; }
+.metric dt { display: flex; align-items: center; gap: .6rem; font-weight: 600; line-height: 1.45; }
+.metric dd { margin: 0; font-weight: 800; font-size: clamp(1.35rem, 3vw, 1.85rem); }
+.badge { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: .65rem; background: color-mix(in srgb, currentColor 9%, transparent); }

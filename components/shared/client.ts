@@ -1,4 +1,6 @@
-export function toast(message:string,error=false){if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nx-toast",{detail:{message,error}}))}
+export function toast(message: string, error = false, scope?: string) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("nx-toast", { detail: { message, error, scope } }));
+}
 export const number = (value: number) =>
   new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 3 }).format(value);
 export async function post<T = Record<string, unknown>>(

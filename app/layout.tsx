@@ -10,6 +10,8 @@ import "./panel-header.css";
 import "./stall-cards.css";
 import PanelSidebar from "@/components/workspace/PanelSidebar";
 import { actor, isDemo } from "@/server/session";
+import { headers } from "next/headers";
+import { localDemoSwitchAllowed } from "@/domain/demo-switch";
 import StoreShell from "@/components/shared/StoreShell";
 import "./kiosk-portrait.css";
 import NetworkState from "@/components/shared/NetworkState";
@@ -20,12 +22,17 @@ export const metadata = {
 };
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const user=await actor();
+  const requestHeaders = await headers();
+  const demoSwitch = localDemoSwitchAllowed(isDemo(), {
+    host: requestHeaders.get("host"),
+    forwardedHost: requestHeaders.get("x-forwarded-host"),
+  });
   return (
     <html lang="fa" dir="rtl" data-scroll-behavior="smooth">
       <body>
         <NetworkState /><ToastHost />
         <StoreShell account={user?.id} demo={isDemo()}
-          header={<Header user={user} demo={isDemo()} />}
+          header={<Header user={user} demo={demoSwitch} />}
           sidebar={user && <PanelSidebar user={user} />}
           footer={<footer className="wrap"><Brand /><span>آشپزخانه‌های مستقل، یک میز مشترک.</span><small dir="ltr">NEXORA · FOOD HALL</small></footer>}>
           {children}
