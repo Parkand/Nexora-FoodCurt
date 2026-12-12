@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Bell, BellOff, Check, Clock, FileText, PackageCheck, Printer, Send, TriangleAlert, X } from "lucide-react";
+import { Bell, Check, Clock, FileText, PackageCheck, Printer, Send, TriangleAlert, X } from "lucide-react";
 import type { Ticket } from "@/domain/types";
 import Notifications from "../workspace/Notifications";
 import { labels, msg, number, post } from "../shared/client";
@@ -9,6 +9,10 @@ import type { BoardProps, DisplayOrder } from "../orders/OrderBoard";
 import { printKitchenReceipt } from "./printKitchenReceipt";
 import palette from "../../app/kitchen-status-tokens.module.css";
 import styles from "./KitchenQueue.module.css";
+import { useMemo } from "react";
+import type { Dish } from "@/domain/types";
+import { quoteIsOpen, ticketPreparation } from "@/domain/order-policy";
+import TicketPreparation from "../orders/TicketPreparation";
 
 const stamp = new Intl.DateTimeFormat("fa-IR", { timeZone: "Asia/Tehran", dateStyle: "short", timeStyle: "short" });
 const time = new Intl.DateTimeFormat("fa-IR", { timeZone: "Asia/Tehran", timeStyle: "short" });
@@ -21,11 +25,14 @@ const choices = {
   ready: { title: "بسته‌بندی شد", icon: PackageCheck, tone: "good" },
 } as const;
 type Choice = keyof typeof choices;
+const soundPreference = "nexora-foodcurt:kitchen-beep-enabled";
 
-export default function KitchenQueue({ initial, user, names, code = "", seconds }: BoardProps) {
+export default function KitchenQueue({ initial, user, names, code = "", seconds, dishes }: BoardProps) {
+  const catalog = useMemo(() => new Map(dishes.map((dish) => [dish.id, dish])), [dishes]);
   const [orders, setOrders] = useState(initial);
   const [filter, setFilter] = useState(code);
-  const [sound, setSound] = useState(false);
+  const [sound, setSound] = useState<"off" | "waiting" | "on">("off");
+  const [soundError, setSoundError] = useState("");
   const [error, setError] = useState("");
   const latest = useRef(initial);
   const request = useRef(0);
@@ -47,9 +54,48 @@ export default function KitchenQueue({ initial, user, names, code = "", seconds 
     const timer = setInterval(() => void refresh(), 6000);
     return () => { clearInterval(timer); request.current++; };
   }, [refresh]);
-  useEffect(() => () => { if (audio.current) void audio.current.close().catch(() => {}); audio.current = null; }, []);
+  const startSound = useCallback(async (remember: boolean) => {
+    let context: AudioContext | undefined;
+    try {
+      context = audio.current ??= new AudioContext();
+      if (context.state !== "running") await context.resume();
+      if (audio.current !== context || context.state !== "running") return;
+      if (remember) {
+        try { window.localStorage.setItem(soundPreference, "1"); } catch { /* Storage can be unavailable. */ }
+      }
+      setSoundError("");
+      setSound("on");
+    } catch {
+      if (remember && (!context || audio.current === context)) setSoundError("مرورگر نتوانست صدای اعلان را فعال کند.");
+    }
+  }, []);
   useEffect(() => {
-    if (!sound) return;
+    try {
+      if (window.localStorage.getItem(soundPreference) === "1") {
+        setSound("waiting");
+        void startSound(false);
+      }
+    } catch { /* Storage can be unavailable. */ }
+    return () => {
+      const context = audio.current;
+      audio.current = null;
+      if (context) void context.close().catch(() => {});
+    };
+  }, [startSound]);
+  const soundEnabled = sound !== "off";
+  useEffect(() => {
+    if (!soundEnabled) return;
+    // Web Audio may require a fresh user gesture after navigation or reload.
+    const unlock = () => { if (audio.current?.state !== "running") void startSound(false); };
+    window.addEventListener("click", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    return () => {
+      window.removeEventListener("click", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+    };
+  }, [soundEnabled, startSound]);
+  useEffect(() => {
+    if (!soundEnabled) return;
     const timer = setInterval(() => {
       const context = audio.current;
       if (context?.state !== "running" || !latest.current.some((order) =>
@@ -66,15 +112,7 @@ export default function KitchenQueue({ initial, user, names, code = "", seconds 
       beep.onended = () => { beep.disconnect(); level.disconnect(); };
     }, seconds * 1000);
     return () => clearInterval(timer);
-  }, [sound, seconds, stall]);
-  async function toggleSound() {
-    if (sound) { setSound(false); return; }
-    try {
-      audio.current ??= new AudioContext();
-      await audio.current.resume();
-      setSound(true);
-    } catch { setError("مرورگر نتوانست صدای اعلان را فعال کند."); }
-  }
+  }, [soundEnabled, seconds, stall]);
 
   const visible = orders.flatMap((order) => {
     const ticket = order.tickets.find((t) => t.stall === stall);
@@ -85,21 +123,27 @@ export default function KitchenQueue({ initial, user, names, code = "", seconds 
       <Notifications />
       <div className={styles.toolbar}>
         <input type="search" aria-label="جست‌وجوی کد پیگیری" placeholder="جست‌وجوی کد پیگیری" value={filter} onChange={(e) => setFilter(e.target.value)} />
-        <button type="button" className={styles.button} onClick={toggleSound}>
-          {sound ? <BellOff aria-hidden="true" /> : <Bell aria-hidden="true" />}
-          {sound ? "قطع بوق" : "فعال‌کردن بوق"}
-        </button>
+        {sound === "off" ? (
+          <button type="button" className={styles.button} onClick={() => void startSound(true)}>
+            <Bell aria-hidden="true" /> فعال‌کردن بوق
+          </button>
+        ) : (
+          <span className={styles.soundStatus} role="status">
+            {sound === "on" ? "بوق فعال است" : "بوق فعال است؛ برای شروع صدا یک‌بار روی صفحه کلیک کنید."}
+          </span>
+        )}
       </div>
+      {soundError && <p className={styles.warning} data-tone="bad" role="alert">{soundError}</p>}
       {error && <p className={styles.warning} data-tone="bad" role="alert">{error}</p>}
       <div className={styles.grid}>
-        {visible.map(({ order, ticket }) => <KitchenCard key={order.id} order={order} ticket={ticket} name={names[ticket.stall] || ticket.stall} refresh={refresh} />)}
+        {visible.map(({ order, ticket }) => <KitchenCard key={order.id} order={order} ticket={ticket} name={names[ticket.stall] || ticket.stall} catalog={catalog} refresh={refresh} />)}
       </div>
       {!visible.length && <div className="empty">سفارشی برای نمایش وجود ندارد.</div>}
     </div>
   );
 }
 
-function KitchenCard({ order, ticket, name, refresh }: { order: DisplayOrder; ticket: Ticket; name: string; refresh: () => Promise<void> }) {
+function KitchenCard({ order, ticket, name, catalog, refresh }: { order: DisplayOrder; ticket: Ticket; name: string; catalog: ReadonlyMap<string, Dish>; refresh: () => Promise<void> }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef(false);
   const id = useId();
@@ -108,7 +152,8 @@ function KitchenCard({ order, ticket, name, refresh }: { order: DisplayOrder; ti
   const [error, setError] = useState("");
   const [printError, setPrintError] = useState("");
   const open = !["delivered", "cancelled", "returned", "unclaimed"].includes(order.dispatch);
-  const expired = ticket.state === "review" && !!order.quoteUntil && Date.parse(order.quoteUntil) <= Date.now();
+  const expired = ticket.state === "review" && !quoteIsOpen(order.quoteUntil);
+  const preparation = ticketPreparation(ticket.lines, catalog);
   const canAccept = open && !order.hold && ticket.state === "review" && !expired;
   const available: Record<Choice, boolean> = {
     accept: canAccept,
@@ -118,11 +163,17 @@ function KitchenCard({ order, ticket, name, refresh }: { order: DisplayOrder; ti
     ready: open && ticket.state === "cooking",
   };
   const action = choice && available[choice] ? choice : null;
+  const showActions = Object.values(available).some(Boolean) || (open && ticket.state === "review");
   const warning = order.hold ? `شروع پخت متوقف است: ${order.hold}` : !order.formal && order.dispatch === "waiting" ? "درخواست بررسی اولیه — پخت را شروع نکنید." : null;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!action || pending.current) return;
+    if ((action === "accept" || action === "print") && !quoteIsOpen(order.quoteUntil)) {
+      setChoice(null);
+      setError("مهلت تأیید موجودی این فیش گذشته است.");
+      return;
+    }
     const form = new FormData(e.currentTarget);
     pending.current = true;
     setBusy(true);
@@ -134,7 +185,7 @@ function KitchenCard({ order, ticket, name, refresh }: { order: DisplayOrder; ti
         rev: order.rev,
         stall: ticket.stall,
         ...(action === "reject" ? { note: String(form.get("note") || "").trim() } : {}),
-        ...(["accept", "print", "delay"].includes(action) ? { minutes: Number(form.get("minutes")) } : {}),
+        ...(form.has("minutes") ? { minutes: Number(form.get("minutes")) } : {}),
       });
       if (!result.ok) throw new Error("عملیات ناموفق بود.");
       setChoice(null);
@@ -150,6 +201,13 @@ function KitchenCard({ order, ticket, name, refresh }: { order: DisplayOrder; ti
     }
   }
 
+  function openDetails(next: Choice | null = null) {
+    if (pending.current || (next && !available[next])) return;
+    setChoice(next);
+    setError("");
+    dialog.current?.showModal();
+  }
+
   return (
     <article className={styles.card}>
       <div className={styles.row}>
@@ -163,17 +221,21 @@ function KitchenCard({ order, ticket, name, refresh }: { order: DisplayOrder; ti
       </div>
       {warning && <p className={styles.warning} data-tone="wait">{warning}</p>}
       {printError && <p role="alert" className={styles.warning} data-tone="bad">{printError}</p>}
-      <div className={styles.footer}>
-        <button type="button" className={styles.button} data-variant="details" onClick={() => { setChoice(null); setError(""); dialog.current?.showModal(); }}>
+      <div className={styles.footer} role="group" aria-label="اقدام‌های فیش">
+        <button type="button" className={`${styles.button} ${styles.actionTile}`} data-variant="details" aria-haspopup="dialog" onClick={() => openDetails()}>
           <FileText aria-hidden="true" /> جزئیات فیش
         </button>
-        <button type="button" className={styles.button} onClick={() => {
+        <button type="button" className={`${styles.button} ${styles.actionTile}`} onClick={() => {
           setPrintError("");
           try { printKitchenReceipt(order, ticket, name); } catch { setPrintError("پنجرهٔ چاپ باز نشد. دوباره امتحان کنید."); }
         }}><Printer aria-hidden="true" /> چاپ فیش</button>
+        {(Object.keys(choices) as Choice[]).map((key) => {
+          const { title, icon: Icon, tone } = choices[key];
+          return <button key={key} className={`${styles.button} ${styles.actionTile}`} data-tone={tone} type="button" aria-haspopup="dialog" disabled={busy || !available[key]} onClick={() => openDetails(key)}><Icon aria-hidden="true" /> {title}</button>;
+        })}
       </div>
 
-      <dialog ref={dialog} className={styles.dialog} aria-labelledby={id} onCancel={(e) => { if (pending.current) e.preventDefault(); }}>
+      <dialog ref={dialog} className={styles.dialog} aria-labelledby={id} dir="rtl" onCancel={(e) => { if (pending.current) e.preventDefault(); }}>
         <header className={styles.dialogHeader}>
           <div><h2 id={id}>جزئیات فیش <bdi>{order.code}</bdi></h2><p className={styles.meta}>{name} · نسخهٔ {number(ticket.version)}</p></div>
           <button type="button" className={styles.button} disabled={busy} onClick={() => dialog.current?.close()}><X aria-hidden="true" /> بستن</button>
@@ -187,24 +249,27 @@ function KitchenCard({ order, ticket, name, refresh }: { order: DisplayOrder; ti
             <h3>اقلام فیش</h3>
             <ul>{ticket.lines.map((line) => <li key={line.id}><span>{line.title}</span><b>{number(line.qty)} عدد</b></li>)}</ul>
           </section>
-          {(Object.values(available).some(Boolean) || (open && ticket.state === "review")) && <form className={styles.form} onSubmit={submit}>
+        </div>
+        {(showActions || error) && <footer className={styles.dialogFooter}>
+          {showActions && <form className={styles.form} onSubmit={submit}>
             <fieldset className={styles.actions} disabled={busy}>
               <legend>اقدام‌های غرفه</legend>
               <div className={styles.actionGrid}>
                 {(Object.keys(choices) as Choice[]).filter((key) => available[key] || (key === "delay" && ticket.state === "review")).map((key) => {
                   const { title, icon: Icon, tone } = choices[key];
-                  return <button className={styles.button} data-tone={tone} type="button" key={key} disabled={!available[key]} title={!available[key] ? "بعد از تأیید موجودی فعال می‌شود" : undefined} aria-pressed={action === key} onClick={() => { setChoice(action === key ? null : key); setError(""); }}><Icon aria-hidden="true" /> {title}</button>;
+                  return <button className={`${styles.button} ${styles.actionTile}`} data-tone={tone} type="button" key={key} disabled={!available[key]} title={!available[key] ? "بعد از تأیید موجودی فعال می‌شود" : undefined} aria-pressed={action === key} onClick={() => { setChoice(action === key ? null : key); setError(""); }}><Icon aria-hidden="true" /> {title}</button>;
                 })}
               </div>
             </fieldset>
             {action && <fieldset className={styles.entry} key={action} disabled={busy}>
               {action === "reject" && <label>شرح مشکل<textarea name="note" required minLength={3} maxLength={800} /></label>}
-              {["accept", "print", "delay"].includes(action) && <label>دقیقه تا بسته‌بندی<input name="minutes" type="number" min="1" max="1440" step="1" required /></label>}
+              {(action === "accept" || action === "print") && <TicketPreparation lines={ticket.lines} preparation={preparation} />}
+              {action === "delay" && <label>دقیقه تا بسته‌بندی<input name="minutes" type="number" min="1" max="1440" step="1" required /></label>}
               <button className={styles.button} data-tone={choices[action].tone} type="submit">{action === "print" ? <Printer aria-hidden="true" /> : <Send aria-hidden="true" />}{busy ? "در حال ثبت…" : action === "print" ? "ثبت تأیید و چاپ" : "ثبت اقدام"}</button>
             </fieldset>}
           </form>}
           {error && <p className={styles.warning} data-tone="bad" role="alert">{error}</p>}
-        </div>
+        </footer>}
       </dialog>
     </article>
   );

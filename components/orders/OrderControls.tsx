@@ -1,9 +1,11 @@
 "use client";
-import StallPicker from "@/components/stalls/StallPicker";
+import StallPicker, { bySlot } from "@/components/stalls/StallPicker";
 import { useEffect, useState } from "react";
 import { post, msg } from "../shared/client";
 import type { BoardProps, DisplayOrder } from "./OrderBoard";
 import { canDecide } from "@/domain/rules";
+import { quoteIsOpen, ticketPreparation } from "@/domain/order-policy";
+import TicketPreparation from "./TicketPreparation";
 
 import { getActionVisual } from "./orderActionVisuals";
 
@@ -55,21 +57,15 @@ export function getOrderActions({ order, user, demo }: Pick<BoardProps, "user" |
     )
       actions.receive = order.method === "cashier" ? "ثبت تسویه در کانتر" : "ثبت وصول";
     if (
-      !demo &&
       user.role === "customer" &&
       order.method === "gateway" &&
       !order.paid &&
+      quoteIsOpen(order.quoteUntil) &&
       order.tickets.every((t) => t.state === "accepted")
-    )
-      actions.gateway = "ورود به درگاه";
-    if (
-      demo &&
-      user.role === "customer" &&
-      order.method === "gateway" &&
-      !order.paid &&
-      order.tickets.every((t) => t.state === "accepted")
-    )
-      actions["demo-pay"] = "پرداخت آزمایشی";
+    ) {
+      if (demo) actions["demo-pay"] = "پرداخت آزمایشی";
+      else actions.gateway = "ورود به درگاه";
+    }
     if (ops && order.mode === "delivery" && order.dispatch === "queued")
       actions.assign = "تخصیص پیک";
     if (user.role === "courier" && order.dispatch === "assigned")
@@ -108,7 +104,13 @@ export default function OrderControls({
   const [selected, choose] = useState(presetAction ?? ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  const deadline = user.role === "stall" ? order.quoteUntil : undefined;
+  const deadline = order.quoteUntil;
+  const [pickedStall, pickStall] = useState("");
+  const stalledActions = selected === "accept" ? order.tickets.filter((ticket) => ticket.state === "review") : order.tickets;
+  const stallOptions = stalls.filter((item) => stalledActions.some((ticket) => ticket.stall === item.id)).sort(bySlot);
+  const selectedStall = stallOptions.some((stall) => stall.id === pickedStall) ? pickedStall : stallOptions[0]?.id ?? "";
+  const acceptedTicket = order.tickets.find((ticket) => ticket.stall === (user.role === "stall" ? user.stall : selectedStall));
+  const preparation = selected === "accept" && acceptedTicket ? ticketPreparation(acceptedTicket.lines, new Map(dishes.map((dish) => [dish.id, dish]))) : undefined;
   const [expiredDeadline, setExpiredDeadline] = useState<string>();
   useEffect(() => {
     if (!deadline) return;
@@ -123,7 +125,7 @@ export default function OrderControls({
   const expiryMessage = "مهلت تأیید موجودی این فیش گذشته است.";
   const actions = getOrderActions({ order, user, demo });
   const iconActions = ["manager", "operations"].includes(user.role) || (user.role === "stall" && kitchenCards === true);
-  const acceptExpired = !!deadline && expiredDeadline === deadline && !!actions.accept;
+  const acceptExpired = !!actions.accept && (!quoteIsOpen(deadline) || (!!deadline && expiredDeadline === deadline));
   const action = actions[selected] && !(acceptExpired && selected === "accept") ? selected : "";
   // A refresh can invalidate an action between opening the dialog and submitting.
   if (presetAction && selected && !action) return <p role="status">این اقدام دیگر برای این فیش در دسترس نیست.</p>;
@@ -134,7 +136,7 @@ export default function OrderControls({
       onSubmit={async (event) => {
         event.preventDefault();
         if (!action || busy) return;
-        if (action === "accept" && deadline && Date.parse(deadline) <= Date.now()) {
+        if (action === "accept" && deadline && !quoteIsOpen(deadline)) {
           setExpiredDeadline(deadline);
           choose("");
           return;
@@ -157,7 +159,7 @@ export default function OrderControls({
             action,
             id: order.id,
             rev: order.rev,
-            minutes: Number(values.minutes),
+            minutes: values.minutes === undefined ? undefined : Number(values.minutes),
             amount: Number(values.amount),
             consent: form.has("consent"),
             lines:
@@ -231,9 +233,10 @@ export default function OrderControls({
             ["accept", "reject", "start", "delay", "ready"].includes(
               action,
             ) && (
-              <StallPicker options={stalls.filter(item=>order.tickets.some(ticket=>ticket.stall===item.id))} name="stall" label="فیش غرفه"/>
+              <StallPicker options={stallOptions} value={selectedStall} onPick={pickStall} name="stall" label="فیش غرفه"/>
             )}
-          {["accept", "delay"].includes(action) && (
+          {action === "accept" && preparation && acceptedTicket && <TicketPreparation lines={acceptedTicket.lines} preparation={preparation} />}
+          {(action === "delay" || (action === "accept" && !preparation)) && (
             <label>
               دقیقه تا بسته‌بندی
               <input name="minutes" type="number" min="1" max="1440" required />

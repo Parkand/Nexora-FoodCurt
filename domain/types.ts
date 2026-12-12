@@ -60,6 +60,7 @@ export type Dish = {
 };
 export type Line = Pick<Dish, "id" | "stall" | "title" | "price"> & {
   qty: number;
+  minutes?: number;
 };
 export type Ticket = {
   stall: string;
@@ -100,7 +101,7 @@ export type Order = {
   formal: boolean;
   restricted: boolean;
   noDispatch?: boolean;
-  quoteUntil: string;
+  quoteUntil: string | null;
   fee: number;
   total: number;
   tickets: Ticket[];

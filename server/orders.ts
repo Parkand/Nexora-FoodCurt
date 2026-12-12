@@ -30,6 +30,8 @@ import { db, tx, event, hash, put, type Conn } from "./db";
 import { isDemo } from "./session";
 import { kioskDevice } from "./kiosk-device";
 import { readPaymentSettings } from "./channel-payments";
+import { readOrderExpiry } from "./order-policy";
+import { orderDeadline, prepMinutes, quoteIsOpen } from "../domain/order-policy";
 export type Basket = {
   key: string;
   customer: string;
@@ -81,6 +83,7 @@ async function tickets(client: Conn, lines: Basket["lines"], mode: string) {
     ticket.lines.push({
       id: dish.id,
       qty: line.qty,
+      minutes: prepMinutes(dish.minutes),
       price: dish.price,
       title: dish.title,
       stall: stall.id,
@@ -178,6 +181,8 @@ export async function checkout(
     const quote = input.mode === "delivery" ? await deliveryQuote(input.deliveryPoint, client) : null;
     insist(!quote || quote.fee === input.expectedFee, "کرایه تغییر کرده است؛ مقصد را دوباره تأیید کنید");
     const groups = await tickets(client, input.lines, input.mode);
+    const expiryMinutes = await readOrderExpiry(client);
+    const created = new Date().toISOString();
     const fee = quote?.fee ?? 0,
       restricted =
         input.mode === "delivery" &&
@@ -198,7 +203,7 @@ export async function checkout(
         deliveryPoint: { lat: input.deliveryPoint.lat, lng: input.deliveryPoint.lng },
       }),
       zone: "",
-      created: new Date().toISOString(),
+      created,
       rev: 1,
       mode: input.mode,
       method: input.method,
@@ -207,7 +212,7 @@ export async function checkout(
       paidAmount: 0,
       formal: false,
       restricted,
-      quoteUntil: new Date(Date.now() + 900000).toISOString(),
+      quoteUntil: orderDeadline(created, expiryMinutes),
       fee,
       total:
         fee +
@@ -388,7 +393,8 @@ export async function change(
       order.tickets = next;
       order.formal = false;
       order.hold = "";
-      order.quoteUntil = new Date(Date.now() + 900000).toISOString();
+      const expiryMinutes = await readOrderExpiry(client);
+      order.quoteUntil = orderDeadline(new Date().toISOString(), expiryMinutes);
       order.dispatch = "waiting";
       order.driver = undefined;
       order.rev++;
@@ -404,7 +410,7 @@ export async function change(
           !order.hold &&
           order.dispatch === "waiting" &&
           order.tickets.every((ticket) => ticket.state === "accepted") &&
-          Date.now() < Date.parse(order.quoteUntil),
+          quoteIsOpen(order.quoteUntil),
         "پرداخت مجاز نیست",
       );
       order.paid = true;
@@ -424,7 +430,21 @@ export async function change(
           ).rowCount,
           "پیک را انتخاب کنید",
         );
-      transition(order, user, input);
+      if (input.action === "accept") {
+        const targetStall = user.role === "stall" ? user.stall : canDecide(user) ? input.stall : undefined;
+        const ticket = order.tickets.find((item) => item.stall === targetStall);
+        const missing = ticket?.lines.filter((line) => prepMinutes(line.minutes) === undefined) ?? [];
+        if (missing.length) {
+          const { rows } = await client.query<{ data: Dish }>("SELECT data FROM dishes WHERE id=ANY($1::text[])", [missing.map((line) => line.id)]);
+          const catalog = new Map(rows.map(({ data }) => [data.id, data]));
+          for (const line of missing) {
+            const dish = catalog.get(line.id);
+            if (dish && dish.stall === line.stall) line.minutes = prepMinutes(dish.minutes);
+          }
+        }
+      }
+      const expiryMinutes = input.action === "resolve" ? await readOrderExpiry(client) : undefined;
+      transition(order, user, input, new Date().toISOString(), expiryMinutes);
       if (input.action === "receive")
         await client.query("INSERT INTO payment_refs VALUES($1,$2,$3)", [
           order.method,

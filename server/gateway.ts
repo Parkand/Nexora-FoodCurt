@@ -4,6 +4,7 @@ import { db, tx, put, event } from "./db";
 import type { Actor, Order } from "../domain/types";
 import { insist, log, advance } from "../domain/rules";
 import { central, remoteCustomer } from "./sync";
+import { quoteIsOpen } from "../domain/order-policy";
 export const gatewayEnabled = () =>
   !!(
     process.env.BANK_ADAPTER_URL?.startsWith("https://") &&
@@ -61,7 +62,7 @@ export async function beginPayment(
         !order.hold &&
         order.dispatch === "waiting" &&
         order.tickets.every((t) => t.state === "accepted") &&
-        Date.now() < Date.parse(order.quoteUntil),
+        quoteIsOpen(order.quoteUntil),
       "پذیرش معتبر همه غرفه‌ها لازم است",
     );
     const previous = (
@@ -156,7 +157,7 @@ export async function recordVerified(
       !order.hold &&
       !order.paid &&
       order.dispatch === "waiting" &&
-      now < order.quoteUntil &&
+      quoteIsOpen(order.quoteUntil, Date.parse(now)) &&
       order.tickets.every((t) => t.state === "accepted");
     attempt.reference = result.reference;
     attempt.status = valid ? "verified" : "review";

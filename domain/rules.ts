@@ -1,4 +1,5 @@
 import type { Order, Ticket, Actor, Command, Stall } from "./types";
+import { orderDeadline, quoteIsOpen, ticketPreparation } from "./order-policy";
 export function insist(ok: unknown, msg: string): asserts ok {
   if (!ok) throw new Error(msg);
 }
@@ -47,7 +48,7 @@ export function advance(o: Order, now: string) {
     o.tickets.every((t) => !["review", "rejected"].includes(t.state)) &&
     (!(o.method === "gateway" || o.restricted) || o.paid)
   ) {
-    if (!o.formal && now >= o.quoteUntil) return;
+    if (!o.formal && !quoteIsOpen(o.quoteUntil, Date.parse(now))) return;
     o.formal = true;
     o.due = o.tickets
       .map((t) => t.promise || now)
@@ -86,6 +87,7 @@ export function transition(
   a: Actor,
   c: Command,
   now = new Date().toISOString(),
+  expiryMinutes?: number,
 ) {
   const ops = ["operations", "manager"].includes(a.role),
     decision = canDecide(a),
@@ -108,21 +110,21 @@ export function transition(
     .slice(0, 800);
   const reason = () =>
     insist(note.length >= 3, "علت یا نام تأییدکننده را ثبت کنید");
-  const eta = () => {
+  const eta = (minutes = c.minutes) => {
     insist(
-      Number.isInteger(c.minutes) && c.minutes! > 0 && c.minutes! <= 1440,
+      minutes !== undefined && Number.isInteger(minutes) && minutes > 0 && minutes <= 1440,
       "دقیقه معتبر وارد کنید",
     );
-    return new Date(Date.parse(now) + c.minutes! * 60000).toISOString();
+    return new Date(Date.parse(now) + minutes * 60000).toISOString();
   };
   switch (c.action) {
     case "accept": {
       const t = target();
       insist(!o.hold, "تأیید موجودی ممکن نیست؛ سفارش متوقف شده است.");
       insist(t.state === "review", "این فیش دیگر در وضعیت منتظر بررسی نیست.");
-      insist(now < o.quoteUntil, "مهلت تأیید موجودی این فیش گذشته است.");
+      insist(quoteIsOpen(o.quoteUntil, Date.parse(now)), "مهلت تأیید موجودی این فیش گذشته است.");
+      t.promise = eta(ticketPreparation(t.lines).total);
       t.state = "accepted";
-      t.promise = eta();
       break;
     }
     case "reject": {
@@ -178,7 +180,7 @@ export function transition(
       o.formal =
         o.formal && o.tickets.every((ticket) => ticket.state !== "review");
       o.hold = "";
-      o.quoteUntil = new Date(Date.parse(now) + 15 * 60000).toISOString();
+      o.quoteUntil = orderDeadline(now, expiryMinutes);
       break;
     case "no-dispatch":
       insist(

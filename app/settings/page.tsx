@@ -12,9 +12,24 @@ import { channels, methods, paymentOptions, readPaymentSettings, savePaymentSett
 import { devices, issueDevice, kioskOnBranch, setDevice } from "@/server/kiosk-device";
 import PairForm from "./kiosk-devices/PairForm";
 import styles from "./kiosk-settings.module.css";
+import { readOrderExpiry, saveOrderExpiry } from "@/server/order-policy";
+import { validOrderExpiryMinutes } from "@/domain/order-policy";
+import OrderExpiryEditor, { type OrderExpiryState } from "./OrderExpiryEditor";
 
 export const dynamic = "force-dynamic";
 const summary = {cursor:"pointer",fontWeight:700};
+
+async function saveExpiry(_: OrderExpiryState, form: FormData): Promise<OrderExpiryState> {
+  "use server";
+  await requireRole(["manager"]);
+  if (!kioskOnBranch()) throw new Error("تنظیمات سفارش فقط در شعبه ذخیره می‌شود");
+  const value = form.get("minutes");
+  const minutes = typeof value === "string" && /^\d{1,5}$/.test(value.trim()) ? Number(value) : NaN;
+  if (!validOrderExpiryMinutes(minutes)) return { minutes: await readOrderExpiry(), error: true, message: "عدد صحیحی در بازهٔ مجاز وارد کنید." };
+  await saveOrderExpiry(minutes);
+  revalidatePath("/settings");
+  return { minutes, message: "مهلت انقضای سفارش ذخیره شد." };
+}
 
 async function savePayments(form: FormData) {
   "use server";
@@ -62,6 +77,10 @@ export default async function Page() {
       </a>
     </div>
     {!config ? <p>تنظیمات مدیریتی را در پنل شعبه باز کنید.</p> : <div style={{display:"grid",gap:".65rem",maxWidth:"52rem",marginInline:"auto"}}>
+      <details name="foodcourt-settings" className="panel">
+        <summary style={summary}>انقضای سفارش</summary>
+        <OrderExpiryEditor saved={await readOrderExpiry()} save={saveExpiry} />
+      </details>
       <details name="foodcourt-settings" className="panel"><summary style={summary}><MapPin size={17} aria-hidden="true" /> موقعیت فودکورت</summary>
         <OriginEditor saved={await readFoodCourtOrigin()} apiKey={process.env.NESHAN_WEB_MAP_KEY?.trim() ?? ""} />
       </details>

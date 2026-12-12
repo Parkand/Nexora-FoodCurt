@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { BoardProps, DisplayOrder } from "../orders/OrderBoard";
 import { number, post } from "../shared/client";
 import { isTrackingCode, normalizeTrackingDigits } from "../../domain/tracking-code";
+import { quoteIsOpen } from "../../domain/order-policy";
 import styles from "./TrackingLookup.module.css";
 
 type Props = Pick<BoardProps, "code" | "initial" | "demo"> & { gateway: boolean };
@@ -46,7 +47,7 @@ function TrackingCard({ order, demo, gateway, refresh }: Omit<Props, "code" | "i
   const canPay = (demo || gateway) && order.method === "gateway" && !order.paid && !order.hold &&
     order.dispatch === "waiting" && order.tickets.length > 0 &&
     order.tickets.every((ticket) => ticket.state === "accepted") &&
-    !!order.quoteUntil && Date.parse(order.quoteUntil) > Date.now();
+    quoteIsOpen(order.quoteUntil);
 
   async function run(action: "pay" | "cancel") {
     if (busy) return;
