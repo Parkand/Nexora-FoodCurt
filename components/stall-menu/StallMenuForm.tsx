@@ -24,7 +24,7 @@ export default function StallMenuForm({
     setGallery(images.map((source) => ({ source, key: source })));
   }
   if(!stall)return <p className="empty">غرفه‌ای برای مدیریت منو وجود ندارد.</p>;
-  return (<div className="stack menu-studio"><StallPicker options={stalls} value={stall} onPick={next=>{pick(next);select("")}}/>
+  return (<div className={`stack menu-studio ${styles.studio}`}><StallPicker options={stalls} value={stall} onPick={next=>{pick(next);select("");setGallery([]);}}/>
       <section className="panel"><div className="spread"><h2>غذاهای {stalls.find(item=>item.id===stall)?.name}</h2><button className="btn" onClick={()=>choose("new")}>＋ غذای جدید</button></div><div className="compact-cards">{own.map(item=><button key={item.id} className="stall-tile" aria-pressed={id===item.id} onClick={()=>choose(item.id)}><img className="dish-thumb" src={item.image} alt=""/><b>{item.title}</b><small>{item.available?"موجود":"ناموجود"}</small></button>)}</div>{!own.length&&<p>هنوز غذایی برای این غرفه ثبت نشده است.</p>}</section>
       {id&&<ActionForm
         key={stall+id}
@@ -57,7 +57,7 @@ export default function StallMenuForm({
           });setGallery(images.map((source) => ({ source, key: source })));select(savedId);
         }}
       >
-        <div className={styles.layout}><div className="stack">
+        <div className={styles.layout}><div className={styles.fields}>
         <label>
           نام غذا
           <input required name="title" defaultValue={dish?.title} />

@@ -1,0 +1,37 @@
+﻿[
+    {
+        "rel":  "app/api/office-letters/route.ts",
+        "original":  null,
+        "after":  "837de2f41abfed391c96ecb29400db19ae833a3678556b3465d51811f251ca4a"
+    },
+    {
+        "rel":  "components/office/Composer.tsx",
+        "original":  "3b4e289bae326830992dbeaee96da50ca8d1dafad2c80c68a25e50c10624dcd4",
+        "after":  "4e61621d2cb26faf60ff1c8e5b5ee7ad63988730486d7f7afaf0132dc26f9c4d"
+    },
+    {
+        "rel":  "components/office/OfficeDesk.tsx",
+        "original":  "c3a15f0bf52be9a21f73f95a3e8f265af3d404607b18c7a0801413dcca53e5fa",
+        "after":  "018ef3b945a963410635fcf304c35aba24ab632b06f706ed29eb2527ffb4b4bb"
+    },
+    {
+        "rel":  "components/office/OfficeImages.tsx",
+        "original":  null,
+        "after":  "a3765fc4e9782b5399b808fcbf4122db18255d1575f45f23b6d9f21dd957d807"
+    },
+    {
+        "rel":  "domain/office.ts",
+        "original":  "094ee618c5700e0fb1952464b2488e787bc5d8361635522b1ef567faf545b132",
+        "after":  "e273b852d8d1aa7cb1d26c46af4a440fbda36e9066a9933bc84088a868b313da"
+    },
+    {
+        "rel":  "server/office-images.ts",
+        "original":  null,
+        "after":  "af2d9c983dc3a254470df058f595157613c0a94218faf961ec5bd03bc965520f"
+    },
+    {
+        "rel":  "server/office.ts",
+        "original":  "81f1101359c656389e0ed33fde7d4e6acc645dda2fad32e084ca4f032811c87f",
+        "after":  "9ebbacb5945f15a8e06a569c477b428922bc34e8598bc94ab1775fe954865e46"
+    }
+]

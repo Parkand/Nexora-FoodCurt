@@ -19,6 +19,7 @@ export type PersonRow = {
   name: string;
   role: PeopleRole;
   phone: string;
+  avatar?: string;
   inactive: boolean;
   profileComplete: boolean;
   editable: boolean;

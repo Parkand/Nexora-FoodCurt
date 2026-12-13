@@ -144,6 +144,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{section
   return <>
     <Title tag="SETTINGS" title="تنظیمات" />
     <div className={styles.previewBar}>
+      <a className={`btn ${styles.preview}`} href="/settings/report-permissions">
+        <span>مجوزهای ارسال گزارش</span><ArrowLeft size={16} aria-hidden="true" />
+      </a>
       <a className={`btn ${styles.preview}`} href="/settings/kiosk-preview" target="_blank" rel="noopener noreferrer">
         <MonitorPlay size={22} aria-hidden="true" />
         <span>پیش‌نمایش کیوسک</span>

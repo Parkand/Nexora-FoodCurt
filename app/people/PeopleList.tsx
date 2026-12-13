@@ -3,7 +3,7 @@
 import { useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
 import ToastHost from "@/components/shared/ToastHost";
 import { toast } from "@/components/shared/client";
-import { Building2, ChevronLeft, Headphones, Plus, ShieldCheck, Truck, Users, Utensils, Wallet, X } from "lucide-react";
+import { Building2, CheckCircle2, ChevronLeft, CircleMinus, ClipboardCheck, ClipboardList, Headphones, Pencil, Plus, ShieldCheck, Truck, UserCheck, UserMinus, UserRound, Users, Utensils, Wallet, X } from "lucide-react";
 import { peopleRoles, type PeopleRole, type PersonRow, type PersonState } from "@/domain/people";
 import styles from "./people.module.css";
 
@@ -11,6 +11,11 @@ type Editor = { action: "create" } | { action: "edit" | "disable" | "enable"; pe
 type Save = (state: PersonState, data: FormData) => Promise<PersonState>;
 const icons = { operations: Headphones, courier: Truck, service: Utensils, hygiene: ShieldCheck, finance: Wallet, tower: Building2 };
 const count = new Intl.NumberFormat("fa-IR");
+
+function Avatar({source}:{source?:string}) {
+  const [failed,setFailed]=useState(false);
+  return <span className={styles.avatar} aria-hidden="true">{source&&!failed?<img src={source} alt="" onError={()=>setFailed(true)}/>:<UserRound size={22}/>}</span>;
+}
 
 export default function PeopleList({ people, save }: { people: PersonRow[]; save: Save }) {
   const [group, setGroup] = useState<PeopleRole | null>(null);
@@ -41,25 +46,26 @@ export default function PeopleList({ people, save }: { people: PersonRow[]; save
         </button>;
       })}
     </div>
-    {selected && <Modal title={selected.label} subtitle={`${count.format(members.length)} عضو`} wide toastScope={groupToast} close={() => setGroup(null)}>
-      {members.length ? <ul className={styles.list}>
+    {selected && <Modal title={selected.label} subtitle={`${count.format(members.length)} عضو · ${count.format(members.filter(person=>!person.inactive).length)} فعال`} wide toastScope={groupToast} close={() => setGroup(null)}>
+      {members.length ? <><div className={styles.listHead} aria-hidden="true"><span>تصویر</span><span>نام و شمارهٔ ورود</span><span>وضعیت حساب و پروفایل</span><span>مدیریت</span></div><ul className={styles.list}>
         {members.map(person => <li key={person.id} className={styles.person}>
+          <Avatar key={person.avatar} source={person.avatar}/>
           <div className={styles.personIdentity}>
             <strong>{person.name}</strong>
             <small>شمارهٔ ورود: <bdi>{person.phone || "ثبت نشده"}</bdi></small>
           </div>
           <div className={styles.badges}>
-            <span className={styles.badge} data-status-tone={person.inactive ? "neutral" : "success"}>{person.inactive ? "حساب غیرفعال" : "حساب فعال"}</span>
-            <span className={styles.badge} data-status-tone={person.profileComplete ? "success" : "warning"}>{person.profileComplete ? "پروفایل کامل" : "پروفایل ناقص"}</span>
+            <span className={styles.badge} data-status-tone={person.inactive ? "neutral" : "success"}>{person.inactive?<CircleMinus size={14} aria-hidden="true"/>:<CheckCircle2 size={14} aria-hidden="true"/>}{person.inactive ? "حساب غیرفعال" : "حساب فعال"}</span>
+            <span className={styles.badge} data-status-tone={person.profileComplete ? "success" : "warning"}>{person.profileComplete?<ClipboardCheck size={14} aria-hidden="true"/>:<ClipboardList size={14} aria-hidden="true"/>}{person.profileComplete ? "پروفایل کامل" : "پروفایل ناقص"}</span>
           </div>
-          {person.editable ? <div className={styles.buttons}>
-            <button type="button" className={`action ${styles.control}`} onClick={() => setEditor({ action: "edit", person })}>ویرایش</button>
-            <button type="button" className={`action ${styles.control}`} onClick={() => setEditor({ action: person.inactive ? "enable" : "disable", person })}>
-              {person.inactive ? "فعال‌سازی" : "غیرفعال‌سازی"}
+          {person.editable ? <div className={styles.rowActions} role="group" aria-label={`عملیات ${person.name}`}>
+            <button type="button" className={`action ${styles.control} ${styles.iconAction}`} title="ویرایش" aria-label="ویرایش" onClick={() => setEditor({ action: "edit", person })}><Pencil size={18} aria-hidden="true"/></button>
+            <button type="button" className={`action ${styles.control} ${styles.iconAction}`} title={person.inactive ? "فعال‌سازی" : "غیرفعال‌سازی"} aria-label={person.inactive ? "فعال‌سازی" : "غیرفعال‌سازی"} onClick={() => setEditor({ action: person.inactive ? "enable" : "disable", person })}>
+              {person.inactive ? <UserCheck size={18} aria-hidden="true"/> : <UserMinus size={18} aria-hidden="true"/>}
             </button>
           </div> : <small className={styles.legacy}>ویرایش شماره از تنظیمات مدیر</small>}
         </li>)}
-      </ul> : <div className={styles.empty}><Users size={26} aria-hidden="true" /><p>هنوز عضوی در این گروه ثبت نشده است.</p></div>}
+      </ul></> : <div className={styles.empty}><Users size={26} aria-hidden="true" /><p>هنوز عضوی در این گروه ثبت نشده است.</p></div>}
     </Modal>}
     {editor && <PersonDialog editor={editor} save={save} close={() => setEditor(null)}
       done={finish} />}

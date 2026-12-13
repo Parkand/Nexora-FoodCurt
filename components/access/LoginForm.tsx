@@ -1,23 +1,26 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { actors } from "@/domain/demo";
-import { staffLoginRoles } from "@/domain/access";
-import { roleNames } from "@/domain/test-accounts";
+import { roleNames, type DemoAccountOption } from "@/domain/test-accounts";
+import DemoAccountOptions from "../shared/DemoAccountOptions";
 import { post, msg } from "../shared/client";
 
-type Method = "password" | "otp";
+import { staffLoginRoles } from "@/domain/access";
+
+type Method = "password" | "otp" | "demo";
 
 export default function LoginForm({
+  accounts,
   demo,
   next,
 }: {
+  accounts: DemoAccountOption[];
   demo: boolean;
   next: string;
 }) {
   const router = useRouter(),
     [staff, setStaff] = useState(false),
-    [method, setMethod] = useState<Method>("password"),
+    [method, setMethod] = useState<Method>(accounts.length ? "demo" : "password"),
     [sent, setSent] = useState(false),
     [feedback, show] = useState(""),
     [busy, working] = useState(false);
@@ -36,7 +39,10 @@ export default function LoginForm({
           new FormData(event.currentTarget),
         ) as Record<string, string>;
         try {
-          if (staff && method === "password") {
+          if (staff && method === "demo") {
+            const result = await post<{ path: string }>("demo-login", { id: values.id });
+            window.location.replace(result.path);
+          } else if (staff && method === "password") {
             await post("login", values);
             go("/workspace");
           } else {
@@ -96,6 +102,15 @@ export default function LoginForm({
       {staff ? (
         <>
           <div className="row" role="group" aria-label="روش ورود همکار">
+            {accounts.length > 0 && (
+              <button type="button" className="action" aria-pressed={method === "demo"} onClick={() => {
+                setMethod("demo");
+                setSent(false);
+                show("");
+              }}>
+                حساب آزمایشی
+              </button>
+            )}
             <button
               type="button"
               className="action"
@@ -121,30 +136,25 @@ export default function LoginForm({
               موبایل و کد تأیید
             </button>
           </div>
-          {method === "password" ? (
-            demo ? (
+          {method === "demo" ? (
+            <label>
+              حساب آزمایشی همکار
+              <select name="id" defaultValue="" required>
+                <option value="" disabled>انتخاب حساب…</option>
+                <DemoAccountOptions accounts={accounts} />
+              </select>
+            </label>
+          ) : method === "password" ? (
+            <>
               <label>
-                نقش آزمایشی
-                <select name="id">
-                  {actors.map((a) => (
-                    <option value={a.id} key={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
+                شناسه کاربری
+                <input name="id" autoComplete="username" required />
               </label>
-            ) : (
-              <>
-                <label>
-                  شناسه کاربری
-                  <input name="id" required />
-                </label>
-                <label>
-                  رمز عبور
-                  <input name="password" type="password" required />
-                </label>
-              </>
-            )
+              <label>
+                رمز عبور
+                <input name="password" type="password" autoComplete="current-password" required />
+              </label>
+            </>
           ) : (
             <>
               <p>
@@ -201,7 +211,7 @@ export default function LoginForm({
       )}
       <button className="btn" disabled={busy}>
         {staff
-          ? method === "password"
+          ? method !== "otp"
             ? "ورود به پنل"
             : sent
               ? "تأیید و ورود"

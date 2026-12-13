@@ -40,7 +40,7 @@ export default function ProfileForm({
             </small>
           </div>
         </div>
-        {state.isStaff && !state.phoneRegistered && (
+        {state.isStaff && !state.optional && !state.phoneRegistered && (
           <p role="alert">
             شمارهٔ موبایل ورود شما هنوز ثبت نشده است. ثبت یا تغییر آن فقط از
             طریق مدیر مجموعه انجام می‌شود.
@@ -52,7 +52,7 @@ export default function ProfileForm({
             <input
               name="firstName"
               maxLength={60}
-              required={state.isStaff}
+              required={state.isStaff && !state.optional}
               defaultValue={user.firstName}
             />
           </label>
@@ -61,7 +61,7 @@ export default function ProfileForm({
             <input
               name="lastName"
               maxLength={80}
-              required={state.isStaff}
+              required={state.isStaff && !state.optional}
               defaultValue={user.lastName}
             />
           </label>

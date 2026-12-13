@@ -14,6 +14,7 @@ export type ProfileState = {
   isStaff: boolean;
   phoneRegistered: boolean;
   missing: ProfileField[];
+  optional?: true;
 };
 
 type ProfileInput = Pick<
@@ -23,10 +24,14 @@ type ProfileInput = Pick<
 
 const mobilePattern = /^09\d{9}$/;
 
-/**
- * Completion is always derived from the current account data, never from a
- * session flag. An existing session is therefore locked on its next request.
- */
+// Only the server's authenticated demo session marks the current request's actor.
+// Account JSON and ordinary sessions cannot carry or persist the exemption.
+const localDemoProfiles = new WeakSet<ProfileInput>();
+export function markLocalDemoProfile(user: ProfileInput) {
+  localDemoProfiles.add(user);
+}
+
+/** Ordinary staff completion is derived from current account data. */
 export function profileState(user: ProfileInput): ProfileState {
   if (user.role === "customer")
     return {
@@ -34,6 +39,15 @@ export function profileState(user: ProfileInput): ProfileState {
       isStaff: false,
       phoneRegistered: Boolean(user.phone),
       missing: [],
+    };
+
+  if (localDemoProfiles.has(user))
+    return {
+      complete: true,
+      isStaff: true,
+      phoneRegistered: mobilePattern.test(String(user.phone ?? "").trim()),
+      missing: [],
+      optional: true,
     };
 
   const missing: ProfileField[] = [];

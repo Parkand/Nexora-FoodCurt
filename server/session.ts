@@ -1,19 +1,34 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { localDemoSwitchAllowed } from "../domain/demo-switch";
+import { markLocalDemoProfile } from "../domain/profile";
 import { db, hash } from "./db";
-import { insertSession } from "./session-store";
+import { insertSession, newSessionToken } from "./session-store";
 import { insist } from "../domain/rules";
 import { verifyPassword } from "./password";
 import type { Actor } from "../domain/types";
 export const isDemo = () =>
   process.env.NODE_ENV === "development" && process.env.DEMO_MODE === "1";
+const demoSessionPrefix = "demo:";
 export async function actor() {
   const token = (await cookies()).get("nx_session")?.value;
   if (!token) return null;
-  const result = await db.query(
-    "SELECT a.data FROM accounts a JOIN sessions s ON s.actor=a.id WHERE s.hash=$1 AND s.expires>now() AND COALESCE(a.data->>'disabledAt','')=''",
-    [hash(token)],
+  const demoSession = token.startsWith(demoSessionPrefix);
+  if (demoSession) {
+    const requestHeaders = await headers();
+    if (!localDemoSwitchAllowed(isDemo(), {
+      host: requestHeaders.get("host"),
+      forwardedHost: requestHeaders.get("x-forwarded-host"),
+    })) return null;
+  }
+  const result = await db.query<{ data: Actor }>(
+    `SELECT a.data FROM accounts a JOIN sessions s ON s.actor=a.id
+     WHERE s.hash=$1 AND s.expires>now() AND COALESCE(a.data->>'disabledAt','')=''
+       AND (NOT $2::boolean OR (a.password_hash IS NULL AND coalesce(a.data->>'managedStaff','false')='false'))`,
+    [hash(token), demoSession],
   );
-  return (result.rows[0]?.data || null) as Actor | null;
+  const user = result.rows[0]?.data ?? null;
+  if (user && demoSession) markLocalDemoProfile(user);
+  return user;
 }
 export async function setSessionCookie(token: string) {
   (await cookies()).set("nx_session", token, {
@@ -26,6 +41,11 @@ export async function setSessionCookie(token: string) {
 }
 export async function beginSession(id: string) {
   const token = await insertSession(db, id);
+  await setSessionCookie(token);
+}
+export async function beginDemoSession(id: string) {
+  insist(isDemo(), "ورود آزمایشی فقط در محیط توسعه مجاز است");
+  const token = await insertSession(db, id, demoSessionPrefix + newSessionToken());
   await setSessionCookie(token);
 }
 export async function limit(key: string, max: number) {
@@ -45,7 +65,7 @@ export async function login(id: string, password: string) {
       row.password_hash,
       password,
       row.data.role,
-      isDemo(),
+      false, // Passwordless demo uses the separate, local-only test account path.
     ),
     "اطلاعات ورود معتبر نیست",
   );

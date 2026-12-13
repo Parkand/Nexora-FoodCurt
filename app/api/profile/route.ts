@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       JSON.stringify(patch),
       user.id,
     ]);
-    const state = profileState({ ...user, ...patch });
+    const state = profileState(Object.assign(user, patch));
     return Response.json({
       ok: true,
       complete: state.complete,

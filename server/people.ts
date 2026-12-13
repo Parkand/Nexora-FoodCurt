@@ -9,10 +9,18 @@ import type { Actor } from "../domain/types";
 
 export async function listPeople(manager: Actor): Promise<PersonRow[]> {
   insist(manager.role === "manager", "فقط مدیر مجاز است");
-  const result = await db.query("SELECT id,data FROM accounts ORDER BY data->>'name',id");
+  // Keep unconfigured test identities out of real staff management without deleting them.
+  const result = await db.query(`SELECT id,data FROM accounts
+    WHERE NOT (
+      id IN ('demo:hygiene:1', 'demo:tower:1')
+      AND password_hash IS NULL
+      AND btrim(coalesce(data->>'phone', '')) = ''
+      AND coalesce(data->>'managedStaff', 'false') <> 'true'
+    )
+    ORDER BY data->>'name',id`);
   return (result.rows as { id: string; data: Actor }[]).flatMap(({ id, data }) => {
     if (!isPeopleRole(data.role)) return [];
-    return [{ id, role: data.role, name: data.name, phone: data.phone ?? "",
+    return [{ id, role: data.role, name: data.name, phone: data.phone ?? "", avatar: data.avatar,
       inactive: Boolean(data.disabledAt), profileComplete: profileState(data).complete,
       editable: data.managedStaff === true }];
   });

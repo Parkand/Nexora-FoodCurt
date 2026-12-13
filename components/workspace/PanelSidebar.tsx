@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import {
-  Activity, Bike, BookOpen, Calculator, ChevronDown, ClipboardCheck, Folder,
+  Activity, Bike, BookOpen, Calculator, ChevronDown, ClipboardCheck, Folder, FileText, ShieldCheck,
   Inbox, LayoutDashboard, Menu, PackageSearch, PanelRightClose, PanelRightOpen, Receipt, Settings, ShoppingBag,
   ShoppingCart, SlidersHorizontal, Store, Users, Utensils, Wallet, X,
   type LucideIcon,
@@ -15,14 +15,14 @@ import styles from "./PanelSidebar.module.css";
 
 type Item = ReturnType<typeof navigation>[number];
 const groups = [
-  { id: "team", title: "افراد و امور اداری", paths: ["/people", "/tasks", "/office"] },
-  { id: "operations", title: "عملیات و غرفه‌ها", paths: ["/operations", "/stalls", "/admin", "/stall-menu", "/kitchen", "/courier"] },
+  { id: "team", title: "افراد و امور اداری", paths: ["/people", "/tasks", "/office", "/reports"] },
+  { id: "operations", title: "عملیات و غرفه‌ها", paths: ["/operations", "/hygiene", "/stalls", "/admin", "/stall-menu", "/kitchen", "/courier"] },
   { id: "finance", title: "مالی", paths: ["/operations/history", "/finance", "/statements", "/settings"] },
   { id: "orders", title: "سفارش‌ها", paths: ["/", "/cart", "/tracking"] },
 ];
 const icons: Record<string, LucideIcon> = {
   "/workspace": LayoutDashboard, "/people": Users, "/tasks": ClipboardCheck, "/office": Inbox,
-  "/operations": Activity, "/stalls": Store, "/admin": SlidersHorizontal, "/stall-menu": BookOpen,
+  "/operations": Activity, "/hygiene": ShieldCheck, "/reports": FileText, "/stalls": Store, "/admin": SlidersHorizontal, "/stall-menu": BookOpen,
   "/kitchen": Utensils, "/courier": Bike, "/operations/history": Receipt, "/finance": Calculator,
   "/statements": Wallet, "/settings": Settings, "/": ShoppingBag, "/cart": ShoppingCart, "/tracking": PackageSearch,
 };

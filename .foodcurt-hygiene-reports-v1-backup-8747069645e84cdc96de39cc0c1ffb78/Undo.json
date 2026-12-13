@@ -1,0 +1,77 @@
+﻿[
+    {
+        "rel":  "app/api/health/route.ts",
+        "original":  null,
+        "after":  "3f39ffeabb758ffd5ab467d781c794fed9eaaaa179cf4ced0e8671a5257157e1"
+    },
+    {
+        "rel":  "app/hygiene/page.tsx",
+        "original":  null,
+        "after":  "117ec9f46a5998c7d530fed7f1f7bd3773068001b33d198c9c02ff14d9bebc0f"
+    },
+    {
+        "rel":  "app/reports/page.tsx",
+        "original":  null,
+        "after":  "4898119140ab87b94883ecabcccae7604651d0060b89535a4dc34704d81b32a3"
+    },
+    {
+        "rel":  "app/settings/page.tsx",
+        "original":  "0c1de3a446808e70f4a4ff976cddc73a28d7968ace858017a676e11bb3c9a6da",
+        "after":  "4b11bf2bea905083f7fe328952e6e39d8f32caff86e372e166037126bed6682e"
+    },
+    {
+        "rel":  "app/settings/report-permissions/page.tsx",
+        "original":  null,
+        "after":  "ee356d42a13c127b6ecb435114a368d8e4837ea0eec4f255e9fc1efd14d38a6a"
+    },
+    {
+        "rel":  "components/health/Builder.tsx",
+        "original":  null,
+        "after":  "e2280fb37c98fd641fb58eb82c9a8179b66cf18970f518fe9aa68e36ead88040"
+    },
+    {
+        "rel":  "components/health/HealthDesk.tsx",
+        "original":  null,
+        "after":  "c48267b1f70f52cf21d04ace0a4d10bf0bc66a2d0ca128f31958e3c155b37125"
+    },
+    {
+        "rel":  "components/health/ReportDesk.tsx",
+        "original":  null,
+        "after":  "5804e7fbc2ad9bdef89895b191b20e561a033bfcc5fcbad3f94851f78460dbe7"
+    },
+    {
+        "rel":  "components/health/VisitForm.tsx",
+        "original":  null,
+        "after":  "adbcff440410c7261980832c56b475b6fd41e895fa6e0a884da597a51c152795"
+    },
+    {
+        "rel":  "components/health/health.module.css",
+        "original":  null,
+        "after":  "1f7b98e91085a70974c557655e6f553646a91eba7bbe95a0aa3bbc003ffc8eca"
+    },
+    {
+        "rel":  "components/health/shared.tsx",
+        "original":  null,
+        "after":  "43a7ed501d71b064a91c3b367f2ba78b40c9b3591eda296bbdd08527950cc67d"
+    },
+    {
+        "rel":  "components/workspace/PanelSidebar.tsx",
+        "original":  "a808d9404847670d69929fb3fbed8a885cadb3854385d8c3de7318decb215365",
+        "after":  "3f3e3b4f186b7b5da8ab1d7a408207d31d28d109589cc879f44ffa1f9ec00b92"
+    },
+    {
+        "rel":  "domain/health.ts",
+        "original":  null,
+        "after":  "745f63a266eb523f95b1d5ec411b6e5f9679ce695dde548f53be656b733fc29a"
+    },
+    {
+        "rel":  "domain/navigation.ts",
+        "original":  "6dcb5da9f8e95f0c50bbe4dd7484eee6e1890fcb3daf65f6ba31abe8f337d898",
+        "after":  "9ddddc549df1ee84377b2c291a4eb6c974781607bd242c0084dd3487c362e2cc"
+    },
+    {
+        "rel":  "server/health.ts",
+        "original":  null,
+        "after":  "024bc01e8bc1800bf636684ec2a59c089b09b52aa605fd163b9649a2b54ea3dc"
+    }
+]

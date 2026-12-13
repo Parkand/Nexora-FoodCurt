@@ -9,9 +9,11 @@ export default function PageTitle({
 }) {
   return (
     <div className="page-title">
-      <small className="eyebrow">{tag}</small>
-      <h1>{title}</h1>
-      {description && <p>{description}</p>}
+      <div className="page-title-heading">
+        <small className="eyebrow" lang="en"><bdi dir="ltr">{tag}</bdi></small>
+        <h1>{title}</h1>
+      </div>
+      {description && <p title={description}>{description}</p>}
     </div>
   );
 }

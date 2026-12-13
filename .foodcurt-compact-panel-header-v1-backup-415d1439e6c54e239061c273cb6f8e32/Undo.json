@@ -1,0 +1,12 @@
+﻿[
+    {
+        "rel":  "app/panel.css",
+        "original":  "82f9165b129381f456289b18ffcd037e44503521b30d0cd48b44419a3baeaaaa",
+        "after":  "2ced1fd6f677c6a7ff6eb976d5a9687e737e5f49e952ea5f79f583155d4316b0"
+    },
+    {
+        "rel":  "components/shared/PageTitle.tsx",
+        "original":  "f7591b805f154ffd2294c3773f5a6ff75b63a4d19f3c5ef997f73739a0fbf40d",
+        "after":  "f24a09c4387651c11a9951513b92f67160f27849f9daedfc67ef580e8e54229a"
+    }
+]

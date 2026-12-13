@@ -1,4 +1,5 @@
 import type { Actor, Role } from "./types";
+import { staffLoginRoles } from "./access";
 export const operationsRoles: Role[] = ["operations", "manager"];
 type Destination = {href:string;title:string;detail:string;roles?:Role[];decision?:boolean};
 const destinations:Destination[]=[
@@ -11,6 +12,8 @@ const destinations:Destination[]=[
 
  {href:"/tasks",title:"وظایف سالن و خدمات",detail:"برنامه روزانه و گزارش انجام کار",roles:["service","manager"]},
  {href:"/office",title:"کارتابل اداری",detail:"مکاتبات، درخواست‌ها و پیگیری",roles:["manager","operations","finance","courier","stall","service"]},
+ {href:"/reports",title:"کارتابل گزارش‌ها",detail:"ارسال و دریافت گزارش مستقل از مکاتبات",roles:staffLoginRoles},
+ {href:"/hygiene",title:"بازرسی بهداشت",detail:"خوداظهاری غرفه، بازرسی کارشناسی و پیگیری نواقص",roles:["stall","hygiene","manager"]},
  {href:"/operations",title:"مرکز عملیات",detail:"فاکتورهای امروز، پرداخت و تحویل",roles:operationsRoles},
  {href:"/operations/history",title:"سابقه فاکتورها",detail:"جست‌وجو و مشاهده فاکتورها بر اساس تاریخ",roles:operationsRoles},
  {href:"/stalls",title:"جایگاه‌ها و پرونده غرفه‌ها",detail:"ظرفیت، واگذاری و بایگانی",roles:["manager"]},
