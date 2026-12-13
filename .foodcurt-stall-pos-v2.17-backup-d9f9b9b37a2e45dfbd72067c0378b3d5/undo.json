@@ -1,0 +1,15 @@
+﻿{
+    "version":  "stall-pos-v2.17",
+    "entries":  [
+                    {
+                        "rel":  "components/stall-pos/StallPos.tsx",
+                        "old":  "68eab17dab15ff36b51c18ad6e2ac59169d4e38523fa18b45a89e170aa1308ce",
+                        "new":  "8261e0e089589cdb90d0463c935bac48ee029972bbc3a80f92d7c06cd31ac2a8"
+                    },
+                    {
+                        "rel":  "components/stall-pos/stall-pos.module.css",
+                        "old":  "3ce46738828619f325d8d25f634db6548b47154740378cf287ef6dc9f394be9d",
+                        "new":  "8d1d96ef7b57963e8c22c9d2ee62606f9fb9c7844c7033228dcfc8eee8f753e4"
+                    }
+                ]
+}

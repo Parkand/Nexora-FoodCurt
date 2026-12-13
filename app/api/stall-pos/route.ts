@@ -1,7 +1,7 @@
 import { actor } from "@/server/session";
 import { profileState } from "@/domain/profile";
 import { PosError } from "@/domain/stall-pos";
-import { browsePosReceipt, lookupPosCustomer, posHistory, posHome, posNextNumber, receivePosPayment, savePosSale, savePosSettings } from "@/server/stall-pos";
+import { browsePosReceipt, editPosSale, returnPosSale, lookupPosCustomer, posHistory, posHome, posNextNumber, receivePosPayment, savePosSale, savePosSettings, updatePosDelivery } from "@/server/stall-pos";
 export const runtime = "nodejs";
 const json = (value: unknown, status = 200) => Response.json(value, {status, headers: {"Cache-Control": "no-store"}});
 export async function POST(request: Request) {
@@ -28,7 +28,10 @@ export async function POST(request: Request) {
     try { body = JSON.parse(text + decoder.decode()); } catch { return json({error:"درخواست نامعتبر است"}, 400); }
     switch (body?.action) {
       case "sale": return json(await savePosSale(user, body.data));
+      case "edit": return json(await editPosSale(user, body.data));
+      case "return": return json(await returnPosSale(user, body.data));
       case "customer": return json(await lookupPosCustomer(user, body.data));
+      case "update-delivery": return json(await updatePosDelivery(user, body.data));
       case "receive": return json(await receivePosPayment(user, body.data));
       case "settings": return json(await savePosSettings(user, body.data));
       case "history": return json(await posHistory(user, body.data));

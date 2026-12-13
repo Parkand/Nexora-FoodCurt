@@ -1,0 +1,25 @@
+﻿{
+    "version":  "stall-pos-v2.8",
+    "entries":  [
+                    {
+                        "rel":  "components/stall-pos/StallPos.tsx",
+                        "old":  "dad4a515955e68d6a2cf0a8ad8d045cf7bd60c9dbc329b2091163571165f0088",
+                        "new":  "be7cafae06af44ba293212a21beefb7e93ba796e46906eadcfeb7038d526191c"
+                    },
+                    {
+                        "rel":  "components/stall-pos/stall-pos.module.css",
+                        "old":  "5ef1f45fc94a33fc643317a3e79f6ee485b856ef6f0990d89f1a4c3795cf07f6",
+                        "new":  "b96d02c1ce52ddb5826fb4953c20af3b668306168f380a56d675926e98769bf9"
+                    },
+                    {
+                        "rel":  "domain/stall-pos.ts",
+                        "old":  "49b8bf3220dc2895bc9c32172724b2b672a941db51e75b2766ef24d7c1bc0273",
+                        "new":  "bb4b1b77d01386aa061cd80842c4f966893d11a498c34f94cdcd3ba0cc442d21"
+                    },
+                    {
+                        "rel":  "server/stall-pos.ts",
+                        "old":  "41e4a6302068a71a5e02f57c62d9faec1702e38f7f1be34908ba1d73b74cf9b3",
+                        "new":  "5fb87d073ae71272110cab3ce1229975c582eea5b68b113d8538fa2185c76b2c"
+                    }
+                ]
+}

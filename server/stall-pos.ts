@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { db, tx, put, type Conn } from "./db";
 import type { Actor, Dish, Stall } from "@/domain/types";
 import { defaultDishImage, isDishImage, maxDishImages } from "@/domain/dish-images";
-import { buildPosReceipt, posCheck, posInput, posLookupMobile, posPayment, posSettings, type PosBrowse, type PosCustomer, type PosNextNumber, type PosReceipt, type PosSettings } from "@/domain/stall-pos";
+import { buildPosReceipt, posCheck, posInput, posLookupMobile, posPayment, posReceiptCode, posRevision, receiptVatRate, posSettings, type PosBrowse, type PosCustomer, type PosNextNumber, type PosReceipt, type PosSettings } from "@/domain/stall-pos";
 const settingsKind = "stall-pos-settings";
 export async function posStall(user: Actor, c: Pick<Conn, "query"> = db) {
   posCheck(user.role === "stall" && user.stall, "دسترسی صندوق برای این حساب فعال نیست");
@@ -34,14 +34,15 @@ export async function posHome(user: Actor) {
   const stall = await posStall(user);
   const [dishes, prefs, sales, next] = await Promise.all([
     menu(stall.id), db.query("SELECT data FROM objects WHERE kind=$1 AND id=$2", [settingsKind, stall.id]),
-    db.query("SELECT receipt->'lines' AS lines FROM stall_pos_sales WHERE stall_id=$1 ORDER BY created_at DESC LIMIT 300", [stall.id]),
+    db.query("SELECT receipt->'lines' AS lines FROM stall_pos_sales WHERE stall_id=$1 AND NOT (receipt ? 'returned') ORDER BY created_at DESC LIMIT 300", [stall.id]),
     nextNumber(stall.id),
   ]);
   const counts: Record<string, number> = Object.create(null);
   for (const {lines} of sales.rows) for (const {id, qty} of lines) counts[id] = (counts[id] ?? 0) + qty;
   const settings = stationSettings(prefs.rows[0]?.data);
   const ids = new Set(dishes.map(d => d.id));
-  return { next, dishes, counts: { ...counts }, settings: { ...settings, tabs: settings.tabs.map(t => ({ ...t, dishes: t.dishes.filter(id => ids.has(id)) })) } };
+  const pruneSlots = (slots?: PosSettings["allSlots"]) => slots?.map(id => id !== null && ids.has(id) ? id : null);
+  return { stall: stall.name, next, dishes, counts: { ...counts }, settings: { ...settings, allSlots: pruneSlots(settings.allSlots), allOrder: settings.allOrder?.filter(id => ids.has(id)), tabs: settings.tabs.map(t => ({ ...t, slots: pruneSlots(t.slots), dishes: t.dishes.filter(id => ids.has(id)) })) } };
 }
 export async function savePosSettings(user: Actor, raw: unknown) {
   return tx(async c => {
@@ -57,9 +58,10 @@ const paid = `LEFT JOIN LATERAL (
   FROM stall_pos_receipts_payment WHERE sale_id=s.id
 ) p ON true`;
 const receiptColumns = `s.receipt,s.business_day::text AS day,s.daily_number AS number,p.cash,p.card`;
-type ReceiptRow = { receipt: PosReceipt; day: string; number: number; cash: string; card: string };
+type ReceiptRow = { receipt: PosReceipt & {editDigest?:string}; day: string; number: number; cash: string; card: string };
 function receiptFrom(r: ReceiptRow): PosReceipt {
-  return { ...r.receipt, businessDay:r.day, number:r.number, cash:Number(r.cash), card:Number(r.card) };
+  const {editDigest: _digest,...receipt} = r.receipt;
+  return { ...receipt, businessDay:r.day, number:r.number, cash:Number(r.cash), card:Number(r.card) };
 }
 async function loadReceipt(c: Query, id: string) {
   const {rows} = await c.query<ReceiptRow>(`SELECT ${receiptColumns} FROM stall_pos_sales s ${paid} WHERE s.id=$1`, [id]);
@@ -68,7 +70,7 @@ async function loadReceipt(c: Query, id: string) {
 export async function lookupPosCustomer(user: Actor, raw: unknown): Promise<PosCustomer | null> {
   const mobile = posLookupMobile(raw), stall = await posStall(user);
   const {rows} = await db.query(`SELECT c.full_name, COALESCE((SELECT sum(s.total-p.cash-p.card)
-     FROM stall_pos_sales s ${paid} WHERE s.stall_id=$2 AND (s.customer_id=c.id OR
+     FROM stall_pos_sales s ${paid} WHERE s.stall_id=$2 AND NOT (s.receipt ? 'returned') AND (s.customer_id=c.id OR
        (s.customer_id IS NULL AND s.receipt->>'fulfillment'='delivery' AND s.receipt->>'phone'=$1))),0) AS outstanding
      FROM stall_pos_customers c WHERE c.mobile=$1 AND c.stall_id=$2`, [mobile,stall.id]);
   return rows[0] ? { name:rows[0].full_name, outstanding:Number(rows[0].outstanding) } : null;
@@ -88,7 +90,9 @@ export async function savePosSale(user: Actor, raw: unknown) {
     await c.query("SELECT pg_advisory_xact_lock(hashtext('stall-pos-day'),hashtext($1))", [`${stall.id}:${day}`]);
     const { number } = (await c.query("SELECT COALESCE(max(daily_number),0)+1 AS number FROM stall_pos_sales WHERE stall_id=$1 AND business_day=$2", [stall.id,day])).rows[0];
     posCheck(number <= 9999, "ظرفیت شمارهٔ فیش امروز این غرفه تکمیل شده است");
-    let receipt = buildPosReceipt(input, await menu(stall.id, c), { operator:user.id, created, code:`P-${input.key.replace(/-/g, "").toUpperCase()}`, businessDay:day, number });
+    const prefs = await c.query("SELECT data FROM objects WHERE kind=$1 AND id=$2", [settingsKind, stall.id]);
+    const vatRate = stationSettings(prefs.rows[0]?.data).vatRate ?? 0;
+    let receipt = buildPosReceipt(input, await menu(stall.id, c), { operator:user.id, created, code:`P-${input.key.replace(/-/g, "").toUpperCase()}`, businessDay:day, number }, vatRate);
     let customerId: string | null = null;
     if (input.fulfillment === "delivery") {
       await c.query("INSERT INTO stall_pos_customers(id,stall_id,mobile,full_name) VALUES($1,$2,$3,$4) ON CONFLICT(stall_id,mobile) DO NOTHING", [randomUUID(),stall.id,input.phone,input.customerName]);
@@ -104,6 +108,82 @@ export async function savePosSale(user: Actor, raw: unknown) {
     return receipt;
   });
 }
+async function lockSale(c: Query, stall: string, code: string) {
+  const sale = (await c.query<{id:string;receipt:PosReceipt}>("SELECT id,receipt FROM stall_pos_sales WHERE stall_id=$1 AND code=$2 FOR UPDATE", [stall,code])).rows[0];
+  posCheck(sale, "فیش یافت نشد");
+  return sale;
+}
+export async function editPosSale(user: Actor, raw: unknown) {
+  const x = raw as {code?:unknown; revision?:unknown; input?:unknown} | null;
+  const code = posReceiptCode(x?.code), revision = posRevision(x?.revision), input = posInput(x?.input);
+  const digest = createHash("sha256").update(JSON.stringify({revision,input,user:user.id})).digest("hex");
+  return tx(async c => {
+    const stall = await posStall(user,c), sale = await lockSale(c,stall.id,code);
+    posCheck(!sale.receipt.returned,"فیش مرجوع قابل ویرایش نیست");
+    if (sale.receipt.revision === input.key) {
+      const same = (await c.query("SELECT receipt->>'editDigest' AS digest FROM stall_pos_sales WHERE id=$1",[sale.id])).rows[0];
+      posCheck(same.digest === digest,"کلید اصلاح قبلاً استفاده شده است");
+      return loadReceipt(c,sale.id);
+    }
+    posCheck((sale.receipt.revision ?? "") === revision,"فیش تغییر کرده است؛ از تاریخچه دوباره آن را باز کنید");
+    const old = await loadReceipt(c,sale.id);
+    posCheck(input.cash >= old.cash && input.card >= old.card,"دریافت قبلی قابل کاهش یا جابه‌جایی نیست؛ فیش را دوباره بررسی کنید");
+    const dishes = await menu(stall.id,c);
+    const catalog = new Map(dishes.map(d=>[d.id,d]));
+    const oldLines = new Map(old.lines.map(l=>[l.id,l]));
+    const editMenu = input.lines.flatMap(l=>{
+      const existing=oldLines.get(l.id), dish=catalog.get(l.id);
+      return existing ? [{...existing,available:!!dish?.available || l.qty<=existing.qty}] : dish ? [dish] : [];
+    });
+    const prefs = await c.query("SELECT data FROM objects WHERE kind=$1 AND id=$2", [settingsKind,stall.id]);
+    const vatRate = receiptVatRate(old) || (stationSettings(prefs.rows[0]?.data).vatRate ?? 0);
+    const receipt = buildPosReceipt(input,editMenu,{operator:old.operator,created:old.created,code:old.code,number:old.number,businessDay:old.businessDay},vatRate);
+    const at = new Date().toISOString();
+    let customerId: string | null = null;
+    if (input.fulfillment === "delivery") {
+      await c.query("INSERT INTO stall_pos_customers(id,stall_id,mobile,full_name) VALUES($1,$2,$3,$4) ON CONFLICT(stall_id,mobile) DO NOTHING", [randomUUID(),stall.id,input.phone,input.customerName]);
+      customerId = (await c.query("SELECT id FROM stall_pos_customers WHERE stall_id=$1 AND mobile=$2",[stall.id,input.phone])).rows[0].id;
+    }
+    const updated: PosReceipt = {...receipt,revision:input.key,edit:{at,by:user.id}};
+    if (input.cash > old.cash || input.card > old.card) {
+      await c.query("INSERT INTO stall_pos_receipts_payment(sale_id,request_key,cash,card,operator) VALUES($1,$2,$3,$4,$5)", [sale.id,input.key,input.cash-old.cash,input.card-old.card,user.id]);
+    }
+    await c.query("UPDATE stall_pos_sales SET total=$2,customer_id=$3,receipt=$4 WHERE id=$1",[sale.id,updated.total,customerId,{...updated,editDigest:digest}]);
+    return updated;
+  });
+}
+export async function returnPosSale(user: Actor, raw: unknown) {
+  const x = raw as {code?:unknown;revision?:unknown} | null;
+  const code = posReceiptCode(x?.code), revision = posRevision(x?.revision);
+  return tx(async c => {
+    const stall = await posStall(user,c), sale = await lockSale(c,stall.id,code);
+    if (!sale.receipt.returned) {
+      posCheck((sale.receipt.revision ?? "") === revision,"فیش تغییر کرده است؛ دوباره آن را باز کنید");
+      const flags = {returned:{at:new Date().toISOString(),by:user.id}};
+      await c.query("UPDATE stall_pos_sales SET receipt=receipt || $2::jsonb WHERE id=$1",[sale.id,JSON.stringify(flags)]);
+    }
+    return loadReceipt(c,sale.id);
+  });
+}
+export async function updatePosDelivery(user: Actor, raw: unknown) {
+  const x = raw as Record<string,unknown> | null;
+  const code = x?.code;
+  posCheck(typeof code === "string" && /^P-(?:[A-F0-9]{16}|[A-F0-9]{32})$/.test(code), "شناسهٔ فیش نامعتبر است");
+  function field(key:string,min:number,max:number) {
+    const value = typeof x?.[key] === "string" ? String(x[key]).trim() : "";
+    posCheck(value.length >= min && value.length <= max, "اطلاعات مشترک و ارسال را بررسی کنید");
+    return value;
+  }
+  const changes={customerName:field("customerName",3,100),zone:field("zone",1,45),address:field("address",6,180),deliveryNote:field("deliveryNote",0,100)};
+  return tx(async c=>{
+    const stall=await posStall(user,c);
+    const sale=await lockSale(c,stall.id,code);
+    posCheck(sale.receipt.fulfillment === "delivery" && !sale.receipt.returned,"فیش ارسالیِ قابل ویرایش یافت نشد");
+    posCheck((sale.receipt.revision ?? "") === posRevision(x?.revision ?? ""),"فیش تغییر کرده است؛ دوباره آن را باز کنید");
+    await c.query("UPDATE stall_pos_sales SET receipt=receipt || $2::jsonb WHERE id=$1",[sale.id,JSON.stringify({...changes,revision:randomUUID(),edit:{at:new Date().toISOString(),by:user.id}})]);
+    return loadReceipt(c,sale.id);
+  });
+}
 export async function receivePosPayment(user: Actor, raw: unknown) {
   const {code,key,method,amount} = posPayment(raw);
   return tx(async c => {
@@ -117,7 +197,7 @@ export async function receivePosPayment(user: Actor, raw: unknown) {
       posCheck(Number(prior.cash) === cash && Number(prior.card) === card && prior.operator === user.id, "کلید دریافت قبلاً استفاده شده است");
       return current;
     }
-    posCheck(current.fulfillment === "delivery" && amount <= current.total-current.cash-current.card, "مبلغ دریافت بیش از ماندهٔ پرداخت‌نشده است یا فیش قابل دریافت نیست");
+    posCheck(!current.returned && current.fulfillment === "delivery" && amount <= current.total-current.cash-current.card, "مبلغ دریافت بیش از ماندهٔ پرداخت‌نشده است یا فیش قابل دریافت نیست");
     await c.query("INSERT INTO stall_pos_receipts_payment(sale_id,request_key,cash,card,operator) VALUES($1,$2,$3,$4,$5)", [sale.id,key,cash,card,user.id]);
     return { ...current, cash:current.cash+cash, card:current.card+card };
   });
@@ -125,9 +205,9 @@ export async function receivePosPayment(user: Actor, raw: unknown) {
 export async function browsePosReceipt(user: Actor, raw: unknown): Promise<PosBrowse | null> {
   const x = raw as { move?: unknown; code?: unknown } | null;
   const move = x?.move;
-  posCheck(move === "first" || move === "previous" || move === "next" || move === "last", "جهت مرور فیش نامعتبر است");
-  const relative = move === "previous" || move === "next";
-  posCheck(!relative || (typeof x?.code === "string" && /^P-(?:[A-F0-9]{16}|[A-F0-9]{32})$/.test(x.code)), "شناسهٔ فیش نامعتبر است");
+  posCheck(move === "first" || move === "previous" || move === "next" || move === "last" || move === "exact", "جهت مرور فیش نامعتبر است");
+  const relative = move === "previous" || move === "next", exact = move === "exact";
+  const code = relative || exact ? posReceiptCode(x?.code) : null;
   const stall = await posStall(user);
   const order = move === "first" || move === "next" ? "ASC" : "DESC";
   const comparison = move === "previous" ? "<" : ">";
@@ -135,8 +215,8 @@ export async function browsePosReceipt(user: Actor, raw: unknown): Promise<PosBr
     EXISTS (SELECT 1 FROM stall_pos_sales t WHERE t.stall_id=s.stall_id AND (t.created_at,t.id)<(s.created_at,s.id)) AS older,
     EXISTS (SELECT 1 FROM stall_pos_sales t WHERE t.stall_id=s.stall_id AND (t.created_at,t.id)>(s.created_at,s.id)) AS newer
     FROM stall_pos_sales s ${paid} WHERE s.stall_id=$1
-    ${relative ? `AND (s.created_at,s.id) ${comparison} (SELECT a.created_at,a.id FROM stall_pos_sales a WHERE a.stall_id=$1 AND a.code=$2)` : ""}
-    ORDER BY s.created_at ${order},s.id ${order} LIMIT 1`, relative ? [stall.id,x?.code] : [stall.id]);
+    ${relative ? `AND (s.created_at,s.id) ${comparison} (SELECT a.created_at,a.id FROM stall_pos_sales a WHERE a.stall_id=$1 AND a.code=$2)` : exact ? "AND s.code=$2" : ""}
+    ORDER BY s.created_at ${order},s.id ${order} LIMIT 1`, code ? [stall.id,code] : [stall.id]);
   const row = rows[0];
   return row ? { receipt: receiptFrom(row), older: row.older, newer: row.newer } : null;
 }

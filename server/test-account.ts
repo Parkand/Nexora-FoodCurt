@@ -1,8 +1,12 @@
-import { testLanding } from "../domain/test-accounts";
+import { serviceDemo, testLanding } from "../domain/test-accounts";
 import { beginDemoSession, isDemo, limit, logout } from "./session";
 import { insist } from "../domain/rules";
 import { demoAccountMatches, localDemoSwitchAllowed } from "../domain/demo-switch";
 import { demoAccounts, prepareDemoAccount } from "./demo-account-directory";
+
+export async function ensureServiceDemo() {
+  if (isDemo()) await prepareDemoAccount(serviceDemo);
+}
 
 export function canSwitchDemoRequest(request: Request) {
   return localDemoSwitchAllowed(isDemo(), {

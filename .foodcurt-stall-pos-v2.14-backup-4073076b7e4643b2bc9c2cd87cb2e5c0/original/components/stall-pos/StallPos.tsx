@@ -1,0 +1,523 @@
+"use client";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Beef, ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Coffee, Drumstick, Fish, IceCreamBowl, ListFilter, Minus, Pizza, Plus, Printer, ReceiptText, RotateCcw, RotateCw, Save, Salad, Sandwich, Search, Settings, Soup, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
+import { amount, posDigits, posTotals, posPageSize, posLineLimit, posMobile, receiptVatRate, fulfillmentNames, type PosBrowse, type PosBrowseMove, type PosCustomer, type PosDish, type PosFulfillment, type PosInput, type PosNextNumber, type PosReceipt, type PosSettings } from "@/domain/stall-pos";
+import s from "./stall-pos.module.css";
+
+type Home = { stall:string; next:PosNextNumber; dishes:PosDish[]; counts:Record<string,number>; settings:PosSettings };
+type History = { rows:PosReceipt[]; more:boolean };
+const money = (n:number) => `${amount(n)} تومان`;
+const normalize = (q:string) => posDigits(q.trim().toLowerCase()).replace(/ي/g,"ی").replace(/ك/g,"ک");
+const offset = (p:number, size:number) => p * size;
+const last = (n:number, size:number) => Math.max(0, Math.ceil(n / size) - 1);
+const numeric = (v:string, max=10_000_000_000) => { const str = posDigits(v); return /^\d+$/.test(str) ? Math.min(Number(str), max) : 0; };
+function key() {
+  if (globalThis.crypto.randomUUID) return globalThis.crypto.randomUUID();
+  const b = globalThis.crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const hex = Array.from(b, x => x.toString(16).padStart(2,"0")).join("");
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+class RequestError extends Error { constructor(message:string, public status:number) { super(message); } }
+async function api<T>(action:string, data?:unknown, signal?:AbortSignal):Promise<T> {
+  const res = await fetch("/api/stall-pos", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action,data}), signal});
+  const value = await res.json();
+  if (!res.ok) throw new RequestError(value.error || "خطا در ارتباط با صندوق", res.status);
+  return value as T;
+}
+const receiptLabel = (r: PosReceipt) => `فیش ${amount(r.number)}`;
+const stampDate = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {timeZone:"Asia/Tehran", day:"numeric", month:"long", year:"numeric"});
+const stampTime = new Intl.DateTimeFormat("fa-IR", {timeZone:"Asia/Tehran", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
+function ticketHeading(r:PosReceipt) { const date=new Date(r.created); return Number.isNaN(date.getTime())?receiptLabel(r):`${receiptLabel(r)} در ${stampTime.format(date)} ${stampDate.format(date)}`; }
+const receiptDate = (r: PosReceipt, time=false) => new Date(r.created).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", dateStyle:"short", ...(time?{timeStyle:"short"}:{})});
+const due = (r: PosReceipt) => r.returned ? 0 : r.total-r.cash-r.card;
+const labels = (r: PosReceipt) => <>{r.edit&&<span className={s.editedTag}>اصلاح‌شده</span>}{r.returned&&<span className={s.returnedTag}>مرجوع</span>}</>;
+type FormSnapshot = Pick<PosInput,"mode"|"fulfillment"|"lines"|"phone"|"address"|"zone"|"deliveryNote"|"customerName"|"fee"|"packaging"|"cash"|"card"> & {
+  discount:number; vatChecked:boolean; checkedMobile:string; customer:PosCustomer|null; linePage:number;
+  paymentView:boolean; phoneView:"menu"|"ticket"; customerOpen:boolean;
+};
+function tipTarget(target:EventTarget|null) {
+  return target instanceof Element ? target.closest<HTMLElement>("[data-pos-tip]") : null;
+}
+function PosTooltip({target,id}:{target:HTMLElement;id:string}) {
+  const tip = useRef<HTMLSpanElement>(null);
+  useEffect(()=>{
+    const box=tip.current;
+    if(!box) return;
+    const previous=target.getAttribute("aria-describedby");
+    target.setAttribute("aria-describedby",previous?`${previous} ${id}`:id);
+    box.showPopover?.();
+    const position=()=>{
+      if(!target.isConnected || !target.getClientRects().length){box.style.visibility="hidden";return;}
+      const anchor=target.getBoundingClientRect(), {offsetWidth:w,offsetHeight:h}=box;
+      const top=anchor.bottom+h+14<=window.innerHeight ? anchor.bottom+6 : anchor.top-h-6;
+      box.style.left=`${Math.max(8,Math.min(anchor.right-w,window.innerWidth-w-8))}px`;
+      box.style.top=`${Math.max(8,top)}px`;
+      box.style.visibility="visible";
+    };
+    position();
+    window.addEventListener("resize",position);
+    window.addEventListener("scroll",position,true);
+    return ()=>{
+      if(previous===null)target.removeAttribute("aria-describedby");else target.setAttribute("aria-describedby",previous);
+      window.removeEventListener("resize",position);
+      window.removeEventListener("scroll",position,true);
+    };
+  },[target,id]);
+  return <span ref={tip} id={id} popover="manual" role="tooltip" className={s.tooltip}>{target.dataset.posTip}</span>;
+}
+function IconButton({icon:Icon,label,disabled,onClick,dialog=false,className}:{icon:LucideIcon;label:string;disabled?:boolean;onClick:(event:React.MouseEvent<HTMLButtonElement>)=>void;dialog?:boolean;className?:string}) {
+  return <button type="button" className={className?`${s.arrow} ${className}`:s.arrow} data-pos-tip={label} aria-label={label} aria-haspopup={dialog?"dialog":undefined} disabled={disabled} onClick={onClick}><Icon size={21} aria-hidden="true"/></button>;
+}
+function Arrow({next=false,...props}:{next?:boolean;label:string;disabled?:boolean;onClick:()=>void}) {
+  return <IconButton icon={next?ChevronLeft:ChevronRight} {...props}/>;
+}
+function Pager({page,max,set}:{page:number;max:number;set:(p:number)=>void}) {
+  return <div className={s.pager}><Arrow label="صفحهٔ قبلی" disabled={page===0} onClick={()=>set(page-1)}/><span>{amount(page+1)} از {amount(max+1)}</span><Arrow next label="صفحهٔ بعدی" disabled={page>=max} onClick={()=>set(page+1)}/></div>;
+}
+function useCapacity<T extends HTMLElement>(fallback:number, measure:(el:T)=>number) {
+  const element = useRef<T>(null);
+  const [size,setSize] = useState(fallback);
+  useEffect(()=>{
+    const node = element.current;
+    if (!node) return;
+    const update = () => { if (node.clientWidth && node.clientHeight) setSize(Math.max(1,measure(node))); };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  },[measure]);
+  return [element,size] as const;
+}
+const menuCapacity = (el:HTMLElement) => {
+  const css = getComputedStyle(el);
+  const gap = Number.parseFloat(css.columnGap);
+  const columns = css.gridTemplateColumns.trim().split(/\s+/).length;
+  const height = Number.parseFloat(css.gridAutoRows);
+  return Math.min(posPageSize,columns*Math.max(1,Math.floor((el.clientHeight+gap)/(height+gap))));
+};
+const foodArt: { match:RegExp; tone:string; icon:LucideIcon }[] = [
+  {match:/پیتزا|pizza/,tone:"baked",icon:Pizza},
+  {match:/برگر|همبر|ساندویچ|هات.داگ|burger|sandwich/,tone:"baked",icon:Sandwich},
+  {match:/نوشیدنی|کافه|قهوه|لاته|چای|آبمیوه|کوکتل|اسموتی|coffee|drink/,tone:"drink",icon:Coffee},
+  {match:/سالاد|سبزیجات|salad/,tone:"fresh",icon:Salad},
+  {match:/بستنی|دسر|کیک|dessert/,tone:"sweet",icon:IceCreamBowl},
+  {match:/ماهی|میگو|دریایی|fish/,tone:"drink",icon:Fish},
+  {match:/مرغ|جوجه|chicken/,tone:"baked",icon:Drumstick},
+  {match:/استیک|کباب|گریل|گوشت|steak/,tone:"grill",icon:Beef},
+  {match:/سوپ|آش|پاستا|سیب.?زمینی|پیش.?غذا|soup|pasta/,tone:"baked",icon:Soup},
+];
+function DishThumb({dish}:{dish:PosDish}) {
+  const [failed,setFailed] = useState<string[]>([]);
+  const src = dish.photos?.find(photo=>!failed.includes(photo));
+  const art = foodArt.find(item=>item.match.test(normalize(dish.title))) ?? foodArt.find(item=>item.match.test(normalize(dish.category??"")));
+  const Icon = art?.icon ?? UtensilsCrossed;
+  return <span className={s.thumb} data-tone={art?.tone??"neutral"} aria-hidden="true">
+    <Icon size={28} strokeWidth={1.7}/>
+    {src&&<img key={src} src={src} alt="" width={60} height={60} decoding="async" onError={()=>setFailed(previous=>previous.includes(src)?previous:[...previous,src])}/>}
+  </span>;
+}
+const lineCapacity = (el:HTMLElement) => {
+  const css = getComputedStyle(el);
+  const contentHeight = el.clientHeight - Number.parseFloat(css.paddingTop) - Number.parseFloat(css.paddingBottom);
+  return Math.min(24,Math.floor((contentHeight+4)/38));
+};
+function ReceiptDetail({r,busy,retry,receive,compact=false}:{compact?:boolean;r:PosReceipt;busy:boolean;retry:boolean;receive:(method:"cash"|"card",amount:number)=>void}) {
+  const [method,setMethod] = useState<"cash"|"card">("card"), [value,setValue] = useState(0);
+  return <div className={s.detail}>
+    {!compact&&<><b>{receiptLabel(r)}{labels(r)} · {receiptDate(r,true)} · {money(r.total)}</b><small dir="ltr">{r.code}</small>
+    <span>{r.fulfillment?fulfillmentNames[r.fulfillment]:"نوع تحویل ثبت نشده"} · {r.mode==="phone"?"تلفنی":"پیشخوان"}</span>
+    <span>{r.returned ? "مرجوع؛ بدون بازپرداخت خودکار" : due(r)>0 ? `ماندهٔ پرداخت‌نشده: ${money(due(r))}` : "تسویه‌شده"}</span>
+    {r.phone&&<span>{r.customerName} · <bdi>{r.phone}</bdi> · {r.zone} · {r.address} {r.deliveryNote}</span>}
+    <span>دریافتی نقدی: {money(r.cash)} · کارتی: {money(r.card)}</span></>}
+    {!r.returned&&(r.fulfillment==="delivery"&&due(r)>0||retry)&&<div className={s.actions}>
+      <select aria-label="روش دریافت" disabled={busy||retry} value={method} onChange={e=>setMethod(e.target.value==="cash"?"cash":"card")}><option value="card">کارت</option><option value="cash">نقد</option></select>
+      <input aria-label="مبلغ دریافتی به تومان" disabled={busy||retry} inputMode="numeric" placeholder="مبلغ به تومان" value={value||""} onChange={e=>setValue(numeric(e.target.value))}/>
+      <button type="button" disabled={busy||retry} onClick={()=>setValue(due(r))}>کل مانده</button>
+      <button type="button" className={s.primary} onClick={()=>receive(method,value)} disabled={busy||!retry&&(value<=0||value>due(r))}>{retry?"پیگیری همان دریافت":"ثبت دریافت"}</button>
+    </div>}
+  </div>;
+}
+function DeliveryEditor({r,busy,save}:{r:PosReceipt;busy:boolean;save:(data:object)=>void}) {
+  const [name,setName]=useState(r.customerName??""),[zone,setZone]=useState(r.zone),[address,setAddress]=useState(r.address),[note,setNote]=useState(r.deliveryNote);
+  return <details className={s.customer}><summary><ChevronDown size={16} aria-hidden="true"/> اطلاعات مشترک و ارسال</summary><fieldset className={s.delivery} disabled={busy}>
+    <label>شماره موبایل ثبت‌شده<input dir="ltr" value={r.phone} readOnly/></label>
+    <label>نام روی فیش<input value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label>
+    <label>محدوده ارسال<input value={zone} maxLength={45} onChange={e=>setZone(e.target.value)}/></label>
+    <label className={s.address}>آدرس ارسال<input value={address} maxLength={180} onChange={e=>setAddress(e.target.value)}/></label>
+    <label>توضیح نشانی<input value={note} maxLength={100} onChange={e=>setNote(e.target.value)}/></label>
+    <IconButton icon={Save} label="ذخیره اطلاعات مشترک و ارسال همین فیش" disabled={name.trim().length<3||!zone.trim()||address.trim().length<6} onClick={()=>save({code:r.code,revision:r.revision??"",customerName:name,zone,address,deliveryNote:note})}/>
+  </fieldset></details>;
+}
+export default function StallPos({initial}:{initial:Home}) {
+  const [phoneView,setPhoneView] = useState<"menu"|"ticket">("menu"), [paymentView,setPaymentView] = useState(false);
+  const customerFields = useRef<HTMLDetailsElement>(null);
+  const [tip,setTip] = useState<HTMLElement|null>(null), tipId = useId();
+  useEffect(()=>{
+    if(!tip)return;
+    const dismiss=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();setTip(null);}};
+    document.addEventListener("keydown",dismiss,true);
+    return ()=>document.removeEventListener("keydown",dismiss,true);
+  },[tip]);
+  const [menuGrid,menuSize] = useCapacity<HTMLDivElement>(6,menuCapacity);
+  const [lineGrid,lineSize] = useCapacity<HTMLDivElement>(1,lineCapacity);
+  const [home,setHome] = useState(initial), [settings,setSettings] = useState(initial.settings), [tab,setTab] = useState("all"), [q,setQ] = useState(""), [page,setPage] = useState(0);
+  const [mode,setMode] = useState<PosInput["mode"]>("counter"), [lines,setLines] = useState<PosInput["lines"]>([]), [linePage,setLinePage] = useState(0);
+  const [fulfillment,setFulfillment] = useState<PosFulfillment>("dine-in");
+  const [phone,setPhone] = useState(""), [address,setAddress] = useState(""), [zone,setZone] = useState(""), [deliveryNote,setDeliveryNote] = useState("");
+  const [customerName,setCustomerName] = useState(""), [customer,setCustomer] = useState<PosCustomer|null>(null), [checkedMobile,setCheckedMobile] = useState("");
+  const mobile = posMobile(phone), delivery = fulfillment==="delivery";
+  const [fee,setFee] = useState(0), [discount,setDiscount] = useState(0), [packaging,setPackaging] = useState(0), [vatChecked,setVatChecked] = useState(false), [cash,setCash] = useState(0), [card,setCard] = useState(0);
+  const [panel,setPanel] = useState<"history"|"settings"|"tabs"|"print"|"charges"|"new"|null>(null), dialog = useRef<HTMLDialogElement>(null), [draft,setDraft] = useState(initial.settings), [tabIndex,setTabIndex] = useState(0), [assignPage,setAssignPage] = useState(0), [assignQuery,setAssignQuery] = useState("");
+  const [history,setHistory] = useState<History>({rows:[],more:false}), [historyPage,setHistoryPage] = useState(0), [historyQuery,setHistoryQuery] = useState(""), [historyMode,setHistoryMode] = useState(""), [detail,setDetail] = useState<PosReceipt|null>(null), [detailPage,setDetailPage] = useState(0);
+  const [busy,setBusy] = useState(false), lock = useRef(false), [message,setMessage] = useState(""), [error,setError] = useState(false);
+  const [receipt,setReceipt] = useState<PosReceipt|null>(null), [printReceipt,setPrintReceipt] = useState<PosReceipt|null>(null);
+  const [shown,setShown] = useState<PosBrowse|null>(null), [shownPage,setShownPage] = useState(0);
+  const [editing,setEditing] = useState<{ original:PosBrowse; saved:FormSnapshot }|null>(null);
+  const editBase = editing?.original.receipt;
+  const storedLines = new Map(editBase?.lines.map(l=>[l.id,l]) ?? []);
+  const restoreCustomerOpen = useRef<boolean|null>(null);
+  const draftCustomerOpen = useRef(false);
+  useEffect(()=>{
+    if (restoreCustomerOpen.current !== null) {
+      if(customerFields.current) customerFields.current.open=restoreCustomerOpen.current;
+      restoreCustomerOpen.current=null;
+    }
+  },[editing,shown]);
+  const [next,setNext] = useState<PosNextNumber|null>(initial.next), [refreshNumber,setRefreshNumber] = useState(0);
+  const modalOpen = panel !== null, anchored = modalOpen && panel !== "history" && panel !== "new";
+  const settingsTrigger = useRef<HTMLButtonElement|null>(null);
+  useEffect(()=>{
+    const el = dialog.current;
+    if (!el) return;
+    if (!modalOpen) { if (el.open) el.close(); return; }
+    const position = () => {
+      if (!anchored || !settingsTrigger.current) return;
+      const rect = settingsTrigger.current.getBoundingClientRect();
+      const width = Math.min(460,window.innerWidth-24);
+      const top = Math.min(Math.max(12,rect.bottom+8),Math.max(12,window.innerHeight-112));
+      el.style.setProperty("--pos-dialog-top",`${top}px`);
+      el.style.setProperty("--pos-dialog-left",`${Math.max(12,Math.min(rect.left,window.innerWidth-width-12))}px`);
+    };
+    position();
+    if (!el.open) el.showModal();
+    if (!anchored) return;
+    window.addEventListener("resize",position);
+    window.addEventListener("scroll",position,true);
+    return ()=>{window.removeEventListener("resize",position);window.removeEventListener("scroll",position,true);};
+  },[modalOpen,anchored]);
+  useEffect(()=>{
+    let request:AbortController|undefined;
+    const update = async () => {
+      if (document.hidden) return;
+      request?.abort();
+      const current = request = new AbortController();
+      try {
+        const result = await api<PosNextNumber>("next-number",undefined,current.signal);
+        if (!current.signal.aborted) setNext(result);
+      } catch { if (!current.signal.aborted) setNext(null); }
+    };
+    void update();
+    const timer = window.setInterval(update,10000);
+    document.addEventListener("visibilitychange",update);
+    window.addEventListener("focus",update);
+    return ()=>{request?.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",update);window.removeEventListener("focus",update);};
+  },[refreshNumber]);
+  useEffect(()=>{
+    const clear = () => setPrintReceipt(null);
+    window.addEventListener("afterprint",clear);
+    return () => window.removeEventListener("afterprint",clear);
+  },[]);
+  const [pending,setPending] = useState<{input:PosInput;print:boolean}|null>(null);
+  const [pendingPayment,setPendingPayment] = useState<{key:string;code:string;amount:number;method:"cash"|"card"}|null>(null);
+  const lookup = new Map(home.dishes.map(d=>[d.id,d]));
+  const active = settings.tabs.find(t=>t.id===tab);
+  const popular = [...home.dishes].filter(d=>(home.counts[d.id]??0)>0).sort((a,b)=>home.counts[b.id]-home.counts[a.id]);
+  const foods = (q.trim() ? home.dishes.filter(d=>normalize(d.title).includes(normalize(q))) : active ? active.dishes.flatMap(id=>{const d=lookup.get(id);return d?[d]:[];}) : tab==="popular" ? popular : home.dishes);
+  const currentPage = Math.min(page,last(foods.length,menuSize)), selected = foods.slice(offset(currentPage,menuSize),offset(currentPage+1,menuSize));
+  const categories = settings.tabs.filter(t=>!t.hidden);
+  const pinnedTabs = [{id:"all",name:"همه"},{id:"popular",name:"بیشترین استفاده"}];
+  const inTicket = new Set(lines.map(line=>line.id));
+  function selectTab(id:string) {setTab(id);setQ("");setPage(0);}
+  const lp=Math.min(linePage,last(lines.length,lineSize));
+  const vatRate = (editBase && receiptVatRate(editBase)) || (settings.vatRate ?? 0);
+  const applyVat = vatChecked && vatRate > 0;
+  const totals = posTotals(lines.reduce((a,l)=>a+(storedLines.get(l.id)?.price??lookup.get(l.id)?.price??0)*l.qty,0),discount,delivery?fee:0,packaging,applyVat?vatRate:0);
+  const balance = totals.total-cash-card;
+  const activeDraft = draft.tabs[tabIndex];
+  const assignDishes = home.dishes.filter(d=>normalize(d.title).includes(normalize(assignQuery)));
+  const ap = Math.min(assignPage,last(assignDishes.length,12));
+  function notice(text:string, bad=false) { setMessage(text); setError(bad); }
+  function qty(id:string, delta:number) {
+    if (busy || pending || shown) return;
+    const at = lines.findIndex(l=>l.id===id);
+    if(delta>0 && !lookup.get(id)?.available && (at<0 || lines[at].qty>=(storedLines.get(id)?.qty??0))) return;
+    if (at<0) { if(delta>0 && lines.length<posLineLimit) {setLines([...lines,{id,qty:1,note:""}]);setLinePage(Math.floor(lines.length/lineSize));} return; }
+    setLines(lines.flatMap((l,i)=>i!==at ? [l] : l.qty+delta<=0 ? [] : [{...l,qty:Math.min(99,l.qty+delta)}]));
+  }
+  function print(r:PosReceipt) { setPrintReceipt(r); requestAnimationFrame(()=>requestAnimationFrame(()=>window.print())); }
+  function reset() { setLines([]);setLinePage(0);setPhone("");setCustomerName("");setCustomer(null);setCheckedMobile("");setAddress("");setZone("");setDeliveryNote("");setFee(0);setDiscount(0);setPackaging(0);setVatChecked(false);setCash(0);setCard(0);setMode("counter");setFulfillment("dine-in"); }
+  async function operation(fn:()=>Promise<void>) {
+    if(lock.current)return;
+    lock.current=true;setBusy(true);notice("");
+    try { await fn(); } catch(e) { notice(e instanceof RequestError ? e.message : "ارتباط قطع شد؛ وضعیت فیش را بررسی کنید",true); }
+    finally { lock.current=false;setBusy(false); }
+  }
+  function applyForm(f:FormSnapshot) {
+    setMode(f.mode);setFulfillment(f.fulfillment);setLines(f.lines);setPhone(f.phone);setAddress(f.address);setZone(f.zone);
+    setDeliveryNote(f.deliveryNote);setCustomerName(f.customerName);setFee(f.fee);setDiscount(f.discount);setPackaging(f.packaging);
+    setCash(f.cash);setCard(f.card);setVatChecked(f.vatChecked);setCustomer(f.customer);setCheckedMobile(f.checkedMobile);
+    setLinePage(f.linePage);setPaymentView(f.paymentView);setPhoneView(f.phoneView);restoreCustomerOpen.current=f.customerOpen;
+  }
+  function editForm(original:PosBrowse) {
+    const r=original.receipt;
+    if(!editing&&!shown)draftCustomerOpen.current=!!customerFields.current?.open;
+    const saved=editing?.saved??{mode,fulfillment,lines,phone,address,zone,deliveryNote,customerName,fee,discount,packaging,cash,card,vatChecked,customer,checkedMobile,linePage,paymentView,phoneView,customerOpen:draftCustomerOpen.current};
+    if(r.returned){
+      if(editing)applyForm(saved);
+      setEditing(null);setShown(original);setShownPage(0);setPanel(null);notice("");return;
+    }
+    setEditing({original,saved});setShown(null);setPanel(null);notice("");
+    applyForm({...r,fulfillment:r.fulfillment??"dine-in",customerName:r.customerName??"",discount:r.deduction,packaging:r.packaging??0,
+      vatChecked:receiptVatRate(r)>0,customer:null,checkedMobile:r.phone,linePage:0,paymentView:false,phoneView:"ticket",customerOpen:false});
+  }
+  function finishEdit(r?:PosReceipt) {
+    if(!editing)return;
+    applyForm(editing.saved);setEditing(null);setShown({...editing.original,receipt:r??editing.original.receipt});setShownPage(0);
+  }
+  function syncReceipt(updated:PosReceipt) {
+    setShown(prev=>prev?.receipt.code===updated.code?{...prev,receipt:updated}:prev);
+    setDetail(prev=>prev?.code===updated.code?updated:prev);
+    setHistory(h=>({...h,rows:h.rows.map(row=>row.code===updated.code?updated:row)}));
+    setReceipt(prev=>prev?.code===updated.code?updated:prev);
+  }
+  async function editFromHistory(r:PosReceipt) {
+    if(lock.current||pending||pendingPayment||editing||r.returned)return;
+    await operation(async()=>{
+      const found=await api<PosBrowse|null>("browse",{move:"exact",code:r.code});
+      if(!found) {notice("فیش یافت نشد",true);return;}
+      editForm(found);
+    });
+  }
+  async function markReturned(r:PosReceipt) {
+    if(lock.current||pending||pendingPayment||r.returned)return;
+    if(!window.confirm(`فیش ${amount(r.number)} مرجوع شود؟ فیش در تاریخچه باقی می‌ماند و وجهی بازپرداخت نمی‌شود.${editing?" تغییرات ذخیره‌نشدهٔ این فیش کنار گذاشته می‌شوند.":""}`))return;
+    await operation(async()=>{
+      const updated=await api<PosReceipt>("return",{code:r.code,revision:r.revision??""});
+      syncReceipt(updated);if(editing)finishEdit(updated);notice(`${receiptLabel(updated)} مرجوع شد؛ بازپرداخت انجام نشد`);
+      try {setHome(await api<Home>("menu"));} catch { /* The return is already committed. */ }
+    });
+  }
+  async function save(wantsPrint:boolean) {
+    if(lock.current||shown)return;
+    if(!pending && editBase && (cash<editBase.cash || card<editBase.card)) {notice("دریافتی قبلی را نمی‌توان کاهش داد یا روش آن را تغییر داد",true);return;}
+    if(!pending && (!lines.length || discount>totals.subtotal || balance<0 || !delivery&&balance!==0)) {notice("اقلام و مبلغ پرداخت را بررسی کنید",true);return;}
+    if(!pending && delivery && (!mobile || checkedMobile!==mobile || customerName.trim().length<3 || !zone.trim() || address.trim().length<6)) {
+      if(customerFields.current) customerFields.current.open=true;
+      notice(!mobile || checkedMobile!==mobile ? "ابتدا شماره موبایل مشتری را بررسی کنید" : "نام، محدوده و آدرس ارسال را کامل کنید",true);
+      return;
+    }
+    const job=pending??{print:wantsPrint,input:{key:key(),mode,fulfillment,lines,phone,customerName,address,zone,deliveryNote,fee,deduction:discount,packaging,applyVat,cash,card,expected:totals.total}};
+    await operation(async()=>{
+      setPending(job);
+      try {
+        const r=editBase
+          ? await api<PosReceipt>("edit",{code:editBase.code,revision:editBase.revision??"",input:job.input})
+          : await api<PosReceipt>("sale",job.input);
+        setPending(null);
+        if(editBase){
+          syncReceipt(r);finishEdit(r);notice(`${receiptLabel(r)} اصلاح شد`);
+          if(job.print)print(r);
+          try {setHome(await api<Home>("menu"));} catch { /* The edit is already committed. */ }
+          return;
+        }
+        setReceipt(r);setRefreshNumber(n=>n+1);reset();notice(`${receiptLabel(r)} ثبت شد`);if(job.print)print(r);
+        setHome(h=>{const counts={...h.counts};for(const l of r.lines) counts[l.id]=(Object.hasOwn(counts,l.id)?counts[l.id]:0)+l.qty;return {...h,counts};});
+      } catch(e) { if(e instanceof RequestError && e.status===400) setPending(null); throw e; }
+    });
+  }
+  async function checkCustomer() {
+    if(!mobile){notice("شماره موبایل معتبر وارد کنید",true);return;}
+    await operation(async()=>{
+      const found=await api<PosCustomer|null>("customer",mobile);
+      setCustomer(found);setCustomerName(found?.name??"");setCheckedMobile(mobile);
+    });
+  }
+  async function receive(r:PosReceipt,method:"cash"|"card",amount:number) {
+    if(lock.current||r.returned||editing||pending||pendingPayment&&pendingPayment.code!==r.code)return;
+    const job=pendingPayment??{code:r.code,key:key(),method,amount};
+    await operation(async()=>{
+      setPendingPayment(job);
+      try {
+        const updated=await api<PosReceipt>("receive",job);
+        setPendingPayment(null);setDetail(current=>current?.code===r.code?updated:current);
+        setShown(current=>current?.receipt.code===r.code?{...current,receipt:updated}:current);
+        setHistory(h=>({...h,rows:h.rows.map(row=>row.code===r.code?updated:row)}));
+        setReceipt(last=>last?.code===r.code?updated:last);
+        if(delivery&&checkedMobile&&checkedMobile===updated.phone){setCheckedMobile("");setCustomer(null);}
+        notice(due(updated)?"دریافت ثبت شد؛ فیش هنوز مانده دارد":"دریافت ثبت شد؛ فیش تسویه شد");
+      } catch(e) { if(e instanceof RequestError&&e.status===400)setPendingPayment(null);throw e; }
+    });
+  }
+  function returnToDraft(){restoreCustomerOpen.current=draftCustomerOpen.current;setShown(null);notice("");}
+  function startInvoice(){
+    reset();setShown(null);setPaymentView(false);setPhoneView("menu");setPanel(null);
+    if(customerFields.current)customerFields.current.open=false;
+    notice("فاکتور جدید آمادهٔ ثبت است");
+  }
+  function newInvoice(){
+    if(lock.current||pending||pendingPayment||editing)return;
+    setTip(null);
+    if(lines.length||discount||packaging||vatChecked||cash||card||phone||customerName||address||zone||deliveryNote||fee||mode!=="counter"||fulfillment!=="dine-in")setPanel("new");
+    else startInvoice();
+  }
+  const browsing = editing?.original ?? shown;
+  function editIsDirty(r:PosReceipt) {
+    return JSON.stringify(lines.map(({id,qty,note})=>({id,qty,note})))!==JSON.stringify(r.lines.map(({id,qty,note})=>({id,qty,note}))) ||
+      mode!==r.mode || fulfillment!==(r.fulfillment??"dine-in") || phone!==r.phone || customerName!==(r.customerName??"") ||
+      zone!==r.zone || address!==r.address || deliveryNote!==r.deliveryNote || fee!==r.fee || discount!==r.deduction ||
+      packaging!==(r.packaging??0) || vatChecked!==(receiptVatRate(r)>0) || cash!==r.cash || card!==r.card;
+  }
+  async function browse(move:PosBrowseMove) {
+    if (pending || pendingPayment || lock.current) return;
+    if (editBase&&editIsDirty(editBase)&&!window.confirm("تغییرات این فیش ذخیره نشده‌اند. بدون ذخیره ادامه می‌دهید؟"))return;
+    if (move==="next" && browsing && !browsing.newer){
+      if(editing){applyForm(editing.saved);setEditing(null);}
+      returnToDraft();return;
+    }
+    await operation(async()=>{
+      const found=await api<PosBrowse|null>("browse",{move:move==="previous"&&!browsing?"last":move,code:browsing?.receipt.code});
+      if(found)editForm(found);
+      else notice(browsing?"فیش دیگری در این جهت یافت نشد":"هنوز فیشی ثبت نشده است");
+    });
+  }
+  async function loadHistory(p:number) { await operation(async()=>{setHistory(await api<History>("history",{query:posDigits(historyQuery),mode:historyMode,page:p}));setHistoryPage(p);setDetail(null);}); }
+  function open(which:NonNullable<typeof panel>) {setPanel(which);setDraft(settings);setTabIndex(0);setAssignPage(0);setAssignQuery("");if(which==="history"){setDetail(null);void loadHistory(0);}}
+  function patchTab(patch:Partial<PosSettings["tabs"][number]>) {setDraft({...draft,tabs:draft.tabs.map((t,i)=>i===tabIndex?{...t,...patch}:t)});}
+  function moveTab(step:number) {const target=tabIndex+step;if(target<0||target>=draft.tabs.length)return;const next=[...draft.tabs];[next[target],next[tabIndex]]=[next[tabIndex],next[target]];setDraft({...draft,tabs:next});setTabIndex(target);}
+  function persist(){void operation(async()=>{const updated=await api<PosSettings>("settings",draft);setSettings(updated);if(tab!=="all"&&tab!=="popular"&&!updated.tabs.some(t=>t.id===tab&&!t.hidden))setTab("all");setPanel(null);notice("تنظیمات ذخیره شد");});}
+  const printStyle = {"--pos-paper":`${settings.paper}mm`} as React.CSSProperties;
+  async function saveDelivery(data:object) {
+    if(lock.current||pendingPayment)return;
+    await operation(async()=>{
+      const updated=await api<PosReceipt>("update-delivery",data);
+      setShown(prev=>prev?.receipt.code===updated.code?{...prev,receipt:updated}:prev);
+      setDetail(prev=>prev?.code===updated.code?updated:prev);
+      setHistory(h=>({...h,rows:h.rows.map(row=>row.code===updated.code?updated:row)}));
+      setReceipt(prev=>prev?.code===updated.code?updated:prev);
+      notice("اطلاعات مشترک و ارسال فیش ذخیره شد");
+    });
+  }
+  const archived=shown?.receipt;
+  const heading=archived?ticketHeading(archived):editBase?`${receiptLabel(editBase)} · در حال ویرایش`:next?.number!=null?`فیش ${amount(next.number)} · ثبت‌نشده`:"فیش ثبت‌نشده";
+  const viewLines=archived?archived.lines.map(l=>({...l})):lines.map(l=>({...l,title:storedLines.get(l.id)?.title??lookup.get(l.id)?.title??l.id,price:storedLines.get(l.id)?.price??lookup.get(l.id)?.price??0}));
+  const vp=archived?Math.min(shownPage,last(viewLines.length,lineSize)):lp;
+  const viewTotals=archived?{subtotal:archived.subtotal,total:archived.total}:totals;
+  const viewDelivery=archived?archived.fulfillment==="delivery":delivery;
+  return <>
+    <div className={s.station} dir="rtl"
+      onPointerOver={e=>{if(e.pointerType!=="touch")setTip(tipTarget(e.target));}}
+      onPointerOut={e=>{if(tipTarget(e.target)!==tipTarget(e.relatedTarget))setTip(null);}}
+      onFocus={e=>setTip(e.target.matches(":focus-visible")?tipTarget(e.target):null)}
+      onBlur={()=>setTip(null)} onClickCapture={()=>setTip(null)}>
+      <div className={s.top}>
+      <nav className={s.receiptNav} aria-label="مدیریت و مرور فاکتورهای صندوق">
+        <div className={s.receiptPaging}>
+        <button type="button" className={`${s.arrow} ${s.newInvoice}`} data-pos-tip="فیش جدید" aria-label="فیش جدید" disabled={busy||!!pending||!!pendingPayment||!!editing} aria-haspopup="dialog" onClick={newInvoice}><Plus size={18} aria-hidden="true"/></button>
+        <IconButton icon={ChevronLast} label="اولین فیش: قدیمی‌ترین" disabled={busy||!!pending||!!pendingPayment} onClick={()=>void browse("first")}/>
+        <IconButton icon={ChevronRight} label="فیش قبلی" disabled={busy||!!pending||!!pendingPayment||!!browsing&&!browsing.older} onClick={()=>void browse("previous")}/>
+        <output aria-live="polite" aria-label="شمارهٔ فیش"><b>{shown?amount(shown.receipt.number):editBase?amount(editBase.number):next?.number!=null?amount(next.number):"—"}</b><small>{shown?(shown.receipt.returned?"مرجوع":due(shown.receipt)>0?"مانده":"تسویه"):editing?"ویرایش":"جدید"}</small></output>
+        <IconButton icon={ChevronLeft} label={browsing&&!browsing.newer?"بازگشت به فیش در انتظار ثبت":"فیش بعدی"} disabled={busy||!!pending||!!pendingPayment||!browsing} onClick={()=>void browse("next")}/>
+        <IconButton icon={ChevronFirst} label="آخرین فیش: جدیدترین" disabled={busy||!!pending||!!pendingPayment} onClick={()=>void browse("last")}/>
+        </div>
+        {browsing&&<div className={s.receiptActions} role="group" aria-label="عملیات فیش ثبت‌شده">
+          <IconButton icon={RotateCcw} className={s.returnReceipt} label="مرجوع کردن فیش ثبت‌شده" disabled={busy||!!pending||!!pendingPayment||!!browsing.receipt.returned} onClick={()=>void markReturned(browsing.receipt)}/>
+          <IconButton icon={Printer} className={s.reprintReceipt} label="چاپ مجدد فیش" disabled={busy||!!pending||!!pendingPayment} onClick={()=>print(browsing.receipt)}/>
+        </div>}
+      </nav>
+      <nav className={s.tools} aria-label="ابزار صندوق">
+        <IconButton icon={ReceiptText} label="تاریخچهٔ فیش‌ها" disabled={busy||!!pendingPayment||!!pending||!!editing} onClick={()=>open("history")} dialog/>
+        <IconButton icon={Settings} label="تنظیمات صندوق" disabled={busy||!!pendingPayment||!!pending||!!editing} onClick={e=>{settingsTrigger.current=e.currentTarget;open("settings");}} dialog/>
+      </nav>
+      </div>
+      <nav className={s.phoneView} aria-label="بخش‌های صندوق"><button type="button" aria-pressed={phoneView==="menu"} onClick={()=>setPhoneView("menu")}>منوی غرفه</button><button type="button" aria-pressed={phoneView==="ticket"} onClick={()=>setPhoneView("ticket")}>فیش ({amount(viewLines.length)})</button></nav>
+      <div className={s.workspace} data-view={phoneView}>
+        <section className={s.menu} aria-label="منوی غرفه">
+          <div className={s.search}><div className={s.searchField}><Search size={16} aria-hidden="true"/><input aria-label="جست‌وجوی غذا" placeholder="جست‌وجو در همهٔ غذاهای غرفه" value={q} onChange={e=>{setQ(e.target.value);setPage(0);}}/></div><IconButton icon={RotateCw} label="به‌روزرسانی منو" disabled={busy||!!pending} onClick={()=>void operation(async()=>{setHome(await api<Home>("menu"));notice("منو به‌روز شد");})}/></div>
+          <div className={s.tabs} aria-label="دسته‌های غذا">
+            {pinnedTabs.map(t=><button type="button" key={t.id} aria-pressed={tab===t.id&&!q} onClick={()=>selectTab(t.id)}>{t.name}</button>)}
+            {categories.slice(0,4).map(t=><button type="button" className={s.categoryTab} key={t.id} data-pos-tip={t.name} aria-pressed={tab===t.id&&!q} onClick={()=>selectTab(t.id)}>{t.name}</button>)}
+            {categories.length>0&&<select className={s.categoryPicker} data-overflow={categories.length>4} data-active={!q&&categories.some(t=>t.id===tab)} aria-label="انتخاب دستهٔ غذا" value={!q&&categories.some(t=>t.id===tab)?tab:""} onChange={e=>selectTab(e.target.value||"all")}><option value="">دسته‌ها</option>{categories.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>}
+          </div>
+          <div className={s.grid} ref={menuGrid}>{selected.map(d=><button key={d.id} type="button" data-pos-tip={d.title} data-in-ticket={inTicket.has(d.id)} disabled={!d.available||busy||!!pending} onClick={()=>qty(d.id,1)}><DishThumb key={JSON.stringify(d.photos??[])} dish={d}/><span className={s.dishCopy}><strong>{d.title}</strong><small>{d.available?money(d.price):"ناموجود"}</small></span></button>)}{!selected.length&&<p className={s.empty}>{tab==="popular"&&!q?"پس از ثبت فروش، غذاهای پرکاربرد اینجا نمایش داده می‌شوند.":"غذایی برای نمایش نیست."}</p>}</div>
+          <Pager page={currentPage} max={last(foods.length,menuSize)} set={setPage}/>
+        </section>
+        <form className={s.ticket} data-payment={paymentView} noValidate onSubmit={e=>{e.preventDefault();void save(false);}}>
+          <nav className={s.ticketView} aria-label="بخش‌های فیش"><button type="button" aria-pressed={!paymentView} onClick={()=>setPaymentView(false)}>اقلام و نوع سفارش</button><button type="button" aria-pressed={paymentView} onClick={()=>setPaymentView(true)}>پرداخت و ثبت</button></nav>
+          <fieldset className={s.editable} disabled={busy||!!pending||!!archived}>
+            <div className={s.mode}><strong>{heading}{archived?labels(archived):editBase&&labels(editBase)}</strong>{(Object.keys(fulfillmentNames) as PosFulfillment[]).map(type=><button key={type} type="button" data-fulfillment={type} aria-pressed={(archived?archived.fulfillment:fulfillment)===type} onClick={()=>{setFulfillment(type);setLinePage(0);}}>{fulfillmentNames[type]}</button>)}<button type="button" className={s.modeSwitch} role="switch" aria-label="حالت تلفنی" aria-checked={(archived?.mode??mode)==="phone"} onClick={()=>setMode(mode==="phone"?"counter":"phone")}><span className={s.switchTrack} aria-hidden="true"/><span aria-hidden="true">{(archived?.mode??mode)==="phone"?"تلفنی":"پیشخوان"}</span></button></div>
+            <div className={s.lines} ref={lineGrid} aria-label="اقلام فیش">{!viewLines.length&&<p>برای شروع، یک غذا انتخاب کنید.</p>}{viewLines.slice(vp*lineSize,(vp+1)*lineSize).map((l,i)=><div className={s.line} key={`${l.id}:${i}`}><div><strong data-pos-tip={l.title}>{l.title}</strong><small data-pos-tip={`واحد: ${money(l.price)}؛ جمع: ${money(l.price*l.qty)}`}>{amount(l.price)} واحد / {amount(l.price*l.qty)} جمع</small></div><IconButton icon={Plus} label={`افزایش تعداد ${l.title}`} onClick={()=>qty(l.id,1)}/><span>{amount(l.qty)}</span><IconButton icon={Minus} label={`کاهش تعداد ${l.title}`} onClick={()=>qty(l.id,-1)}/><input aria-label={`یادداشت ${l.title}`} placeholder="یادداشت" maxLength={100} value={l.note} onChange={e=>setLines(lines.map(row=>row.id===l.id?{...row,note:e.target.value}:row))}/><IconButton icon={X} label={`حذف ${l.title} از فیش`} onClick={()=>setLines(lines.filter(row=>row.id!==l.id))}/></div>)}</div>
+          </fieldset>
+          {archived&&!archived.returned&&viewDelivery&&<DeliveryEditor key={`${archived.code}:${archived.revision??""}`} r={archived} busy={busy||!!pendingPayment} save={data=>void saveDelivery(data)}/>}
+          <fieldset className={s.editable} style={{flex:"none"}} disabled={busy||!!pending||!!archived}>
+            {!archived&&viewDelivery&&<details className={s.customer} ref={customerFields} onToggle={e=>{if(!editing)draftCustomerOpen.current=e.currentTarget.open;}}>
+              <summary><ChevronDown size={16} aria-hidden="true"/> اطلاعات مشترک و ارسال {customer&&<small>{customer.name}</small>}</summary>
+              <div className={s.delivery}>
+              <label>شماره موبایل<input type="tel" dir="ltr" required maxLength={24} value={archived ? (archived.phone??"") : phone} onChange={e=>{setPhone(e.target.value);setCheckedMobile("");setCustomer(null);setCustomerName("");}}/></label>
+              <div className={s.lookup}><button type="button" disabled={!mobile||checkedMobile===mobile} onClick={()=>void checkCustomer()}>یافتن اشتراک</button></div>
+              <label>نام کامل<input required minLength={3} maxLength={100} readOnly={!!customer} value={archived ? (archived.customerName??"") : customerName} onChange={e=>setCustomerName(e.target.value)}/></label>
+              <label>محدوده ارسال<input required maxLength={45} value={archived ? (archived.zone??"") : zone} onChange={e=>setZone(e.target.value)}/></label>
+              {checkedMobile===mobile&&!!mobile&&<small className={s.address}>{customer?`مشترک ثبت‌شده · ماندهٔ پرداخت‌نشده در این غرفه: ${money(customer.outstanding)}`:"اشتراک جدید هنگام ثبت فیش ایجاد می‌شود."}</small>}
+              <label className={s.address}>آدرس ارسال<input required minLength={6} maxLength={180} value={archived ? (archived.address??"") : address} onChange={e=>setAddress(e.target.value)}/></label><label>توضیح نشانی<input maxLength={100} value={archived ? (archived.deliveryNote??"") : deliveryNote} onChange={e=>setDeliveryNote(e.target.value)}/></label>
+              </div>
+            </details>}
+            <div className={s.summary}><span>جمع غذا: {money(viewTotals.subtotal)}</span><strong>نهایی: {money(viewTotals.total)}</strong></div>
+            <div className={s.pay}>
+              <div className={s.payMethods}>
+                <div><label htmlFor="pos-cash">نقد</label><div className={s.amountField}><input id="pos-cash" inputMode="numeric" value={(archived ? archived.cash : cash)||""} placeholder="۰" onChange={e=>setCash(numeric(e.target.value))}/><button aria-label="نقدی کامل" data-pos-tip="پرداخت کامل نقدی" type="button" onClick={()=>{setCash(Math.max(editBase?.cash??0,totals.total-(editBase?.card??0)));setCard(editBase?.card??0);}}><Plus size={14} aria-hidden="true"/></button></div></div>
+                <div><label htmlFor="pos-card">کارت</label><div className={s.amountField}><input id="pos-card" inputMode="numeric" value={(archived ? archived.card : card)||""} placeholder="۰" onChange={e=>setCard(numeric(e.target.value))}/><button aria-label="کارتی کامل" data-pos-tip="پرداخت کامل کارتی" type="button" onClick={()=>{setCard(Math.max(editBase?.card??0,totals.total-(editBase?.cash??0)));setCash(editBase?.cash??0);}}><Plus size={14} aria-hidden="true"/></button></div></div>
+                <small data-settled={(archived?due(archived):balance)===0}>دریافتی: {money(archived?archived.cash+archived.card:cash+card)} · {archived?.returned?"مرجوع؛ بدون بازپرداخت":`مانده: ${money(archived?due(archived):balance)}`}</small>
+              </div>
+              <div className={s.charges} aria-label="جزئیات مبلغ به تومان">
+                <label>تخفیف<input aria-label="مبلغ تخفیف به تومان" inputMode="numeric" value={(archived?archived.deduction:discount)||""} placeholder="۰" onChange={e=>setDiscount(numeric(e.target.value,totals.subtotal))}/></label>
+                <label>بسته‌بندی<input aria-label="مبلغ بسته‌بندی به تومان" inputMode="numeric" value={(archived ? archived.packaging : packaging)||""} placeholder="۰" onChange={e=>setPackaging(numeric(e.target.value,100_000_000))}/></label>
+                <label>هزینه حمل<input aria-label="هزینه حمل به تومان" disabled={!delivery} inputMode="numeric" value={(archived?archived.fee:delivery?fee:0)||""} placeholder="۰" onChange={e=>setFee(numeric(e.target.value,100_000_000))}/></label>
+                {(archived|| vatRate>0)&&<label className={s.taxToggle}><input type="checkbox" checked={archived?!!archived.vat:vatChecked} onChange={e=>setVatChecked(e.target.checked)}/> مالیات ارزش افزوده {(archived?!!archived.vat:applyVat)&&<output>{amount(archived?archived.vat??0:totals.vat)}</output>}</label>}
+              </div>
+            </div>
+          </fieldset>
+          <div className={s.linePager} style={{visibility:viewLines.length>lineSize?"visible":"hidden"}}><Pager page={vp} max={last(viewLines.length,lineSize)} set={archived?setShownPage:setLinePage}/></div>
+          {archived&&due(archived)>0&&<ReceiptDetail compact key={`${archived.code}:${due(archived)}`} r={archived} busy={busy} retry={pendingPayment?.code===archived.code} receive={(method,value)=>void receive(archived,method,value)}/>}
+          {!archived&&<div className={s.submit}>{pending&&!busy?<button type="button" className={s.primary} onClick={()=>void save(false)}>بررسی و تلاش دوباره برای همین فیش</button>:<><button type="button" className={s.primary} disabled={busy||!lines.length} onClick={()=>void save(true)}>ثبت و چاپ</button><button type="submit" disabled={busy||!lines.length}>ثبت بدون چاپ</button>{editing&&<button type="button" disabled={busy||!!pending} onClick={()=>{finishEdit();notice("ویرایش لغو شد");}}>لغو ویرایش</button>}</>}</div>}
+
+        </form>
+      </div>
+      <div className={s.status}><span role="status" className={error?s.error:undefined}>{busy?"در حال پردازش…":message||(shown?"در حال نمایش فیش ثبت‌شده":"آمادهٔ ثبت فیش")}</span>{receipt&&!shown&&!editing&&<button type="button" onClick={()=>print(receipt)}>چاپ آخرین فیش ثبت‌شده در این نشست</button>}</div>
+      <dialog ref={dialog} className={anchored?`${s.dialog} ${s.anchored}`:s.dialog} aria-labelledby="pos-dialog-title" onCancel={e=>{e.preventDefault();if(!busy&&!pendingPayment)setPanel(null);}}>
+      <div className={s.dialogHead}><strong id="pos-dialog-title">{panel==="new"?"ایجاد فاکتور جدید":panel==="history"?"فیش‌های قبلی":panel==="tabs"?"تنظیم تب‌های غرفه":panel==="print"?"تنظیم چاپ":"تنظیمات صندوق"}</strong><IconButton icon={X} label="بستن" disabled={busy||!!pendingPayment} onClick={()=>setPanel(null)}/></div>
+      {panel==="new"&&<><p>فاکتور جاری ثبت نشده است. با ایجاد فاکتور جدید، اقلام و اطلاعات واردشده پاک می‌شوند.</p><div className={s.actions}><button type="button" autoFocus onClick={()=>setPanel(null)}>حفظ فاکتور جاری</button><button type="button" className={s.danger} onClick={startInvoice}>پاک کردن و ایجاد فاکتور جدید</button></div></>}
+      {(panel==="tabs"||panel==="print"||panel==="charges")&&<button type="button" disabled={busy} onClick={()=>open("settings")}>بازگشت به انتخاب تنظیمات</button>}
+      {panel==="settings"&&<div className={s.settings}><button type="button" onClick={()=>open("tabs")}><ListFilter size={20} aria-hidden="true"/> تنظیم تب‌ها</button><button type="button" onClick={()=>open("print")}><Printer size={20} aria-hidden="true"/> تنظیم چاپ</button><button type="button" onClick={()=>open("charges")}>تنظیم مالیات</button></div>}
+      {error&&<p role="alert" className={s.error}>{message}</p>}
+      {panel==="history"&&message&&!error&&<p role="status">{message}</p>}
+      {panel==="history"&&(detail?<>
+        <ReceiptDetail key={`${detail.code}:${due(detail)}`} r={detail} busy={busy} retry={pendingPayment?.code===detail.code} receive={(method,value)=>void receive(detail,method,value)}/>
+        <div className={s.detail}>{detail.lines.slice(detailPage*5,detailPage*5+5).map((l,i)=><span key={i}>{l.title} × {amount(l.qty)} · {money(l.price*l.qty)} {l.note}</span>)}</div>
+        <Pager page={detailPage} max={last(detail.lines.length,5)} set={setDetailPage}/>
+        <div className={s.actions}><button type="button" disabled={busy||!!pendingPayment} onClick={()=>setDetail(null)}>بازگشت به فهرست</button>{!detail.returned&&<><button type="button" disabled={busy||!!pendingPayment||!!pending} onClick={()=>void editFromHistory(detail)}>باز کردن در صندوق</button><button type="button" className={s.danger} disabled={busy||!!pendingPayment||!!pending} onClick={()=>void markReturned(detail)}>مرجوع کردن فیش</button></>}<button type="button" className={s.primary} disabled={busy||!!pendingPayment} onClick={()=>print(detail)}>چاپ همین فیش</button></div>
+      </>:<>
+        <form className={s.actions} onSubmit={e=>{e.preventDefault();void loadHistory(0);}}><input aria-label="جست‌وجوی فیش" placeholder="شماره فیش، موبایل یا تاریخ میلادی" maxLength={45} value={historyQuery} onChange={e=>setHistoryQuery(e.target.value)}/><select aria-label="منبع سفارش" value={historyMode} onChange={e=>setHistoryMode(e.target.value)}><option value="">همه</option><option value="counter">پیشخوان</option><option value="phone">تلفنی</option></select><button disabled={busy}>جست‌وجو</button></form>
+        <div className={s.history}>{history.rows.map(r=><button type="button" key={r.code} onClick={()=>{setDetail(r);setDetailPage(0);}}>{receiptLabel(r)}{labels(r)} · {receiptDate(r)} · {r.fulfillment?fulfillmentNames[r.fulfillment]:"فیش قدیمی"} · {money(r.total)}{due(r)>0&&` · ماندهٔ پرداخت‌نشده: ${money(due(r))}`}</button>)}{!history.rows.length&&<p>فیشی یافت نشد.</p>}</div>
+        <div className={s.pager}><Arrow label="صفحهٔ قبلی" disabled={busy||!historyPage} onClick={()=>void loadHistory(historyPage-1)}/><span>صفحهٔ {amount(historyPage+1)}</span><Arrow next label="صفحهٔ بعدی" disabled={busy||!history.more} onClick={()=>void loadHistory(historyPage+1)}/></div>
+      </>)}
+      {panel==="charges"&&<><label>نرخ مالیات ارزش افزوده (درصد؛ صفر یعنی غیرفعال)<input inputMode="numeric" value={draft.vatRate??0} onChange={e=>setDraft({...draft,vatRate:numeric(e.target.value,100)})}/></label><button type="button" className={s.primary} disabled={busy} onClick={persist}>ذخیره تنظیم مالیات</button></>}
+      {panel==="print"&&<><div className={s.actions}><label>عرض کاغذ <select value={draft.paper} onChange={e=>setDraft({...draft,paper:e.target.value==="58"?58:80})}><option value="58">۵۸ میلی‌متر</option><option value="80">۸۰ میلی‌متر</option></select></label></div><p>انتخاب چاپگر و اندازهٔ کاغذ نهایی در پنجرهٔ چاپ مرورگر انجام می‌شود.</p><button type="button" className={s.primary} disabled={busy} onClick={persist}>ذخیره تنظیم چاپ</button></>}
+      {panel==="tabs"&&<><div className={s.actions}><select aria-label="تب برای ویرایش" value={activeDraft?tabIndex:""} onChange={e=>{setTabIndex(Number(e.target.value));setAssignPage(0);}}>{!draft.tabs.length&&<option value="">هنوز تبی تعریف نشده</option>}{draft.tabs.map((t,i)=><option key={t.id} value={i}>{t.name}</option>)}</select><button type="button" disabled={draft.tabs.length>=40} onClick={()=>{setTabIndex(draft.tabs.length);setDraft({...draft,tabs:[...draft.tabs,{id:key(),name:"دسته جدید",dishes:[]}]});}}>تب تازه</button></div>{activeDraft&&<><div className={s.actions}><input aria-label="نام تب" maxLength={24} value={activeDraft.name} onChange={e=>patchTab({name:e.target.value})}/><Arrow label="انتقال تب به جلو" disabled={tabIndex===0} onClick={()=>moveTab(-1)}/><Arrow next label="انتقال تب به عقب" disabled={tabIndex>=draft.tabs.length-1} onClick={()=>moveTab(1)}/><label><input type="checkbox" checked={!!activeDraft.hidden} onChange={e=>patchTab({hidden:e.target.checked})}/> مخفی</label><button type="button" onClick={()=>{setDraft({...draft,tabs:draft.tabs.filter((_,i)=>i!==tabIndex)});setTabIndex(Math.max(0,tabIndex-1));}}>حذف تب</button></div><input aria-label="جست‌وجوی غذا برای تب" placeholder="انتخاب غذاهای تب؛ ترتیب از زمان انتخاب" value={assignQuery} onChange={e=>{setAssignQuery(e.target.value);setAssignPage(0);}}/><div className={s.assign}>{assignDishes.slice(ap*12,ap*12+12).map(d=><label key={d.id} data-pos-tip={d.title}><input type="checkbox" checked={activeDraft.dishes.includes(d.id)} onChange={e=>patchTab({dishes:e.target.checked?[...activeDraft.dishes,d.id]:activeDraft.dishes.filter(id=>id!==d.id)})}/><span>{d.title}</span></label>)}</div><Pager page={ap} max={last(assignDishes.length,12)} set={setAssignPage}/></>}<button type="button" className={s.primary} disabled={busy} onClick={persist}>ذخیره تب‌ها</button></>}
+      {panel&&(busy||message)&&<p role="status" className={error?s.error:undefined}>{busy?"در حال پردازش…":message}</p>}
+      {tip&&dialog.current?.contains(tip)&&<PosTooltip target={tip} id={tipId}/>}
+      </dialog>
+      {tip&&!dialog.current?.contains(tip)&&<PosTooltip target={tip} id={tipId}/>}
+    </div>
+    {printReceipt&&createPortal(<article className={s.paper} style={printStyle} dir="rtl"><h2>{home.stall}</h2><p><strong>{receiptLabel(printReceipt)}{labels(printReceipt)}</strong> · {receiptDate(printReceipt,true)}</p><p dir="ltr">{printReceipt.code}</p><p>{printReceipt.fulfillment?fulfillmentNames[printReceipt.fulfillment]:"نوع تحویل ثبت نشده"} · {printReceipt.mode==="phone"?"تلفنی":"پیشخوان"}</p>{printReceipt.phone&&<p>{printReceipt.customerName} · <bdi>{printReceipt.phone}</bdi> · {printReceipt.zone}<br/>{printReceipt.address} {printReceipt.deliveryNote}</p>}<hr/>{printReceipt.lines.map((l,i)=><p key={i}>{l.title} × {amount(l.qty)} — {money(l.price*l.qty)}{l.note&&<small> ({l.note})</small>}</p>)}<hr/><p>جمع غذا: {money(printReceipt.subtotal)}</p><p>تخفیف: {money(printReceipt.deduction)} · ارسال: {money(printReceipt.fee)} · بسته‌بندی: {money(printReceipt.packaging??0)}{(printReceipt.vat??0)>0&&` · مالیات: ${money(printReceipt.vat??0)}`}</p><strong>نهایی: {money(printReceipt.total)}</strong><p>نقد: {money(printReceipt.cash)} · کارت: {money(printReceipt.card)}</p><p>{printReceipt.returned?"مرجوع؛ بدون بازپرداخت خودکار":due(printReceipt)>0?`ماندهٔ پرداخت‌نشده: ${money(due(printReceipt))}`:"تسویه‌شده"}</p></article>,document.body)}
+  </>;
+}
