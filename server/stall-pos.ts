@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { db, tx, put, type Conn } from "./db";
 import type { Actor, Dish, Stall } from "@/domain/types";
-import { buildPosReceipt, posCheck, posInput, posLookupMobile, posPayment, posSettings, type PosBrowse, type PosCustomer, type PosReceipt, type PosSettings } from "@/domain/stall-pos";
+import { defaultDishImage, isDishImage, maxDishImages } from "@/domain/dish-images";
+import { buildPosReceipt, posCheck, posInput, posLookupMobile, posPayment, posSettings, type PosBrowse, type PosCustomer, type PosNextNumber, type PosReceipt, type PosSettings } from "@/domain/stall-pos";
 const settingsKind = "stall-pos-settings";
 export async function posStall(user: Actor, c: Pick<Conn, "query"> = db) {
   posCheck(user.role === "stall" && user.stall, "دسترسی صندوق برای این حساب فعال نیست");
@@ -12,20 +13,35 @@ export async function posStall(user: Actor, c: Pick<Conn, "query"> = db) {
 }
 async function menu(stall: string, c: Pick<Conn, "query"> = db) {
   return ((await c.query("SELECT data FROM dishes WHERE data->>'stall'=$1 ORDER BY data->>'title', id FOR SHARE", [stall])).rows as {data: Dish}[])
-    .map(({data: {id, title, price, available}}) => ({id, title, price, available}));
+    .map(({data: {id, title, price, available, category, image, images}}) => {
+      const photos = [...new Set([image, ...(Array.isArray(images) ? images : [])].filter(isDishImage))]
+        .filter(src => src !== defaultDishImage || /برگر|burger|همبر/i.test(`${title} ${category}`)).slice(0, maxDishImages);
+      return {id, title, price, available, category, photos};
+    });
 }
 function stationSettings(data?: PosSettings): PosSettings { return data ?? { tabs: [], paper: 80 }; }
+const tehranDaySql = "($1::timestamptz AT TIME ZONE 'Asia/Tehran')::date";
+async function nextNumber(stall: string, c: Pick<Conn, "query"> = db): Promise<PosNextNumber> {
+  const { rows: [{ day, number }] } = await c.query<{day:string;number:number}>(`SELECT ${tehranDaySql}::text AS day,
+    COALESCE(max(daily_number),0)+1 AS number FROM stall_pos_sales WHERE stall_id=$2 AND business_day=${tehranDaySql}`,
+    [new Date().toISOString(), stall]);
+  return { day, number: number <= 9999 ? number : null };
+}
+export async function posNextNumber(user: Actor) {
+  return nextNumber((await posStall(user)).id);
+}
 export async function posHome(user: Actor) {
   const stall = await posStall(user);
-  const [dishes, prefs, sales] = await Promise.all([
+  const [dishes, prefs, sales, next] = await Promise.all([
     menu(stall.id), db.query("SELECT data FROM objects WHERE kind=$1 AND id=$2", [settingsKind, stall.id]),
     db.query("SELECT receipt->'lines' AS lines FROM stall_pos_sales WHERE stall_id=$1 ORDER BY created_at DESC LIMIT 300", [stall.id]),
+    nextNumber(stall.id),
   ]);
   const counts: Record<string, number> = Object.create(null);
   for (const {lines} of sales.rows) for (const {id, qty} of lines) counts[id] = (counts[id] ?? 0) + qty;
   const settings = stationSettings(prefs.rows[0]?.data);
   const ids = new Set(dishes.map(d => d.id));
-  return { stall: stall.name, dishes, counts: { ...counts }, settings: { ...settings, tabs: settings.tabs.map(t => ({ ...t, dishes: t.dishes.filter(id => ids.has(id)) })) } };
+  return { next, dishes, counts: { ...counts }, settings: { ...settings, tabs: settings.tabs.map(t => ({ ...t, dishes: t.dishes.filter(id => ids.has(id)) })) } };
 }
 export async function savePosSettings(user: Actor, raw: unknown) {
   return tx(async c => {
@@ -68,7 +84,7 @@ export async function savePosSale(user: Actor, raw: unknown) {
       return loadReceipt(c, input.key);
     }
     const created = new Date().toISOString();
-    const { day } = (await c.query("SELECT ($1::timestamptz AT TIME ZONE 'Asia/Tehran')::date::text AS day", [created])).rows[0];
+    const { day } = (await c.query(`SELECT ${tehranDaySql}::text AS day`, [created])).rows[0];
     await c.query("SELECT pg_advisory_xact_lock(hashtext('stall-pos-day'),hashtext($1))", [`${stall.id}:${day}`]);
     const { number } = (await c.query("SELECT COALESCE(max(daily_number),0)+1 AS number FROM stall_pos_sales WHERE stall_id=$1 AND business_day=$2", [stall.id,day])).rows[0];
     posCheck(number <= 9999, "ظرفیت شمارهٔ فیش امروز این غرفه تکمیل شده است");

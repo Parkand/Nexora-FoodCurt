@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  CalendarClock,
   ExternalLink,
   Moon,
   Sun,
@@ -18,6 +19,24 @@ import {roleNames} from "@/domain/test-accounts";
 import AccountMenu from "./AccountMenu";
 import NotificationBell from "./NotificationBell";
 import TestAccountSwitcher from "./TestAccountSwitcher";
+import styles from "./HeaderClock.module.css";
+
+const clockDate = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {timeZone:"Asia/Tehran", dateStyle:"medium"});
+const clockTime = new Intl.DateTimeFormat("fa-IR", {timeZone:"Asia/Tehran", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"});
+function HeaderClock() {
+  const [now,setNow] = useState<Date|null>(null);
+  useEffect(()=>{
+    const tick = () => setNow(new Date());
+    tick();
+    const timer = window.setInterval(tick,1000);
+    document.addEventListener("visibilitychange",tick);
+    return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",tick);};
+  },[]);
+  return <time className={styles.clock} dateTime={now?.toISOString()} title="تاریخ و ساعت تهران">
+    <CalendarClock size={19} aria-hidden="true"/>
+    <span><span>{now?clockDate.format(now):"—"}</span><bdi>{now?clockTime.format(now):"—"}</bdi></span>
+  </time>;
+}
 export function Brand({href="/"}: {href?: string} = {}) {
   return (
     <Link href={href} className="brand">
@@ -59,7 +78,7 @@ export default function Header({user,demo,kiosk=false,preview=false}:{user:Actor
             <UserRound size={16} /> پنل کاربری
           </Link>
         </nav>}
-        <div className="tools">
+        <div className={`tools ${styles.tools}`}>
           {user&&<><AccountMenu user={user}/><NotificationBell key={user.id} account={user.id}/>{demo&&<TestAccountSwitcher user={user}/>}</>}
           <button
             aria-label="تغییر تم"
@@ -78,6 +97,7 @@ export default function Header({user,demo,kiosk=false,preview=false}:{user:Actor
             <span>سبد سفارش</span>
             <b>{number(cart.count)}</b>
           </Link>}
+          <HeaderClock />
         </div>
       </div>
     </header>

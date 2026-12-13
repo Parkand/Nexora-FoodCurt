@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ListFilter, Plus, Printer, ReceiptText, Settings, X, type LucideIcon } from "lucide-react";
-import { amount, posDigits, posTotals, posPageSize, posLineLimit, posMobile, fulfillmentNames, type PosBrowse, type PosBrowseMove, type PosCustomer, type PosDish, type PosFulfillment, type PosInput, type PosReceipt, type PosSettings } from "@/domain/stall-pos";
+import { Beef, ChevronDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Coffee, Drumstick, Fish, IceCreamBowl, ListFilter, Pizza, Plus, Printer, ReceiptText, RotateCw, Salad, Sandwich, Search, Settings, Soup, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
+import { amount, posDigits, posTotals, posPageSize, posLineLimit, posMobile, fulfillmentNames, type PosBrowse, type PosBrowseMove, type PosCustomer, type PosDish, type PosFulfillment, type PosInput, type PosNextNumber, type PosReceipt, type PosSettings } from "@/domain/stall-pos";
 import s from "./stall-pos.module.css";
 
-type Home = { stall:string; dishes:PosDish[]; counts:Record<string,number>; settings:PosSettings };
+type Home = { next:PosNextNumber; dishes:PosDish[]; counts:Record<string,number>; settings:PosSettings };
 type History = { rows:PosReceipt[]; more:boolean };
 const money = (n:number) => `${amount(n)} تومان`;
 const normalize = (q:string) => posDigits(q.trim().toLowerCase()).replace(/ي/g,"ی").replace(/ك/g,"ک");
@@ -19,8 +19,8 @@ function key() {
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
 class RequestError extends Error { constructor(message:string, public status:number) { super(message); } }
-async function api<T>(action:string, data?:unknown):Promise<T> {
-  const res = await fetch("/api/stall-pos", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action,data})});
+async function api<T>(action:string, data?:unknown, signal?:AbortSignal):Promise<T> {
+  const res = await fetch("/api/stall-pos", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action,data}), signal});
   const value = await res.json();
   if (!res.ok) throw new RequestError(value.error || "خطا در ارتباط با صندوق", res.status);
   return value as T;
@@ -28,8 +28,8 @@ async function api<T>(action:string, data?:unknown):Promise<T> {
 const receiptLabel = (r: PosReceipt) => `فیش ${amount(r.number)}`;
 const receiptDate = (r: PosReceipt, time=false) => new Date(r.created).toLocaleString("fa-IR", {timeZone:"Asia/Tehran", dateStyle:"short", ...(time?{timeStyle:"short"}:{})});
 const due = (r: PosReceipt) => r.total-r.cash-r.card;
-function IconButton({icon:Icon,label,disabled,onClick,dialog=false}:{icon:LucideIcon;label:string;disabled?:boolean;onClick:()=>void;dialog?:boolean}) {
-  return <button type="button" className={s.arrow} title={label} aria-label={label} aria-haspopup={dialog?"dialog":undefined} disabled={disabled} onClick={onClick}><Icon size={18} aria-hidden="true"/></button>;
+function IconButton({icon:Icon,label,disabled,onClick,dialog=false}:{icon:LucideIcon;label:string;disabled?:boolean;onClick:(event:React.MouseEvent<HTMLButtonElement>)=>void;dialog?:boolean}) {
+  return <button type="button" className={s.arrow} title={label} aria-label={label} aria-haspopup={dialog?"dialog":undefined} disabled={disabled} onClick={onClick}><Icon size={21} aria-hidden="true"/></button>;
 }
 function Arrow({next=false,...props}:{next?:boolean;label:string;disabled?:boolean;onClick:()=>void}) {
   return <IconButton icon={next?ChevronLeft:ChevronRight} {...props}/>;
@@ -37,6 +37,49 @@ function Arrow({next=false,...props}:{next?:boolean;label:string;disabled?:boole
 function Pager({page,max,set}:{page:number;max:number;set:(p:number)=>void}) {
   return <div className={s.pager}><Arrow label="صفحهٔ قبلی" disabled={page===0} onClick={()=>set(page-1)}/><span>{amount(page+1)} از {amount(max+1)}</span><Arrow next label="صفحهٔ بعدی" disabled={page>=max} onClick={()=>set(page+1)}/></div>;
 }
+function useCapacity<T extends HTMLElement>(fallback:number, measure:(el:T)=>number) {
+  const element = useRef<T>(null);
+  const [size,setSize] = useState(fallback);
+  useEffect(()=>{
+    const node = element.current;
+    if (!node) return;
+    const update = () => { if (node.clientWidth && node.clientHeight) setSize(Math.max(1,measure(node))); };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  },[measure]);
+  return [element,size] as const;
+}
+const menuCapacity = (el:HTMLElement) => {
+  const css = getComputedStyle(el);
+  const gap = Number.parseFloat(css.columnGap);
+  const columns = css.gridTemplateColumns.trim().split(/\s+/).length;
+  const height = Number.parseFloat(css.gridAutoRows);
+  return Math.min(posPageSize,columns*Math.max(1,Math.floor((el.clientHeight+gap)/(height+gap))));
+};
+const foodArt: { match:RegExp; tone:string; icon:LucideIcon }[] = [
+  {match:/پیتزا|pizza/,tone:"baked",icon:Pizza},
+  {match:/برگر|همبر|ساندویچ|هات.داگ|burger|sandwich/,tone:"baked",icon:Sandwich},
+  {match:/نوشیدنی|کافه|قهوه|لاته|چای|آبمیوه|کوکتل|اسموتی|coffee|drink/,tone:"drink",icon:Coffee},
+  {match:/سالاد|سبزیجات|salad/,tone:"fresh",icon:Salad},
+  {match:/بستنی|دسر|کیک|dessert/,tone:"sweet",icon:IceCreamBowl},
+  {match:/ماهی|میگو|دریایی|fish/,tone:"drink",icon:Fish},
+  {match:/مرغ|جوجه|chicken/,tone:"baked",icon:Drumstick},
+  {match:/استیک|کباب|گریل|گوشت|steak/,tone:"grill",icon:Beef},
+  {match:/سوپ|آش|پاستا|سیب.?زمینی|پیش.?غذا|soup|pasta/,tone:"baked",icon:Soup},
+];
+function DishThumb({dish}:{dish:PosDish}) {
+  const [failed,setFailed] = useState<string[]>([]);
+  const src = dish.photos?.find(photo=>!failed.includes(photo));
+  const art = foodArt.find(item=>item.match.test(normalize(dish.title))) ?? foodArt.find(item=>item.match.test(normalize(dish.category??"")));
+  const Icon = art?.icon ?? UtensilsCrossed;
+  return <span className={s.thumb} data-tone={art?.tone??"neutral"} aria-hidden="true">
+    <Icon size={28} strokeWidth={1.7}/>
+    {src&&<img key={src} src={src} alt="" width={60} height={60} decoding="async" onError={()=>setFailed(previous=>previous.includes(src)?previous:[...previous,src])}/>}
+  </span>;
+}
+const lineCapacity = (el:HTMLElement) => Math.min(24,Math.floor((el.clientHeight+4)/38));
 function ReceiptDetail({r,busy,retry,receive}:{r:PosReceipt;busy:boolean;retry:boolean;receive:(method:"cash"|"card",amount:number)=>void}) {
   const [method,setMethod] = useState<"cash"|"card">("card"), [value,setValue] = useState(0);
   return <div className={s.detail}>
@@ -54,7 +97,11 @@ function ReceiptDetail({r,busy,retry,receive}:{r:PosReceipt;busy:boolean;retry:b
   </div>;
 }
 export default function StallPos({initial}:{initial:Home}) {
-  const [home,setHome] = useState(initial), [settings,setSettings] = useState(initial.settings), [tab,setTab] = useState("all"), [tabPage,setTabPage] = useState(0), [q,setQ] = useState(""), [page,setPage] = useState(0);
+  const [phoneView,setPhoneView] = useState<"menu"|"ticket">("menu"), [paymentView,setPaymentView] = useState(false);
+  const customerFields = useRef<HTMLDetailsElement>(null);
+  const [menuGrid,menuSize] = useCapacity<HTMLDivElement>(6,menuCapacity);
+  const [lineGrid,lineSize] = useCapacity<HTMLDivElement>(1,lineCapacity);
+  const [home,setHome] = useState(initial), [settings,setSettings] = useState(initial.settings), [tab,setTab] = useState("all"), [q,setQ] = useState(""), [page,setPage] = useState(0);
   const [mode,setMode] = useState<PosInput["mode"]>("counter"), [lines,setLines] = useState<PosInput["lines"]>([]), [linePage,setLinePage] = useState(0);
   const [fulfillment,setFulfillment] = useState<PosFulfillment>("dine-in");
   const [phone,setPhone] = useState(""), [address,setAddress] = useState(""), [zone,setZone] = useState(""), [deliveryNote,setDeliveryNote] = useState("");
@@ -66,13 +113,45 @@ export default function StallPos({initial}:{initial:Home}) {
   const [busy,setBusy] = useState(false), lock = useRef(false), [message,setMessage] = useState(""), [error,setError] = useState(false);
   const [receipt,setReceipt] = useState<PosReceipt|null>(null), [printReceipt,setPrintReceipt] = useState<PosReceipt|null>(null);
   const [shown,setShown] = useState<PosBrowse|null>(null), [shownPage,setShownPage] = useState(0);
-  const modalOpen = panel !== null;
+  const [next,setNext] = useState<PosNextNumber|null>(initial.next), [refreshNumber,setRefreshNumber] = useState(0);
+  const modalOpen = panel !== null, anchored = modalOpen && panel !== "history";
+  const settingsTrigger = useRef<HTMLButtonElement|null>(null);
   useEffect(()=>{
     const el = dialog.current;
     if (!el) return;
-    if (modalOpen && !el.open) el.showModal();
-    else if (!modalOpen && el.open) el.close();
-  },[modalOpen]);
+    if (!modalOpen) { if (el.open) el.close(); return; }
+    const position = () => {
+      if (!anchored || !settingsTrigger.current) return;
+      const rect = settingsTrigger.current.getBoundingClientRect();
+      const width = Math.min(460,window.innerWidth-24);
+      const top = Math.min(Math.max(12,rect.bottom+8),Math.max(12,window.innerHeight-112));
+      el.style.setProperty("--pos-dialog-top",`${top}px`);
+      el.style.setProperty("--pos-dialog-left",`${Math.max(12,Math.min(rect.left,window.innerWidth-width-12))}px`);
+    };
+    position();
+    if (!el.open) el.showModal();
+    if (!anchored) return;
+    window.addEventListener("resize",position);
+    window.addEventListener("scroll",position,true);
+    return ()=>{window.removeEventListener("resize",position);window.removeEventListener("scroll",position,true);};
+  },[modalOpen,anchored]);
+  useEffect(()=>{
+    let request:AbortController|undefined;
+    const update = async () => {
+      if (document.hidden) return;
+      request?.abort();
+      const current = request = new AbortController();
+      try {
+        const result = await api<PosNextNumber>("next-number",undefined,current.signal);
+        if (!current.signal.aborted) setNext(result);
+      } catch { if (!current.signal.aborted) setNext(null); }
+    };
+    void update();
+    const timer = window.setInterval(update,10000);
+    document.addEventListener("visibilitychange",update);
+    window.addEventListener("focus",update);
+    return ()=>{request?.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",update);window.removeEventListener("focus",update);};
+  },[refreshNumber]);
   useEffect(()=>{
     const clear = () => setPrintReceipt(null);
     window.addEventListener("afterprint",clear);
@@ -84,9 +163,12 @@ export default function StallPos({initial}:{initial:Home}) {
   const active = settings.tabs.find(t=>t.id===tab);
   const popular = [...home.dishes].filter(d=>(home.counts[d.id]??0)>0).sort((a,b)=>home.counts[b.id]-home.counts[a.id]);
   const foods = (q.trim() ? home.dishes.filter(d=>normalize(d.title).includes(normalize(q))) : active ? active.dishes.flatMap(id=>{const d=lookup.get(id);return d?[d]:[];}) : tab==="popular" ? popular : home.dishes);
-  const currentPage = Math.min(page,last(foods.length,posPageSize)), selected = foods.slice(offset(currentPage,posPageSize),offset(currentPage+1,posPageSize));
-  const tabs = [{id:"all",name:"همه"},{id:"popular",name:"بیشترین استفاده"},...settings.tabs.filter(t=>!t.hidden)];
-  const lineSize=delivery?3:6, lp=Math.min(linePage,last(lines.length,lineSize));
+  const currentPage = Math.min(page,last(foods.length,menuSize)), selected = foods.slice(offset(currentPage,menuSize),offset(currentPage+1,menuSize));
+  const categories = settings.tabs.filter(t=>!t.hidden);
+  const pinnedTabs = [{id:"all",name:"همه"},{id:"popular",name:"بیشترین استفاده"}];
+  const inTicket = new Set(lines.map(line=>line.id));
+  function selectTab(id:string) {setTab(id);setQ("");setPage(0);}
+  const lp=Math.min(linePage,last(lines.length,lineSize));
   const totals = posTotals(lines.reduce((a,l)=>a+(lookup.get(l.id)?.price??0)*l.qty,0),discount,delivery?fee:0);
   const balance = totals.total-cash-card;
   const activeDraft = draft.tabs[tabIndex];
@@ -110,13 +192,17 @@ export default function StallPos({initial}:{initial:Home}) {
   async function save(wantsPrint:boolean) {
     if(lock.current)return;
     if(!pending && (!lines.length || balance<0 || !delivery&&balance!==0)) {notice("اقلام و مبلغ پرداخت را بررسی کنید",true);return;}
-    if(!pending && delivery && (!mobile || checkedMobile!==mobile)) {notice("ابتدا شماره موبایل مشتری را بررسی کنید",true);return;}
+    if(!pending && delivery && (!mobile || checkedMobile!==mobile || customerName.trim().length<3 || !zone.trim() || address.trim().length<6)) {
+      if(customerFields.current) customerFields.current.open=true;
+      notice(!mobile || checkedMobile!==mobile ? "ابتدا شماره موبایل مشتری را بررسی کنید" : "نام، محدوده و آدرس ارسال را کامل کنید",true);
+      return;
+    }
     const job=pending??{print:wantsPrint,input:{key:key(),mode,fulfillment,lines,phone,customerName,address,zone,deliveryNote,fee,discount,cash,card,expected:totals.total}};
     await operation(async()=>{
       setPending(job);
       try {
         const r=await api<PosReceipt>("sale",job.input);
-        setPending(null);setReceipt(r);reset();notice(`${receiptLabel(r)} ثبت شد`);if(job.print)print(r);
+        setPending(null);setReceipt(r);setRefreshNumber(n=>n+1);reset();notice(`${receiptLabel(r)} ثبت شد`);if(job.print)print(r);
         setHome(h=>{const counts={...h.counts};for(const l of r.lines) counts[l.id]=(Object.hasOwn(counts,l.id)?counts[l.id]:0)+l.qty;return {...h,counts};});
       } catch(e) { if(e instanceof RequestError && e.status===400) setPending(null); throw e; }
     });
@@ -158,34 +244,42 @@ export default function StallPos({initial}:{initial:Home}) {
   function open(which:NonNullable<typeof panel>) {setPanel(which);setDraft(settings);setTabIndex(0);setAssignPage(0);setAssignQuery("");if(which==="history"){setDetail(null);void loadHistory(0);}}
   function patchTab(patch:Partial<PosSettings["tabs"][number]>) {setDraft({...draft,tabs:draft.tabs.map((t,i)=>i===tabIndex?{...t,...patch}:t)});}
   function moveTab(step:number) {const target=tabIndex+step;if(target<0||target>=draft.tabs.length)return;const next=[...draft.tabs];[next[target],next[tabIndex]]=[next[tabIndex],next[target]];setDraft({...draft,tabs:next});setTabIndex(target);}
-  function persist(){void operation(async()=>{const updated=await api<PosSettings>("settings",draft);setSettings(updated);if(tab!=="all"&&tab!=="popular"&&!updated.tabs.some(t=>t.id===tab&&!t.hidden))setTab("all");setTabPage(0);setPanel(null);notice("تنظیمات ذخیره شد");});}
+  function persist(){void operation(async()=>{const updated=await api<PosSettings>("settings",draft);setSettings(updated);if(tab!=="all"&&tab!=="popular"&&!updated.tabs.some(t=>t.id===tab&&!t.hidden))setTab("all");setPanel(null);notice("تنظیمات ذخیره شد");});}
   const printStyle = {"--pos-paper":`${settings.paper}mm`} as React.CSSProperties;
   return <>
     <div className={s.station} dir="rtl">
-      <header className={s.top}><div><strong>صندوق غرفه</strong> <small>{home.stall}</small></div><nav aria-label="ابزار صندوق">
-        <IconButton icon={ReceiptText} label="تاریخچهٔ فیش‌ها" disabled={busy||!!pendingPayment} onClick={()=>open("history")} dialog/>
-        <IconButton icon={Settings} label="تنظیمات صندوق" disabled={busy||!!pendingPayment} onClick={()=>open("settings")} dialog/>
-      </nav></header>
+      <div className={s.top}>
       <nav className={s.receiptNav} aria-label="مرور فیش‌های صندوق">
         <IconButton icon={ChevronLast} label="اولین فیش: قدیمی‌ترین" disabled={busy||!!pending||!!pendingPayment} onClick={()=>void browse("first")}/>
         <IconButton icon={ChevronRight} label="فیش قبلی" disabled={busy||!!pending||!!pendingPayment||!!shown&&!shown.older} onClick={()=>void browse("previous")}/>
-        <output aria-live="polite"><ReceiptText size={15} aria-hidden="true"/>{shown?<><b>{receiptLabel(shown.receipt)}</b><small>{receiptDate(shown.receipt)} · {due(shown.receipt)>0?"دارای مانده":"تسویه‌شده"}</small></>:<b>{pending?"در انتظار تأیید ثبت":"فیش جدید · منتظر ثبت"}</b>}</output>
+        <output aria-live="polite" aria-label="شمارهٔ فیش"><b>{shown?amount(shown.receipt.number):next?.number!=null?amount(next.number):"—"}</b><small>{shown?`${receiptDate(shown.receipt)} · ${due(shown.receipt)>0?"دارای مانده":"تسویه‌شده"}`:pending?"در انتظار تأیید ثبت":!next?"شماره موقتاً در دسترس نیست":next.number===null?"ظرفیت فیش امروز تکمیل شده":"فیش جدید · منتظر ثبت"}</small></output>
         <IconButton icon={ChevronLeft} label={shown&&!shown.newer?"بازگشت به فیش در انتظار ثبت":"فیش بعدی"} disabled={busy||!!pending||!!pendingPayment||!shown} onClick={()=>void browse("next")}/>
         <IconButton icon={ChevronFirst} label="آخرین فیش: جدیدترین" disabled={busy||!!pending||!!pendingPayment} onClick={()=>void browse("last")}/>
       </nav>
-      <div className={s.workspace} hidden={!!shown}>
+      <nav className={s.tools} aria-label="ابزار صندوق">
+        <IconButton icon={ReceiptText} label="تاریخچهٔ فیش‌ها" disabled={busy||!!pendingPayment} onClick={()=>open("history")} dialog/>
+        <IconButton icon={Settings} label="تنظیمات صندوق" disabled={busy||!!pendingPayment} onClick={e=>{settingsTrigger.current=e.currentTarget;open("settings");}} dialog/>
+      </nav>
+      </div>
+      {!shown&&<nav className={s.phoneView} aria-label="بخش‌های صندوق"><button type="button" aria-pressed={phoneView==="menu"} onClick={()=>setPhoneView("menu")}>منوی غرفه</button><button type="button" aria-pressed={phoneView==="ticket"} onClick={()=>setPhoneView("ticket")}>فیش جاری ({amount(lines.length)})</button></nav>}
+      <div className={s.workspace} data-view={phoneView} hidden={!!shown}>
         <section className={s.menu} aria-label="منوی غرفه">
-          <div className={s.search}><input aria-label="جست‌وجوی غذا" placeholder="جست‌وجو در همهٔ غذاهای غرفه" value={q} onChange={e=>{setQ(e.target.value);setPage(0);}}/><button type="button" disabled={busy||!!pending} onClick={()=>void operation(async()=>{setHome(await api<Home>("menu"));notice("منو به‌روز شد");})}>به‌روزرسانی منو</button></div>
-          <div className={s.tabs} aria-label="دسته‌های غذا">{tabPage>0&&<Arrow label="تب‌های قبلی" onClick={()=>setTabPage(tabPage-1)}/>}{tabs.slice(tabPage*5,tabPage*5+5).map(t=><button type="button" key={t.id} title={t.name} aria-pressed={tab===t.id&&!q} onClick={()=>{setTab(t.id);setQ("");setPage(0);}}>{t.name}</button>)}{tabs.length>(tabPage+1)*5&&<Arrow next label="تب‌های بعدی" onClick={()=>setTabPage(tabPage+1)}/>}</div>
-          <div className={s.grid}>{selected.map(d=><button key={d.id} type="button" title={d.title} disabled={!d.available||busy||!!pending} onClick={()=>qty(d.id,1)}><strong>{d.title}</strong><small>{d.available?money(d.price):"ناموجود"}</small></button>)}{!selected.length&&<p className={s.empty}>{tab==="popular"&&!q?"پس از ثبت فروش، غذاهای پرکاربرد اینجا نمایش داده می‌شوند.":"غذایی برای نمایش نیست."}</p>}</div>
-          <Pager page={currentPage} max={last(foods.length,posPageSize)} set={setPage}/>
+          <div className={s.search}><div className={s.searchField}><Search size={16} aria-hidden="true"/><input aria-label="جست‌وجوی غذا" placeholder="جست‌وجو در همهٔ غذاهای غرفه" value={q} onChange={e=>{setQ(e.target.value);setPage(0);}}/></div><IconButton icon={RotateCw} label="به‌روزرسانی منو" disabled={busy||!!pending} onClick={()=>void operation(async()=>{setHome(await api<Home>("menu"));notice("منو به‌روز شد");})}/></div>
+          <div className={s.tabs} aria-label="دسته‌های غذا">
+            {pinnedTabs.map(t=><button type="button" key={t.id} aria-pressed={tab===t.id&&!q} onClick={()=>selectTab(t.id)}>{t.name}</button>)}
+            {categories.slice(0,4).map(t=><button type="button" className={s.categoryTab} key={t.id} title={t.name} aria-pressed={tab===t.id&&!q} onClick={()=>selectTab(t.id)}>{t.name}</button>)}
+            {categories.length>0&&<select className={s.categoryPicker} data-overflow={categories.length>4} data-active={!q&&categories.some(t=>t.id===tab)} aria-label="انتخاب دستهٔ غذا" value={!q&&categories.some(t=>t.id===tab)?tab:""} onChange={e=>selectTab(e.target.value||"all")}><option value="">دسته‌ها</option>{categories.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>}
+          </div>
+          <div className={s.grid} ref={menuGrid}>{selected.map(d=><button key={d.id} type="button" title={d.title} data-in-ticket={inTicket.has(d.id)} disabled={!d.available||busy||!!pending} onClick={()=>qty(d.id,1)}><DishThumb key={JSON.stringify(d.photos??[])} dish={d}/><span className={s.dishCopy}><strong>{d.title}</strong><small>{d.available?money(d.price):"ناموجود"}</small></span></button>)}{!selected.length&&<p className={s.empty}>{tab==="popular"&&!q?"پس از ثبت فروش، غذاهای پرکاربرد اینجا نمایش داده می‌شوند.":"غذایی برای نمایش نیست."}</p>}</div>
+          <Pager page={currentPage} max={last(foods.length,menuSize)} set={setPage}/>
         </section>
-        <form className={s.ticket} onSubmit={e=>{e.preventDefault();void save(false);}}>
+        <form className={s.ticket} data-payment={paymentView} noValidate onSubmit={e=>{e.preventDefault();void save(false);}}>
+          <nav className={s.ticketView} aria-label="بخش‌های فیش"><button type="button" aria-pressed={!paymentView} onClick={()=>setPaymentView(false)}>اقلام و نوع سفارش</button><button type="button" aria-pressed={paymentView} onClick={()=>setPaymentView(true)}>پرداخت و ثبت</button></nav>
           <fieldset className={s.editable} disabled={busy||!!pending}>
             <div className={s.mode}><strong>فیش جاری</strong>{(Object.keys(fulfillmentNames) as PosFulfillment[]).map(type=><button key={type} type="button" data-fulfillment={type} aria-pressed={fulfillment===type} onClick={()=>{setFulfillment(type);setLinePage(0);}}>{fulfillmentNames[type]}</button>)}<select aria-label="روش ثبت سفارش" value={mode} onChange={e=>setMode(e.target.value==="phone"?"phone":"counter")}><option value="counter">پیشخوان</option><option value="phone">تلفنی</option></select></div>
-            <div className={s.lines} aria-label="اقلام فیش">{!lines.length&&<p>برای شروع، یک غذا انتخاب کنید.</p>}{lines.slice(lp*lineSize,(lp+1)*lineSize).map(l=><div className={s.line} key={l.id}><div><strong title={lookup.get(l.id)?.title}>{lookup.get(l.id)?.title??l.id}</strong><small title={`واحد: ${money(lookup.get(l.id)?.price??0)}؛ جمع: ${money((lookup.get(l.id)?.price??0)*l.qty)}`}>{amount(lookup.get(l.id)?.price??0)} واحد / {amount((lookup.get(l.id)?.price??0)*l.qty)} جمع</small></div><button type="button" aria-label="افزایش تعداد" onClick={()=>qty(l.id,1)}>+</button><span>{amount(l.qty)}</span><button type="button" aria-label="کاهش تعداد" onClick={()=>qty(l.id,-1)}>−</button><input aria-label={`یادداشت ${lookup.get(l.id)?.title??"غذا"}`} placeholder="یادداشت" maxLength={100} value={l.note} onChange={e=>setLines(lines.map(row=>row.id===l.id?{...row,note:e.target.value}:row))}/><button type="button" aria-label="حذف قلم" onClick={()=>setLines(lines.filter(row=>row.id!==l.id))}>×</button></div>)}</div>
-            {lines.length>lineSize&&<Pager page={lp} max={last(lines.length,lineSize)} set={setLinePage}/>}
-            {delivery&&<details className={s.customer} onInvalidCapture={e=>{e.currentTarget.open=true;}}>
+            <div className={s.lines} ref={lineGrid} aria-label="اقلام فیش">{!lines.length&&<p>برای شروع، یک غذا انتخاب کنید.</p>}{lines.slice(lp*lineSize,(lp+1)*lineSize).map(l=><div className={s.line} key={l.id}><div><strong title={lookup.get(l.id)?.title}>{lookup.get(l.id)?.title??l.id}</strong><small title={`واحد: ${money(lookup.get(l.id)?.price??0)}؛ جمع: ${money((lookup.get(l.id)?.price??0)*l.qty)}`}>{amount(lookup.get(l.id)?.price??0)} واحد / {amount((lookup.get(l.id)?.price??0)*l.qty)} جمع</small></div><button type="button" aria-label="افزایش تعداد" onClick={()=>qty(l.id,1)}>+</button><span>{amount(l.qty)}</span><button type="button" aria-label="کاهش تعداد" onClick={()=>qty(l.id,-1)}>−</button><input aria-label={`یادداشت ${lookup.get(l.id)?.title??"غذا"}`} placeholder="یادداشت" maxLength={100} value={l.note} onChange={e=>setLines(lines.map(row=>row.id===l.id?{...row,note:e.target.value}:row))}/><button type="button" aria-label="حذف قلم" onClick={()=>setLines(lines.filter(row=>row.id!==l.id))}>×</button></div>)}</div>
+            <div className={s.linePager} style={{visibility:lines.length>lineSize?"visible":"hidden"}}><Pager page={lp} max={last(lines.length,lineSize)} set={setLinePage}/></div>
+            {delivery&&<details className={s.customer} ref={customerFields}>
               <summary><ChevronDown size={16} aria-hidden="true"/> اطلاعات مشترک و ارسال {customer&&<small>{customer.name}</small>}</summary>
               <div className={s.delivery}>
               <label>شماره موبایل<input type="tel" dir="ltr" required maxLength={24} value={phone} onChange={e=>{setPhone(e.target.value);setCheckedMobile("");setCustomer(null);setCustomerName("");}}/></label>
@@ -197,9 +291,9 @@ export default function StallPos({initial}:{initial:Home}) {
               </div>
             </details>}
             <div className={s.summary}><span>جمع غذا: {money(totals.subtotal)}</span><label>تخفیف ٪<input inputMode="numeric" value={discount||""} onChange={e=>setDiscount(numeric(e.target.value,100))}/></label><strong>نهایی: {money(totals.total)}</strong></div>
-            <div className={s.pay}><label><button type="button" onClick={()=>{setCash(totals.total);setCard(0);}}>نقدی کامل</button><input aria-label="مبلغ نقدی" inputMode="numeric" value={cash||""} placeholder="۰" onChange={e=>setCash(numeric(e.target.value))}/></label><label><button type="button" onClick={()=>{setCard(totals.total);setCash(0);}}>کارتی کامل</button><input aria-label="مبلغ کارتی" inputMode="numeric" value={card||""} placeholder="۰" onChange={e=>setCard(numeric(e.target.value))}/></label><span>{balance===0?"تسویه‌شده":"ماندهٔ پرداخت‌نشده"}: {money(balance)}<br/>دریافتی: {money(cash+card)}</span></div>
+            <div className={s.pay}><label><button type="button" onClick={()=>{setCash(totals.total);setCard(0);}}>نقدی کامل</button><input aria-label="مبلغ نقدی" inputMode="numeric" value={cash||""} placeholder="۰" onChange={e=>setCash(numeric(e.target.value))}/></label><label><button type="button" onClick={()=>{setCard(totals.total);setCash(0);}}>کارتی کامل</button><input aria-label="مبلغ کارتی" inputMode="numeric" value={card||""} placeholder="۰" onChange={e=>setCard(numeric(e.target.value))}/></label><span data-settled={balance===0}>{balance===0?"تسویه‌شده":"ماندهٔ پرداخت‌نشده"}: {money(balance)}<br/>دریافتی: {money(cash+card)}</span></div>
           </fieldset>
-          <div className={s.submit}>{pending&&!busy?<button type="button" className={s.primary} onClick={()=>void save(false)}>بررسی و تلاش دوباره برای همین فیش</button>:<><button type="button" className={s.primary} disabled={busy||!lines.length} onClick={e=>{if(e.currentTarget.form?.reportValidity())void save(true);}}>ثبت و چاپ</button><button type="submit" disabled={busy||!lines.length}>ثبت بدون چاپ</button></>}</div>
+          <div className={s.submit}>{pending&&!busy?<button type="button" className={s.primary} onClick={()=>void save(false)}>بررسی و تلاش دوباره برای همین فیش</button>:<><button type="button" className={s.primary} disabled={busy||!lines.length} onClick={()=>void save(true)}>ثبت و چاپ</button><button type="submit" disabled={busy||!lines.length}>ثبت بدون چاپ</button></>}</div>
         </form>
       </div>
       {shown&&<section className={s.archived} aria-label="فیش ثبت‌شده">
@@ -209,7 +303,7 @@ export default function StallPos({initial}:{initial:Home}) {
         <div className={s.actions}><button type="button" disabled={busy||!!pendingPayment} onClick={returnToDraft}><Plus size={16} aria-hidden="true"/> بازگشت به فیش جدید</button><button type="button" className={s.primary} disabled={busy||!!pendingPayment} onClick={()=>print(shown.receipt)}><Printer size={16} aria-hidden="true"/> چاپ همین فیش</button></div>
       </section>}
       <div className={s.status}><span role="status" className={error?s.error:undefined}>{busy?"در حال پردازش…":message||(shown?"در حال نمایش فیش ثبت‌شده":"آمادهٔ ثبت فیش")}</span>{receipt&&!shown&&<button type="button" onClick={()=>print(receipt)}>چاپ آخرین فیش ثبت‌شده در این نشست</button>}</div>
-      <dialog ref={dialog} className={s.dialog} aria-labelledby="pos-dialog-title" onCancel={e=>{e.preventDefault();if(!busy&&!pendingPayment)setPanel(null);}}>
+      <dialog ref={dialog} className={anchored?`${s.dialog} ${s.anchored}`:s.dialog} aria-labelledby="pos-dialog-title" onCancel={e=>{e.preventDefault();if(!busy&&!pendingPayment)setPanel(null);}}>
       <div className={s.dialogHead}><strong id="pos-dialog-title">{panel==="history"?"فیش‌های قبلی":panel==="tabs"?"تنظیم تب‌های غرفه":panel==="print"?"تنظیم چاپ":"تنظیمات صندوق"}</strong><IconButton icon={X} label="بستن" disabled={busy||!!pendingPayment} onClick={()=>setPanel(null)}/></div>
       {(panel==="tabs"||panel==="print")&&<button type="button" disabled={busy} onClick={()=>open("settings")}>بازگشت به انتخاب تنظیمات</button>}
       {panel==="settings"&&<div className={s.settings}><button type="button" onClick={()=>open("tabs")}><ListFilter size={20} aria-hidden="true"/> تنظیم تب‌ها</button><button type="button" onClick={()=>open("print")}><Printer size={20} aria-hidden="true"/> تنظیم چاپ</button></div>}

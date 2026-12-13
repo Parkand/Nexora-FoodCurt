@@ -1,6 +1,6 @@
 export const posPageSize = 30;
 export const posLineLimit = 120;
-export type PosDish = { id: string; title: string; price: number; available: boolean };
+export type PosDish = { id: string; title: string; price: number; available: boolean; category?: string; photos?: string[] };
 export type PosTab = { id: string; name: string; dishes: string[]; hidden?: boolean };
 export type PosSettings = { tabs: PosTab[]; paper: 58 | 80 };
 export type PosFulfillment = "dine-in" | "pickup" | "delivery";
@@ -13,6 +13,7 @@ export type PosInput = {
 };
 export type PosBrowse = { receipt: PosReceipt; older: boolean; newer: boolean };
 export type PosBrowseMove = "first" | "previous" | "next" | "last";
+export type PosNextNumber = { day: string; number: number | null };
 
 export type PosReceipt = Omit<PosInput, "key" | "expected" | "lines" | "customerName" | "fulfillment"> & {
   code: string; number: number; businessDay: string; customerName?: string; fulfillment?: PosFulfillment;

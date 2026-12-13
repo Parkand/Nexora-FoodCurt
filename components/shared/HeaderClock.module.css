@@ -1,0 +1,23 @@
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-width: 9ch;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.clock > span { display: grid; }
+.clock svg { color: var(--brand); flex: none; }
+.clock bdi { color: var(--muted); direction: ltr; text-align: right; }
+@media (max-width: 900px) {
+  :global(.nav) .tools { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+}
+@media (max-width: 420px) {
+  .clock { font-size: 11px; gap: 4px; }
+  .clock svg { width: 15px; height: 15px; }
+}
