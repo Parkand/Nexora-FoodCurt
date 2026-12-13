@@ -18,6 +18,7 @@ const destinations:Destination[]=[
  {href:"/operations/history",title:"سابقه فاکتورها",detail:"جست‌وجو و مشاهده فاکتورها بر اساس تاریخ",roles:operationsRoles},
  {href:"/stalls",title:"جایگاه‌ها و پرونده غرفه‌ها",detail:"ظرفیت، واگذاری و بایگانی",roles:["manager"]},
  {href:"/admin",title:"مدیریت عملیات غرفه‌ها",detail:"امتیاز، تعلیق و مجوزها",roles:["manager","operations"],decision:true},
+ {href:"/stall-pos",title:"صندوق غرفه",detail:"ثبت فروش پیشخوان و تلفنی",roles:["stall"]},
  {href:"/kitchen",title:"صف آشپزخانه",detail:"تأیید و آماده‌سازی فاکتور",roles:["stall"]},
  {href:"/stall-menu",title:"مدیریت منو",detail:"قیمت و موجودی غذا",roles:["stall","manager"]},
  {href:"/courier",title:"مأموریت‌های پیک",detail:"دریافت بسته و تحویل",roles:["courier"]},

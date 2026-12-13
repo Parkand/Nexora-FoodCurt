@@ -16,14 +16,14 @@ import styles from "./PanelSidebar.module.css";
 type Item = ReturnType<typeof navigation>[number];
 const groups = [
   { id: "team", title: "افراد و امور اداری", paths: ["/people", "/tasks", "/office", "/reports"] },
-  { id: "operations", title: "عملیات و غرفه‌ها", paths: ["/operations", "/hygiene", "/stalls", "/admin", "/stall-menu", "/kitchen", "/courier"] },
+  { id: "operations", title: "عملیات و غرفه‌ها", paths: ["/operations", "/hygiene", "/stalls", "/admin", "/stall-menu", "/stall-pos", "/kitchen", "/courier"] },
   { id: "finance", title: "مالی", paths: ["/operations/history", "/finance", "/statements", "/settings"] },
   { id: "orders", title: "سفارش‌ها", paths: ["/", "/cart", "/tracking"] },
 ];
 const icons: Record<string, LucideIcon> = {
   "/workspace": LayoutDashboard, "/people": Users, "/tasks": ClipboardCheck, "/office": Inbox,
   "/operations": Activity, "/hygiene": ShieldCheck, "/reports": FileText, "/stalls": Store, "/admin": SlidersHorizontal, "/stall-menu": BookOpen,
-  "/kitchen": Utensils, "/courier": Bike, "/operations/history": Receipt, "/finance": Calculator,
+  "/stall-pos": Calculator, "/kitchen": Utensils, "/courier": Bike, "/operations/history": Receipt, "/finance": Calculator,
   "/statements": Wallet, "/settings": Settings, "/": ShoppingBag, "/cart": ShoppingCart, "/tracking": PackageSearch,
 };
 const listed = new Set(groups.flatMap(group => group.paths));
