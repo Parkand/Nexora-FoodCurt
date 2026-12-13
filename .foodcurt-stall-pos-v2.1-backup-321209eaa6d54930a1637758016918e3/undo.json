@@ -1,0 +1,45 @@
+﻿{
+    "version":  "stall-pos-v2.1",
+    "entries":  [
+                    {
+                        "rel":  "app/api/stall-pos/route.ts",
+                        "old":  "2f29f74396cb99781ea859d7459490b1ea5c26c3910fd70ab12c79fba6831aac",
+                        "new":  "86aa5c3a8ecb4efc8e06258fd4838109f1983e861f706dc128ec33382e911d56"
+                    },
+                    {
+                        "rel":  "components/shared/StoreShell.tsx",
+                        "old":  "094709c3b53ea186cdd8c56929fb5c0e7cf735749a9bf815f54f1baf38df04e4",
+                        "new":  "ec7cd4fc962bb832d7c82659f925b48180c242573127b4738ccd41113fe2e634"
+                    },
+                    {
+                        "rel":  "components/stall-pos/StallPos.tsx",
+                        "old":  "cf334cb89c7e813f4276bb19b5d7b47a1819f6693fd6250793427b30b815f1c9",
+                        "new":  "1f6c81851765ab71a085b26e72090a0a89c53ae677db8c7fb5110bc7a9425df2"
+                    },
+                    {
+                        "rel":  "components/stall-pos/stall-pos.module.css",
+                        "old":  "b24206cd1495fb4eb32b5a210ba2353e0a86b3c7544c8f682f8ba62e7673aef3",
+                        "new":  "bf4da436453186149ed2cc0de8f3fccf506580fdb0630dc713149f594e9179fa"
+                    },
+                    {
+                        "rel":  "components/workspace/PanelSidebar.tsx",
+                        "old":  "afb5fbad0b6ed49c58c0f8b9a93b694fda122fa248c5b17abc980d20e5e45859",
+                        "new":  "a7a685a2c25ef32d1f833d9a62ab723efcfd2cd16cf3fc1b2a51e0b8b7c70473"
+                    },
+                    {
+                        "rel":  "components/workspace/WorkspaceForm.tsx",
+                        "old":  "8d00f3c7dfe3995eb0c4d06e193d6d519154d66163fad4f32a6c1130fef7e189",
+                        "new":  "d7d4f0a23f4a85beca69c8ae200e167035f2d60eb75aed7bda2b5389068243a7"
+                    },
+                    {
+                        "rel":  "domain/stall-pos.ts",
+                        "old":  "8bc15e53ee499c9ac2e5449fff4b95173ddf54696d1c6c724a6d6ea23e8ed046",
+                        "new":  "5b5d6109142ec6e9ec1f8dbe55038a269b0064ab9d8c1a17e9502983b70f2d66"
+                    },
+                    {
+                        "rel":  "server/stall-pos.ts",
+                        "old":  "d29e0eac947d1bc00d5764e0d6c76c73968a98042b27414c904f10f26438d43d",
+                        "new":  "c74b728f9c89d9c73dc0af881a812bbee60022e3ae9debd8044773c0bd2af704"
+                    }
+                ]
+}

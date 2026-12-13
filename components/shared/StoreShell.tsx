@@ -7,9 +7,6 @@ export default function StoreShell({children, header, sidebar, footer, account, 
   const preview = path === "/settings/kiosk-preview";
   const kiosk = preview || path === "/kiosk" || path.startsWith("/kiosk/");
   const panel = !kiosk && Boolean(account);
-  if (path === "/stall-pos" && account) return <BasketProvider key={account} account={account} kiosk={false}>
-    <main id="main">{children}</main>
-  </BasketProvider>;
   return <BasketProvider key={preview ? "kiosk-preview" : kiosk ? "kiosk" : account || "guest"} account={kiosk ? undefined : account} kiosk={kiosk}>
     <div className={kiosk ? "kiosk-shell" : undefined}>
       <a href="#main" className="skip">رفتن به محتوا</a>

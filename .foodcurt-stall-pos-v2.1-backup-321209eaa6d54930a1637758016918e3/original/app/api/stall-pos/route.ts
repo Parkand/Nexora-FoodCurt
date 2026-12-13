@@ -1,0 +1,42 @@
+import { actor } from "@/server/session";
+import { profileState } from "@/domain/profile";
+import { PosError } from "@/domain/stall-pos";
+import { lookupPosCustomer, posHistory, posHome, receivePosPayment, savePosSale, savePosSettings } from "@/server/stall-pos";
+export const runtime = "nodejs";
+const json = (value: unknown, status = 200) => Response.json(value, {status, headers: {"Cache-Control": "no-store"}});
+export async function POST(request: Request) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  let valid = false;
+  try { const url = new URL(origin ?? ""); valid = /^https?:$/.test(url.protocol) && (origin === new URL(request.url).origin || url.host === host) && request.headers.get("sec-fetch-site") !== "cross-site"; } catch { /* Missing or malformed origin. */ }
+  if (!valid || !/^application\/json(?:;|$)/i.test(request.headers.get("content-type") ?? "")) return json({error:"درخواست نامعتبر است"}, 403);
+  try {
+    const user = await actor();
+    if (!user || user.role !== "stall" || !user.stall || !profileState(user).complete) return json({error:"دسترسی صندوق مجاز نیست"}, 403);
+    const reader = request.body?.getReader();
+    if (!reader) return json({error:"درخواست خالی است"}, 400);
+    let bytes = 0, text = "";
+    const decoder = new TextDecoder();
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      bytes += chunk.value.length;
+      if (bytes > 768_000) { await reader.cancel(); return json({error:"درخواست بیش از حد بزرگ است"}, 413); }
+      text += decoder.decode(chunk.value, {stream:true});
+    }
+    let body;
+    try { body = JSON.parse(text + decoder.decode()); } catch { return json({error:"درخواست نامعتبر است"}, 400); }
+    switch (body?.action) {
+      case "sale": return json(await savePosSale(user, body.data));
+      case "customer": return json(await lookupPosCustomer(user, body.data));
+      case "receive": return json(await receivePosPayment(user, body.data));
+      case "settings": return json(await savePosSettings(user, body.data));
+      case "history": return json(await posHistory(user, body.data));
+      case "menu": return json(await posHome(user));
+      default: return json({error:"عملیات نامعتبر است"}, 400);
+    }
+  } catch (e) {
+    if (e instanceof PosError) return json({error:e.message}, 400);
+    return json({error:"خطای صندوق؛ عملیات را دوباره بررسی کنید"}, 500);
+  }
+}

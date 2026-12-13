@@ -1,7 +1,7 @@
 import { actor } from "@/server/session";
 import { profileState } from "@/domain/profile";
 import { PosError } from "@/domain/stall-pos";
-import { posHistory, posHome, savePosSale, savePosSettings } from "@/server/stall-pos";
+import { browsePosReceipt, lookupPosCustomer, posHistory, posHome, receivePosPayment, savePosSale, savePosSettings } from "@/server/stall-pos";
 export const runtime = "nodejs";
 const json = (value: unknown, status = 200) => Response.json(value, {status, headers: {"Cache-Control": "no-store"}});
 export async function POST(request: Request) {
@@ -28,8 +28,11 @@ export async function POST(request: Request) {
     try { body = JSON.parse(text + decoder.decode()); } catch { return json({error:"درخواست نامعتبر است"}, 400); }
     switch (body?.action) {
       case "sale": return json(await savePosSale(user, body.data));
+      case "customer": return json(await lookupPosCustomer(user, body.data));
+      case "receive": return json(await receivePosPayment(user, body.data));
       case "settings": return json(await savePosSettings(user, body.data));
       case "history": return json(await posHistory(user, body.data));
+      case "browse": return json(await browsePosReceipt(user, body.data));
       case "menu": return json(await posHome(user));
       default: return json({error:"عملیات نامعتبر است"}, 400);
     }

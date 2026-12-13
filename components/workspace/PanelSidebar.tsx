@@ -70,25 +70,30 @@ function PanelNavigation({ items, path, close, rail = false }: { items: Item[]; 
 
 export default function PanelSidebar({ user }: { user: Actor }) {
   const path = usePathname() ?? "";
+  const pos = path === "/stall-pos";
+  return <Sidebar key={pos ? "pos" : "panel"} user={user} path={path} pos={pos} />;
+}
+
+function Sidebar({ user, path, pos }: { user: Actor; path: string; pos: boolean }) {
   const drawer = useRef<HTMLDialogElement>(null);
   const desktopId = useId();
   const [width, setWidth] = useState(defaultWidth);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(pos);
   const drag = useRef<{ id: number; x: number; start: number; latest: number } | null>(null);
   useEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem(preferenceKey) ?? "null");
       if (typeof stored?.width === "number" && Number.isFinite(stored.width)) setWidth(fitWidth(stored.width));
-      if (typeof stored?.collapsed === "boolean") setCollapsed(stored.collapsed);
+      if (!pos && typeof stored?.collapsed === "boolean") setCollapsed(stored.collapsed);
     } catch { /* Use the layout defaults. */ }
-  }, []);
+  }, [pos]);
 
   const items = navigation(user);
   const close = () => drawer.current?.close();
   const commitWidth = (value: number) => {
     const size = fitWidth(value);
     setWidth(size);
-    savePreference(size, false);
+    if (!pos) savePreference(size, false);
   };
   const move = (event: PointerEvent<HTMLDivElement>) => {
     const current = drag.current;
@@ -119,7 +124,7 @@ export default function PanelSidebar({ user }: { user: Actor }) {
         {!collapsed && <small className="eyebrow">NEXORA PANEL</small>}
         <button type="button" className={styles.toggle} title={toggleLabel} aria-label={toggleLabel}
           aria-expanded={!collapsed} aria-controls={desktopId} onClick={() => {
-            savePreference(width, !collapsed);
+            if (!pos) savePreference(width, !collapsed);
             setCollapsed(!collapsed);
           }}><Toggle size={18} strokeWidth={1.75} aria-hidden="true" /></button>
       </div>
