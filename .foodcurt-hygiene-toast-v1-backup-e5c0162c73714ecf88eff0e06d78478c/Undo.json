@@ -1,0 +1,32 @@
+﻿[
+    {
+        "rel":  "components/health/Builder.tsx",
+        "original":  "e2280fb37c98fd641fb58eb82c9a8179b66cf18970f518fe9aa68e36ead88040",
+        "after":  "ed5be731676aeff326bdead259a60be8934f815458dca837daeb19e079c5d73c"
+    },
+    {
+        "rel":  "components/health/HealthDesk.tsx",
+        "original":  "c48267b1f70f52cf21d04ace0a4d10bf0bc66a2d0ca128f31958e3c155b37125",
+        "after":  "886bd9277d25dee8086e2e32db08efe527fa84758e7f20f84e61fc132aa605cf"
+    },
+    {
+        "rel":  "components/health/ReportDesk.tsx",
+        "original":  "5804e7fbc2ad9bdef89895b191b20e561a033bfcc5fcbad3f94851f78460dbe7",
+        "after":  "61198dff2ac384a1c2b3bfc295cb96bdbb7d1d277a1212d559179e4ebbeb098d"
+    },
+    {
+        "rel":  "components/health/VisitForm.tsx",
+        "original":  "adbcff440410c7261980832c56b475b6fd41e895fa6e0a884da597a51c152795",
+        "after":  "c6a7b0067035df01945f00a9d7db8c1a8ac82303a0fe0839c345e1b799fdb178"
+    },
+    {
+        "rel":  "components/health/health.module.css",
+        "original":  "1f7b98e91085a70974c557655e6f553646a91eba7bbe95a0aa3bbc003ffc8eca",
+        "after":  "941378e993a74a581bbc200a2d361daf7d55184a197eba2ce96234e475a5536b"
+    },
+    {
+        "rel":  "components/health/shared.tsx",
+        "original":  "43a7ed501d71b064a91c3b367f2ba78b40c9b3591eda296bbdd08527950cc67d",
+        "after":  "e823f41532a76a92d59bdedb77d6b713385ed04d2555c4e509541d62e5472629"
+    }
+]

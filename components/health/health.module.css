@@ -31,10 +31,8 @@
 .primary { border: 1px solid var(--brand); color: var(--paper); background: var(--brand); }
 .shell :is(button,input,select,textarea,summary,a):focus-visible, .policy :is(button,input,select):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .card button:disabled, .shell button:disabled { opacity: .58; cursor: not-allowed; }
-.empty, .error, .success { padding: .8rem 1rem; border-radius: .7rem; }
+.empty { padding: .8rem 1rem; border-radius: .7rem; }
 .empty { background: var(--bg); border: 1px dashed var(--line); }
-.card .error, .shell p.error { color: var(--status-danger); background: var(--status-danger-bg); }
-.card .success, .shell p.success { color: var(--status-success); background: var(--status-success-bg); }
 .badge { background: var(--status-neutral-bg); color: var(--status-neutral); border-radius: 2rem; font-size: .82rem; padding: .3rem .7rem; }
 .open { background: var(--status-warning-bg); color: var(--status-warning); }
 .late { background: var(--status-danger-bg); color: var(--status-danger); }

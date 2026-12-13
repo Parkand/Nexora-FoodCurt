@@ -1,0 +1,45 @@
+.shell { display: grid; gap: 1rem; margin-block: 1rem 2rem; min-width: 0; }
+.card, .toolbar { min-width: 0; border: 1px solid var(--line); border-radius: 1rem; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); }
+.card { padding: clamp(.85rem, 2.5vw, 1.4rem); display: grid; gap: 1rem; align-content: start; }
+.toolbar, .heading, .actions, .summary { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+.toolbar, .heading, .summary { justify-content: space-between; }
+.toolbar { padding: .55rem; }
+.card :is(h2,h3,p), .heading :is(h2,p) { margin: 0; overflow-wrap: anywhere; }
+.card h2 { font-size: 1.16rem; }
+.card h3 { font-size: 1rem; }
+.card p, .summary small { color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem), 1fr)); gap: .9rem; align-items: start; }
+.split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.stack, .details, .policy { display: grid; gap: .85rem; min-width: 0; }
+.details { padding-block-start: 1rem; margin-block-start: .75rem; border-top: 1px solid var(--line); }
+.summary { cursor: pointer; }
+.summary span:first-child { display: grid; min-width: 0; gap: .2rem; overflow-wrap: anywhere; }
+.summary strong::before { content: '▸'; margin-inline-end: .45rem; color: var(--brand); }
+.card[open] .summary strong::before { content: '▾'; }
+.question { min-inline-size: 0; margin: 0; border: 1px solid var(--line); border-radius: .85rem; padding: .85rem; display: grid; gap: .7rem; }
+.question legend { padding-inline: .45rem; font-weight: 600; overflow-wrap: anywhere; max-width: 100%; }
+.defect { display: grid; gap: .75rem; padding: .75rem; border-inline-start: .2rem solid var(--status-warning); border-radius: .5rem; background: var(--bg); }
+.card label, .date { display: grid; gap: .35rem; font-weight: 600; min-width: 0; }
+.card label.check { display: flex; align-items: center; gap: .45rem; }
+.card :is(input:not([type="checkbox"]), select, textarea) { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: .65rem; padding: .55rem .7rem; font: inherit; }
+.card .actions > select { width: auto; max-width: 100%; }
+.card input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--brand); }
+.card textarea { min-height: 5rem; resize: vertical; }
+.tab, .primary, .secondary { font: inherit; font-weight: 600; min-height: 2.6rem; width: fit-content; max-width: 100%; text-align: start; border-radius: .68rem; display: inline-flex; gap: .45rem; align-items: center; justify-content: center; padding: .48rem .78rem; text-decoration: none; cursor: pointer; }
+.tab, .secondary { border: 1px solid var(--line); color: var(--ink); background: var(--paper); }
+.tab[aria-pressed="true"], .secondary:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); background: var(--soft); }
+.primary { border: 1px solid var(--brand); color: var(--paper); background: var(--brand); }
+.shell :is(button,input,select,textarea,summary,a):focus-visible, .policy :is(button,input,select):focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.card button:disabled, .shell button:disabled { opacity: .58; cursor: not-allowed; }
+.empty, .error, .success { padding: .8rem 1rem; border-radius: .7rem; }
+.empty { background: var(--bg); border: 1px dashed var(--line); }
+.card .error, .shell p.error { color: var(--status-danger); background: var(--status-danger-bg); }
+.card .success, .shell p.success { color: var(--status-success); background: var(--status-success-bg); }
+.badge { background: var(--status-neutral-bg); color: var(--status-neutral); border-radius: 2rem; font-size: .82rem; padding: .3rem .7rem; }
+.open { background: var(--status-warning-bg); color: var(--status-warning); }
+.late { background: var(--status-danger-bg); color: var(--status-danger); }
+.claimed { background: var(--status-info-bg); color: var(--status-info); }
+.confirmed { background: var(--status-success-bg); color: var(--status-success); }
+.reportText { white-space: pre-wrap; }
+.date :global(.duty-calendar) { max-width: 100%; }
+@media (max-width: 760px) { .split { grid-template-columns: minmax(0, 1fr); } }

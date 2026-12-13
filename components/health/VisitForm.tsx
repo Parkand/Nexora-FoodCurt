@@ -2,19 +2,20 @@
 import { useState, type FormEvent } from "react";
 import { digits } from "@/domain/rules";
 import { severities, statuses, visitLabels, type Answer, type HealthTarget, type Template, type VisitType } from "@/domain/health";
-import { Day, Feedback, useSave } from "./shared";
+import { toast } from "@/components/shared/client";
+import { Day, useSave } from "./shared";
 import s from "./health.module.css";
 
 export default function VisitForm({ templates, targets, today, type }: { templates: Template[]; targets: HealthTarget[]; today: string; type: VisitType }) {
   const [templateId, setTemplateId] = useState(""), [target, setTarget] = useState(targets.length === 1 ? targets[0].id : "");
   const [date, setDate] = useState(today), [time, setTime] = useState(""), [answers, setAnswers] = useState<Record<string, Answer>>({});
-  const [photos, setPhotos] = useState<Record<string, File>>({}), [fileError, setFileError] = useState("");
-  const { save, busy, message, error } = useSave();
+  const [photos, setPhotos] = useState<Record<string, File>>({});
+  const { save, busy } = useSave();
   const available = templates.filter(item => item.type === type && !item.archived);
   const template = available.find(item => item.id === templateId);
   function changeValue(id: string, value: string) {
     setAnswers({ ...answers, [id]: { value, defect: value === "defect" ? (answers[id]?.defect ?? { note: "", deadline: "", severity: "medium" }) : undefined } });
-    if (value !== "defect" && photos[id]) { const next = { ...photos }; delete next[id]; setPhotos(next); setFileError(""); }
+    if (value !== "defect" && photos[id]) { const next = { ...photos }; delete next[id]; setPhotos(next); }
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -28,7 +29,7 @@ export default function VisitForm({ templates, targets, today, type }: { templat
     {!targets.length && <p className={s.empty}>غرفهٔ فعالی برای ثبت بازدید در دسترس نیست.</p>}
     {!!available.length && !!targets.length && <>
       <div className={s.grid}><label>غرفه<select required value={target} disabled={targets.length === 1} onChange={e => setTarget(e.target.value)}><option value="">انتخاب غرفه</option>{targets.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
-      <label>قالب فرم<select required value={templateId} onChange={e => { setTemplateId(e.target.value); setAnswers({}); setPhotos({}); setFileError(""); }}><option value="">انتخاب فرم</option>{available.map(item => <option value={item.id} key={item.id}>{item.title}</option>)}</select></label>
+      <label>قالب فرم<select required value={templateId} onChange={e => { setTemplateId(e.target.value); setAnswers({}); setPhotos({}); }}><option value="">انتخاب فرم</option>{available.map(item => <option value={item.id} key={item.id}>{item.title}</option>)}</select></label>
       <Day label="تاریخ انجام" today={today} value={date} onChange={setDate}/><label>ساعت انجام (تهران)<input required type="time" value={time} onChange={e => setTime(e.target.value)}/></label></div>
       {template && <div className={s.stack} key={`${template.id}:${template.version}`}>{template.fields.map((field, i) => {
         const answer = answers[field.id], defect = answer?.defect;
@@ -39,8 +40,8 @@ export default function VisitForm({ templates, targets, today, type }: { templat
             <div className={s.grid}><label>شدت نقص<select value={defect.severity} onChange={e => update({ severity: e.target.value as keyof typeof severities })}>{Object.entries(severities).map(([k, v]) => <option value={k} key={k}>{v}</option>)}</select></label>
             <Day label="مهلت رفع (اختیاری)" today={today} value={defect.deadline} onChange={deadline => update({ deadline })} optional/></div>
             <label>تصویر نقص (اختیاری)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {
-              const file = e.target.files?.[0], next = { ...photos }; delete next[field.id]; setFileError("");
-              if (file && (file.size > 5_000_000 || Object.keys(next).length >= 3)) { e.target.value = ""; setFileError("در هر بازدید حداکثر سه تصویر، هرکدام تا ۵ مگابایت، مجاز است."); }
+              const file = e.target.files?.[0], next = { ...photos }; delete next[field.id];
+              if (file && (file.size > 5_000_000 || Object.keys(next).length >= 3)) { e.target.value = ""; toast("در هر بازدید حداکثر سه تصویر، هرکدام تا ۵ مگابایت، مجاز است.", true); }
               else if (file) next[field.id] = file;
               setPhotos(next);
             }}/></label></div>}
@@ -48,6 +49,5 @@ export default function VisitForm({ templates, targets, today, type }: { templat
       })}</div>}
       {!!template && <button className={s.primary} disabled={busy}>{busy ? "در حال ثبت…" : "ثبت نهایی بازدید"}</button>}
     </>}
-    <Feedback message={fileError || message} error={!!fileError || error}/>
   </form>;
 }

@@ -6,7 +6,7 @@ import Title from "@/components/shared/PageTitle";
 import TariffEditor from "./TariffEditor";
 import TransferCardEditor from "./TransferCardEditor";
 import OriginEditor from "../admin/location/OriginEditor";
-import {MapPin, Bike, WalletCards, MonitorCog, MonitorPlay, ArrowLeft, LayoutGrid, Users} from "lucide-react";
+import {MapPin, Bike, WalletCards, MonitorCog, LayoutGrid, Users, FileCheck} from "lucide-react";
 import { revalidatePath } from "next/cache";
 import { channels, methods, readPaymentSettings, savePaymentSettings } from "@/server/channel-payments";
 import { parsePaymentForm } from "@/domain/channel-payments";
@@ -26,6 +26,8 @@ import { number } from "@/components/shared/client";
 import { smsStatus } from "@/server/sms";
 import { isDemo } from "@/server/session";
 import { MessageSquare } from "lucide-react";
+import { reportPolicy } from "@/server/health";
+import { ReportPolicy } from "@/components/health/ReportDesk";
 
 export const dynamic = "force-dynamic";
 const summary = {cursor:"pointer",fontWeight:700};
@@ -122,10 +124,11 @@ export default async function Page({searchParams}:{searchParams:Promise<{section
   const section = (await searchParams).section;
   const capacityOpen = section === "capacity";
   const central = !kioskOnBranch();
-  const [config, stands, registry] = await Promise.all([
+  const [config, stands, registry, reportRoutes] = await Promise.all([
     central ? null : readPaymentSettings(),
     central ? [] : devices(),
     central ? null : readRegistry(),
+    reportPolicy(),
   ]);
   const staff = central
     ? []
@@ -143,17 +146,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{section
     : 0;
   return <>
     <Title tag="SETTINGS" title="تنظیمات" />
-    <div className={styles.previewBar}>
-      <a className={`btn ${styles.preview}`} href="/settings/report-permissions">
-        <span>مجوزهای ارسال گزارش</span><ArrowLeft size={16} aria-hidden="true" />
-      </a>
-      <a className={`btn ${styles.preview}`} href="/settings/kiosk-preview" target="_blank" rel="noopener noreferrer">
-        <MonitorPlay size={22} aria-hidden="true" />
-        <span>پیش‌نمایش کیوسک</span>
-        <ArrowLeft size={16} aria-hidden="true" />
-      </a>
-    </div>
-    {!config ? <p>تنظیمات مدیریتی را در پنل شعبه باز کنید.</p> : <div style={{display:"grid",gap:".65rem",maxWidth:"52rem",marginInline:"auto"}}>
+    <div style={{display:"grid",gap:".65rem",maxWidth:"52rem",marginInline:"auto"}}>
+      <details name="foodcourt-settings" className="panel">
+        <summary style={summary}><FileCheck size={17} aria-hidden="true" /> مجوزهای ارسال گزارش</summary>
+        <div className={styles.content}><ReportPolicy routes={reportRoutes} /></div>
+      </details>
+      {!config ? <p>تنظیمات مدیریتی را در پنل شعبه باز کنید.</p> : <>
       <details name="foodcourt-settings" className="panel">
         <summary style={summary}>انقضای سفارش</summary>
         <OrderExpiryEditor saved={await readOrderExpiry()} save={saveExpiry} />
@@ -205,6 +203,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{section
         <summary style={summary}><Users size={17} aria-hidden="true" /> شمارهٔ ورود همکاران</summary>
         <StaffPhones staff={staff} save={saveStaffPhone} />
       </details>
-    </div>}
+      </>}
+    </div>
   </>;
 }

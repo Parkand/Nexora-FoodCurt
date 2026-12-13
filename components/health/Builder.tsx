@@ -2,13 +2,13 @@
 import { useState, type FormEvent } from "react";
 import { Archive, ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { fieldTypes, visitLabels, type Question, type Template, type VisitType } from "@/domain/health";
-import { Feedback, useSave } from "./shared";
+import { useSave } from "./shared";
 import s from "./health.module.css";
 
 export default function Builder({ templates, bank }: { templates: Template[]; bank: Question[] }) {
   const [editing, setEditing] = useState<Template>(), [title, setTitle] = useState(""), [type, setType] = useState<VisitType>("expert");
   const [fields, setFields] = useState<Question[]>([]), [reuse, setReuse] = useState("");
-  const { save, busy, message, error } = useSave();
+  const { save, busy } = useSave();
   const edit = (template?: Template) => { setEditing(template); setTitle(template?.title ?? ""); setType(template?.type ?? "expert"); setFields(template?.fields ?? []); setReuse(""); };
   const update = (id: string, change: Partial<Question>) => setFields(fields.map(field => field.id === id ? { ...field, ...change } : field));
   function move(index: number, offset: number) {
@@ -34,7 +34,7 @@ export default function Builder({ templates, bank }: { templates: Template[]; ba
     <div className={s.actions}><button type="button" className={s.secondary} disabled={fields.length >= 40} onClick={() => setFields([...fields, { id: crypto.randomUUID(), label: "", type: "status", required: true }])}><Plus size={16}/> سؤال جدید</button>
       <select aria-label="بانک موارد" value={reuse} onChange={e => setReuse(e.target.value)}><option value="">انتخاب از بانک موارد</option>{[...bank].sort((a,b) => a.label.localeCompare(b.label,"fa")).filter(item => !fields.some(field => field.id === item.id)).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
       <button type="button" className={s.secondary} disabled={!reuse || fields.length >= 40} onClick={() => { const found = bank.find(item => item.id === reuse); if (found) setFields([...fields, found]); setReuse(""); }}>افزودن مورد</button></div>
-    <button className={s.primary} disabled={busy || !fields.length}>ذخیرهٔ نسخهٔ فرم</button><Feedback message={message} error={error}/>
+    <button className={s.primary} disabled={busy || !fields.length}>ذخیرهٔ نسخهٔ فرم</button>
   </form><aside className={s.card}><h2>قالب‌های فرم</h2>{!templates.length && <p>هنوز فرمی ساخته نشده است.</p>}
     {templates.map(template => <section className={s.question} key={template.id}><h3>{template.title}</h3><p>{visitLabels[template.type]} · نسخهٔ {template.version.toLocaleString("fa-IR")}</p>
       <div className={s.actions}><button type="button" className={s.secondary} disabled={busy || template.archived} onClick={() => edit(template)}>ویرایش</button>
