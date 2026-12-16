@@ -1,0 +1,45 @@
+﻿{
+    "version":  "stall-pos-v2.31",
+    "entries":  [
+                    {
+                        "rel":  "app/layout.tsx",
+                        "old":  "c9fa980f8025a7c413f408185726936147242f4a09e3cd788f49db66001022b3",
+                        "new":  "448578b3233a24675533f6f5ace700c63d43dea3794fdbf9fa33c1725dc89d98"
+                    },
+                    {
+                        "rel":  "app/profile/page.tsx",
+                        "old":  "edf17ec7cff4307d6f8876484c9bd2c3247f394f4de62d163a9d38896b023d5c",
+                        "new":  "b0c9585875ebdf686ccbd5618454e91d6440f5f9af4388a029af0a8711658002"
+                    },
+                    {
+                        "rel":  "app/api/profile/route.ts",
+                        "old":  "86c53d41a692599e5e397d883bed2bd16a88e673e56d919ca210124294ee76b2",
+                        "new":  "eb37c13b68d05934316addd5f787871fa40b9ebb17fa7437017af8078e683467"
+                    },
+                    {
+                        "rel":  "components/profile/ProfileForm.tsx",
+                        "old":  "5f88746d96e4386e48e9d0559f659af0fc034f377ebd843a6e407121c68cfc2f",
+                        "new":  "db71ab9e8ba912f0eece44b60758757c6cd9dcf3ad487f394ab1eda897269791"
+                    },
+                    {
+                        "rel":  "components/shared/AccountMenu.tsx",
+                        "old":  "9f6b997b8f6c7330ae567906c485f7b980f05fc692938daabaf4bc287372ef3c",
+                        "new":  "645da11e81e11a408cd25f88e55caee1ac5a98d324c265003e67a1a5665c55b0"
+                    },
+                    {
+                        "rel":  "components/shared/Header.tsx",
+                        "old":  "5632309d025ed316fb0cd01046783ae11136ea55a88e8e55fdc030804f46b91b",
+                        "new":  "aabe2062bbe5b0f54775b260b6d9126a02d6d8b3e5d93888f995373c85bf52be"
+                    },
+                    {
+                        "rel":  "components/shared/StoreShell.tsx",
+                        "old":  "349b178c613ae43e91f20df8aa6d93ee56445981d6442d2d53bbcff8fc78d41d",
+                        "new":  "b42d6d79df5b610077f61f1bb547564d3f51c92bc18ec21866e27eb7c6217726"
+                    },
+                    {
+                        "rel":  "components/stall-pos/StallPos.tsx",
+                        "old":  "c91e6bb9364e856d85a390bc6e91658f67a7538af95833541d4a66b4b67ddd19",
+                        "new":  "22f4640b61163dc51b6b2effe425ad877dcb309160c6a7b0d36041299b4d46cc"
+                    }
+                ]
+}

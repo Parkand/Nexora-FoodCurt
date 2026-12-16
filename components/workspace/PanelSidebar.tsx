@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import {
   Activity, Bike, BookOpen, Calculator, ChevronDown, ClipboardCheck, Folder, FileText, ShieldCheck,
-  Inbox, LayoutDashboard, Menu, PackageSearch, PanelRightClose, PanelRightOpen, Receipt, Settings, ShoppingBag,
+  Inbox, LayoutDashboard, Menu, PackageSearch, PanelRightClose, PanelRightOpen, Printer, Receipt, Settings, ShoppingBag,
   ShoppingCart, SlidersHorizontal, Store, Users, Utensils, Wallet, X,
   type LucideIcon,
 } from "lucide-react";
@@ -16,14 +16,15 @@ import styles from "./PanelSidebar.module.css";
 type Item = ReturnType<typeof navigation>[number];
 const groups = [
   { id: "team", title: "افراد و امور اداری", paths: ["/people", "/tasks", "/office", "/reports"] },
-  { id: "operations", title: "عملیات و غرفه‌ها", paths: ["/operations", "/hygiene", "/stalls", "/admin", "/stall-menu", "/stall-pos", "/kitchen", "/courier"] },
+  { id: "operations", title: "عملیات و غرفه‌ها", paths: ["/operations", "/hygiene", "/stalls", "/admin", "/stall-menu", "/stall-pos", "/stall-people", "/stall-pos/settings", "/kitchen", "/courier"] },
   { id: "finance", title: "مالی", paths: ["/operations/history", "/finance", "/statements", "/settings"] },
   { id: "orders", title: "سفارش‌ها", paths: ["/", "/cart", "/tracking"] },
 ];
 const icons: Record<string, LucideIcon> = {
   "/workspace": LayoutDashboard, "/people": Users, "/tasks": ClipboardCheck, "/office": Inbox,
   "/operations": Activity, "/hygiene": ShieldCheck, "/reports": FileText, "/stalls": Store, "/admin": SlidersHorizontal, "/stall-menu": BookOpen,
-  "/stall-pos": Calculator, "/kitchen": Utensils, "/courier": Bike, "/operations/history": Receipt, "/finance": Calculator,
+  "/stall-pos": Calculator, "/stall-people": Users, "/stall-pos/settings": Settings, "/kitchen": Utensils, "/courier": Bike, "/operations/history": Receipt, "/finance": Calculator,
+  "/settings/printing": Printer,
   "/statements": Wallet, "/settings": Settings, "/": ShoppingBag, "/cart": ShoppingCart, "/tracking": PackageSearch,
 };
 const listed = new Set(groups.flatMap(group => group.paths));
@@ -45,7 +46,8 @@ function PanelNavigation({ items, path, close, rail = false }: { items: Item[]; 
   const link = (item: Item) => {
     const Icon = icons[item.href] ?? Folder;
     const title = item.href === "/settings" ? "تنظیمات عمومی" : item.title;
-    return <Link key={item.href} className={styles.link} href={item.href} onClick={close} title={rail ? title : undefined}
+    const opensSettings = item.href === "/stall-pos/settings";
+    return <Link key={item.href} className={styles.link} href={item.href} target={opensSettings ? "_blank" : undefined} rel={opensSettings ? "noopener noreferrer" : undefined} onClick={close} title={rail ? title : undefined}
       aria-label={rail ? title : undefined} aria-current={active === item.href ? (path === item.href ? "page" : "location") : undefined}>
       <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
       {!rail && <span>{title}</span>}

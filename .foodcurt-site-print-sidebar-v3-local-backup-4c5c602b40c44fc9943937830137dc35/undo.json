@@ -1,0 +1,23 @@
+﻿{
+    "version":  "site-print-sidebar-v3-local",
+    "entries":  [
+                    {
+                        "rel":  "app/settings/page.tsx",
+                        "old":  "29e7e4fa95cdad0fcbdd9b682aa122a99ef3a64c01f369026afc5e72b6f4dddc",
+                        "new":  "2bff6ae03a97647e1adf5c780b509bcd317d5a72219bac06ff158d6f8a3ee55e",
+                        "source":  "payload/variants/2bff6ae03a97647e1adf5c780b509bcd317d5a72219bac06ff158d6f8a3ee55e/app/settings/page.tsx"
+                    },
+                    {
+                        "rel":  "domain/navigation.ts",
+                        "old":  "fe5de114594878628edd9fa5b3f76da1c4c39aabbff9b89c287dbcdd6b926a99",
+                        "new":  "9f32f4aa0e3595680dc8544e1d18454ad51f7ed528d95c2950abd2015f057996",
+                        "source":  "payload/variants/9f32f4aa0e3595680dc8544e1d18454ad51f7ed528d95c2950abd2015f057996/domain/navigation.ts"
+                    },
+                    {
+                        "rel":  "components/workspace/PanelSidebar.tsx",
+                        "old":  "2710f59c3d5fb3d6a9f86d302af76ce1ce6c89d6febbe8c211930979a6c48a59",
+                        "new":  "4ce50cbc396bd423c7922aa11975c022d73de48980bed1d688f96fbd81b53761",
+                        "source":  "payload/variants/4ce50cbc396bd423c7922aa11975c022d73de48980bed1d688f96fbd81b53761/components/workspace/PanelSidebar.tsx"
+                    }
+                ]
+}

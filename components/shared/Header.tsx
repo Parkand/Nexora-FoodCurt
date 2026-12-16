@@ -50,7 +50,7 @@ export function Brand({href="/"}: {href?: string} = {}) {
     </Link>
   );
 }
-export default function Header({user,demo,kiosk=false,preview=false}:{user:Actor|null;demo:boolean;kiosk?:boolean;preview?:boolean}) {
+export default function Header({user,demo,kiosk=false,preview=false,cashier=false}:{user:Actor|null;demo:boolean;kiosk?:boolean;preview?:boolean;cashier?:boolean}) {
   const role=user?.role;
   const path = usePathname(),
     cart = useBasket(),
@@ -63,7 +63,7 @@ export default function Header({user,demo,kiosk=false,preview=false}:{user:Actor
   return (
     <header className={user?"top signed-header":"top"}>
       <div className="nav wrap">
-        <Brand href={preview ? "/settings/kiosk-preview" : kiosk ? "/kiosk" : "/"} />
+        <Brand href={preview ? "/settings/kiosk-preview" : kiosk ? "/kiosk" : cashier ? "/stall-pos" : "/"} />
         {!role && !kiosk && <nav>
           <Link className={path === "/" ? "current" : ""} href="/">
             <Utensils size={16} /> منوی غذا
@@ -79,7 +79,8 @@ export default function Header({user,demo,kiosk=false,preview=false}:{user:Actor
           </Link>
         </nav>}
         <div className={`tools ${styles.tools}`}>
-          {user&&<><AccountMenu user={user}/><NotificationBell key={user.id} account={user.id}/>{demo&&<TestAccountSwitcher user={user}/>}</>}
+          {user && <AccountMenu user={user} cashier={cashier} />}
+          {user&&!cashier&&<><NotificationBell key={user.id} account={user.id}/>{demo&&<TestAccountSwitcher user={user}/>}</>}
           <button
             aria-label="تغییر تم"
             className="icon"
@@ -91,8 +92,8 @@ export default function Header({user,demo,kiosk=false,preview=false}:{user:Actor
           >
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          {!kiosk && <a className="icon" href={process.env.NEXT_PUBLIC_ORDER_SITE_URL || (role&&role!=="customer"?"/?storefront=1":"/")} target="_blank" rel="noopener noreferrer" title="سایت سفارش (تب جدید)" aria-label="باز کردن سایت سفارش در تب جدید"><ExternalLink size={19}/></a>}
-          {!preview&&(!role||role==="customer")&&<Link className="bag" href={kiosk ? "/kiosk/cart" : "/cart"}>
+          {!cashier && !kiosk && <a className="icon" href={process.env.NEXT_PUBLIC_ORDER_SITE_URL || (role&&role!=="customer"?"/?storefront=1":"/")} target="_blank" rel="noopener noreferrer" title="سایت سفارش (تب جدید)" aria-label="باز کردن سایت سفارش در تب جدید"><ExternalLink size={19}/></a>}
+          {!cashier&&!preview&&(!role||role==="customer")&&<Link className="bag" href={kiosk ? "/kiosk/cart" : "/cart"}>
             <ShoppingBag size={18} />
             <span>سبد سفارش</span>
             <b>{number(cart.count)}</b>

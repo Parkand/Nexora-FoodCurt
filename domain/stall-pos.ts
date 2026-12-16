@@ -5,7 +5,9 @@ export type PosSlot = string | null;
 export const posLineLimit = 120;
 export type PosDish = { id: string; title: string; price: number; available: boolean; category?: string; photos?: string[] };
 export type PosTab = { id: string; name: string; dishes: string[]; hidden?: boolean; slots?: PosSlot[] };
-export type PosSettings = { tabs: PosTab[]; paper: 58 | 80; vatRate?: number; allOrder?: string[]; allSlots?: PosSlot[] };
+export const posDefaultLookupDelay = 3;
+export const posMaxLookupDelay = 10;
+export type PosSettings = { tabs: PosTab[]; paper: 58 | 80; vatRate?: number; allOrder?: string[]; allSlots?: PosSlot[]; requireDineInMobile?: boolean; requirePickupMobile?: boolean; lookupDelaySeconds?: number };
 export function mergePosSlots(dishes: string[], slots?: PosSlot[]): PosSlot[] {
   if (!slots) return [...dishes];
   const allowed = new Set(dishes), remaining = new Set(dishes), used = new Set<string>();
@@ -42,7 +44,9 @@ export function orderPosDishes(dishes: PosDish[], order?: string[]) {
 }
 export type PosFulfillment = "dine-in" | "pickup" | "delivery";
 export const fulfillmentNames: Record<PosFulfillment, string> = { "dine-in": "حضوری", pickup: "بیرون‌بر", delivery: "ارسال" };
-export type PosCustomer = { name: string; outstanding: number };
+export type PosAddress = { id:string; label:string; zone:string; address:string; deliveryNote:string; preferred:boolean };
+export type PosCustomer = { name: string; outstanding: number; addresses: PosAddress[] };
+export type PosCustomerMatch = { mobile: string; name: string; address: string };
 export type PosInput = {
   key: string; mode: "counter" | "phone"; fulfillment: PosFulfillment; lines: { id: string; qty: number; note: string }[];
   phone: string; customerName: string; address: string; zone: string; deliveryNote: string;
@@ -50,11 +54,17 @@ export type PosInput = {
 };
 export type PosBrowse = { receipt: PosReceipt; older: boolean; newer: boolean };
 export type PosBrowseMove = "first" | "previous" | "next" | "last";
-export type PosNextNumber = { day: string; number: number | null };
+export type PosSettlement = { receipts:number; sales:number; cash:number; card:number; outstanding:number; expectedCash:number; countedCash?:number; difference?:number };
+export type PosSession = { id:string; day:string; openedAt:string; openedBy:string; openingCash:number; closedAt:string|null; closedBy:string|null; settlement:PosSettlement|null };
+export type PosNextNumber = { day:string; number:number|null; session:PosSession|null; lastClosed:PosSession|null };
+export type PosCloseReview = { session:PosSession; settlement:PosSettlement; token:string };
+export const posCashLimit = 10_000_000_000;
+const posPersianDay = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {timeZone:"Asia/Tehran", year:"numeric", month:"long", day:"numeric"});
+export function posBusinessDate(day:string) { return posPersianDay.format(new Date(`${day}T12:00:00Z`)); }
 
 export type PosReceipt = Omit<PosInput, "key" | "expected" | "lines" | "customerName" | "fulfillment" | "packaging" | "applyVat"> & {
-  code: string; number: number; businessDay: string; customerName?: string; fulfillment?: PosFulfillment;
-  created: string; operator: string; subtotal: number; packaging?: number; vat?: number; vatRate?: number; total: number;
+  code: string; number: number; businessDay: string; sessionId?:string; customerName?: string; fulfillment?: PosFulfillment;
+  created: string; operator: string; payments?: {id:string;name:string;cash:number;card:number}[]; subtotal: number; packaging?: number; vat?: number; vatRate?: number; total: number;
   edit?: { at: string; by: string }; returned?: { at: string; by: string }; revision?: string;
   lines: (PosInput["lines"][number] & { title: string; price: number })[];
 };
@@ -110,7 +120,7 @@ export function posInput(raw: unknown): PosInput {
   const lines = x.lines.map(row => { const l = object(row), id = text(l.id, 140); posCheck(id, "غذای نامعتبر"); return { id, qty: integer(l.qty, 1, 99), note: text(l.note, 100) }; });
   posCheck(new Set(lines.map(line => line.id)).size === lines.length, "غذای تکراری در ردیف‌های فیش");
   const delivery = fulfillment === "delivery";
-  const phone = delivery ? posLookupMobile(x.phone) : "", customerName = delivery ? text(x.customerName, 100).replace(/\s+/g, " ") : "";
+  const phone = delivery || text(x.phone, 24) ? posLookupMobile(x.phone) : "", customerName = text(x.customerName, 100).replace(/\s+/g, " ");
   const address = delivery ? text(x.address, 180) : "", zone = delivery ? text(x.zone, 45) : "";
   posCheck(!delivery || (customerName.length >= 3 && address.length >= 6 && zone.length > 0), "نام کامل، محدوده و آدرس معتبر وارد کنید");
   return { key, mode, fulfillment, lines, phone, customerName, address, zone, deliveryNote: delivery ? text(x.deliveryNote, 100) : "", fee: delivery ? integer(x.fee, 0, 100_000_000) : 0,
@@ -147,7 +157,11 @@ export function posSettings(raw: unknown, ids: Set<string>): PosSettings {
     allOrder = x.allOrder.map(id => text(id, 140));
     posCheck(new Set(allOrder).size === allOrder.length && allOrder.every(id => ids.has(id)), "چیدمان باید فقط شامل کالاهای غیرتکراری همین غرفه باشد");
   }
-  return { paper, tabs, vatRate: integer(x.vatRate ?? 0, 0, 100), ...(allOrder.length ? { allOrder } : {}), allSlots: validatedSlots(x.allSlots, ids) };
+  for (const flag of [x.requireDineInMobile,x.requirePickupMobile]) posCheck(flag === undefined || typeof flag === "boolean", "سیاست موبایل صندوق نامعتبر است");
+  return { paper, tabs, requireDineInMobile: x.requireDineInMobile === true, requirePickupMobile: x.requirePickupMobile === true, lookupDelaySeconds: integer(x.lookupDelaySeconds === undefined ? posDefaultLookupDelay : x.lookupDelaySeconds, 0, posMaxLookupDelay), vatRate: integer(x.vatRate ?? 0, 0, 100), ...(allOrder.length ? { allOrder } : {}), allSlots: validatedSlots(x.allSlots, ids) };
+}
+export function posRequiresMobile(fulfillment: PosFulfillment, settings: PosSettings): boolean {
+  return fulfillment === "delivery" || (fulfillment === "pickup" ? settings.requirePickupMobile === true : settings.requireDineInMobile === true);
 }
 export function buildPosReceipt(x: PosInput, dishes: PosDish[], meta: Pick<PosReceipt, "operator" | "created" | "code" | "number" | "businessDay">, vatRate = 0): PosReceipt {
   const menu = new Map(dishes.map(d => [d.id, d]));

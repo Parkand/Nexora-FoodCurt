@@ -1,3 +1,4 @@
+import { queueNewKitchenPrints } from "./site-print";
 import {notify} from "./notify";
 import { randomUUID } from "node:crypto";
 import { db, tx, put, event } from "./db";
@@ -143,6 +144,7 @@ export async function recordVerified(
         attempt.order,
       ])
     ).rows[0].data as Order;
+    const previousStarts = new Map(order.tickets.map(t => [t.stall, t.started]));
     const now = new Date().toISOString();
     const unique = await client.query(
       "INSERT INTO payment_refs VALUES('gateway',$1,$2) ON CONFLICT DO NOTHING",
@@ -185,6 +187,7 @@ export async function recordVerified(
     );
     order.rev++;
     await put(client, "intent", id, attempt);
+    await queueNewKitchenPrints(client, order, previousStarts);
     await client.query("UPDATE orders SET data=$1,rev=$2 WHERE id=$3", [
       order,
       order.rev,

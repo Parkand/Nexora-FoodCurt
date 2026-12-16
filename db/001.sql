@@ -50,6 +50,34 @@ CREATE TABLE IF NOT EXISTS stall_pos_receipts_payment (
   PRIMARY KEY (sale_id, request_key)
 );
 
+CREATE TABLE IF NOT EXISTS stall_pos_sessions (
+  id uuid PRIMARY KEY,
+  stall_id text NOT NULL,
+  business_day date NOT NULL,
+  opened_at timestamptz NOT NULL,
+  opened_by text NOT NULL,
+  opening_cash bigint NOT NULL CHECK (opening_cash BETWEEN 0 AND 10000000000),
+  closed_at timestamptz,
+  closed_by text,
+  settlement jsonb,
+  UNIQUE (id, stall_id, business_day),
+  CHECK ((closed_at IS NULL AND closed_by IS NULL AND settlement IS NULL) OR
+         (closed_at IS NOT NULL AND closed_by IS NOT NULL AND settlement IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS stall_pos_session_history ON stall_pos_sessions(stall_id, closed_at DESC) WHERE closed_at IS NOT NULL;
+ALTER TABLE stall_pos_sales ADD COLUMN IF NOT EXISTS session_id uuid;
+ALTER TABLE stall_pos_sales DROP CONSTRAINT IF EXISTS stall_pos_sales_stall_id_business_day_daily_number_key;
+CREATE UNIQUE INDEX IF NOT EXISTS stall_pos_legacy_numbers ON stall_pos_sales(stall_id,business_day,daily_number) WHERE session_id IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS stall_pos_session_numbers ON stall_pos_sales(session_id,daily_number) WHERE session_id IS NOT NULL;
+ALTER TABLE stall_pos_receipts_payment ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES stall_pos_sessions(id);
+CREATE INDEX IF NOT EXISTS stall_pos_payment_session ON stall_pos_receipts_payment(session_id) WHERE session_id IS NOT NULL;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='stall_pos_sales'::regclass AND conname='stall_pos_sale_session_fk') THEN
+    ALTER TABLE stall_pos_sales ADD CONSTRAINT stall_pos_sale_session_fk FOREIGN KEY (session_id,stall_id,business_day)
+      REFERENCES stall_pos_sessions(id,stall_id,business_day);
+  END IF;
+END $$;
+
 -- Preserve v1 records; the copy is idempotent, and the source is never deleted.
 LOCK TABLE stall_pos_sales IN SHARE ROW EXCLUSIVE MODE;
 WITH legacy AS (
@@ -66,7 +94,7 @@ WITH legacy AS (
 ), added AS (
   INSERT INTO stall_pos_sales(id,stall_id,business_day,daily_number,code,created_at,total,digest,receipt)
   SELECT d.id,d.stall_id,d.business_day,
-    COALESCE((SELECT max(s.daily_number) FROM stall_pos_sales s WHERE s.stall_id=d.stall_id AND s.business_day=d.business_day),0)
+    COALESCE((SELECT max(s.daily_number) FROM stall_pos_sales s WHERE s.stall_id=d.stall_id AND s.business_day=d.business_day AND s.session_id IS NULL),0)
     + row_number() OVER (PARTITION BY d.stall_id,d.business_day ORDER BY d.created_at,d.id),
     d.receipt->>'code',d.created_at,(d.receipt->>'total')::bigint,d.digest,
     CASE WHEN d.receipt->>'mode'='phone' THEN d.receipt || jsonb_build_object('fulfillment','delivery','phone',
@@ -76,3 +104,15 @@ WITH legacy AS (
 INSERT INTO stall_pos_receipts_payment(sale_id,request_key,cash,card,operator,received_at)
 SELECT id,id,(receipt->>'cash')::bigint,(receipt->>'card')::bigint,receipt->>'operator',created_at FROM added
 WHERE (receipt->>'cash')::bigint + (receipt->>'card')::bigint > 0;
+
+-- A cashier account is deliberately not a stall administrator. Preserve all old shifts.
+CREATE TABLE IF NOT EXISTS stall_pos_cashiers (
+  account_id text PRIMARY KEY REFERENCES accounts(id),
+  stall_id text NOT NULL,
+  active boolean NOT NULL DEFAULT true,
+  can_adjust boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS stall_pos_cashiers_stall ON stall_pos_cashiers(stall_id,account_id);
+CREATE UNIQUE INDEX IF NOT EXISTS stall_pos_one_open_per_operator ON stall_pos_sessions(stall_id,opened_by) WHERE closed_at IS NULL;
+DROP INDEX IF EXISTS stall_pos_one_open_session;

@@ -43,8 +43,8 @@ export default function LoginForm({
             const result = await post<{ path: string }>("demo-login", { id: values.id });
             window.location.replace(result.path);
           } else if (staff && method === "password") {
-            await post("login", values);
-            go("/workspace");
+            const result = await post<{ role: string }>("login", values);
+            go(result.role === "pos-cashier" ? "/stall-pos" : "/workspace");
           } else {
             const res = await post<{
               verified?: boolean;

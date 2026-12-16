@@ -1,0 +1,30 @@
+﻿{
+    "version":  "stall-pos-v2.27",
+    "entries":  [
+                    {
+                        "rel":  "app/api/stall-pos/route.ts",
+                        "old":  "1d4bfe5d45f7749f3e41af5ef341a7defa7b359892ecf4a26455d28072b6ac53",
+                        "new":  "1d420d640c3f2ba8f9ee6b985cb3b6caede5f4c5399624c5b38fc07acd19aa6c"
+                    },
+                    {
+                        "rel":  "components/stall-pos/StallPos.tsx",
+                        "old":  "c7ccb43858e34ed5213ba00feeb09d40ac85f92d2017f30342937b75885b8a1a",
+                        "new":  "35eeeaecc3cfb17a6370d8b17efb7d209fdbebc316f2e09a0fc9807e879c203a"
+                    },
+                    {
+                        "rel":  "components/stall-pos/stall-pos.module.css",
+                        "old":  "36a19e498daeb643cc1f8156dc6c26f2fafa0e055fb87a86d47d28b998bdedef",
+                        "new":  "b6761dcd390d26c7acef309d66ef61e84ff9180719ca978c33d4b874814968be"
+                    },
+                    {
+                        "rel":  "domain/stall-pos.ts",
+                        "old":  "ff3dfca17e48410a45a9c456a040710c86e7a97f399141f82bc18a2ed850ce4f",
+                        "new":  "93c9cdaad4d1f67381fda5087a6e30db0a8879e5176f385a9799647790372d9c"
+                    },
+                    {
+                        "rel":  "server/stall-pos.ts",
+                        "old":  "11a351dce9cf6bbc12d2b54e62346469d31135286ff5d39888596e2c51357451",
+                        "new":  "1953a70893c83bfd7a68c794dc22a4c00d95af788fe12d30cdf9d2de1a2990b5"
+                    }
+                ]
+}

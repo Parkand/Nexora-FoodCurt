@@ -1,7 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { localDemoSwitchAllowed } from "../domain/demo-switch";
 import { markLocalDemoProfile } from "../domain/profile";
-import { db, hash } from "./db";
+import { db, hash, tx } from "./db";
 import { insertSession, newSessionToken } from "./session-store";
 import { insist } from "../domain/rules";
 import { verifyPassword } from "./password";
@@ -9,7 +9,8 @@ import type { Actor } from "../domain/types";
 export const isDemo = () =>
   process.env.NODE_ENV === "development" && process.env.DEMO_MODE === "1";
 const demoSessionPrefix = "demo:";
-export async function actor() {
+type StoredActor = Omit<Actor, "role"> & { role: Actor["role"] | "pos-cashier" };
+export async function actor(allowPosCashier = false) {
   const token = (await cookies()).get("nx_session")?.value;
   if (!token) return null;
   const demoSession = token.startsWith(demoSessionPrefix);
@@ -20,14 +21,19 @@ export async function actor() {
       forwardedHost: requestHeaders.get("x-forwarded-host"),
     })) return null;
   }
-  const result = await db.query<{ data: Actor }>(
+  const result = await db.query<{ data: StoredActor }>(
     `SELECT a.data FROM accounts a JOIN sessions s ON s.actor=a.id
      WHERE s.hash=$1 AND s.expires>now() AND COALESCE(a.data->>'disabledAt','')=''
-       AND (NOT $2::boolean OR (a.password_hash IS NULL AND coalesce(a.data->>'managedStaff','false')='false'))`,
+       AND (NOT $2::boolean OR (a.password_hash IS NULL AND coalesce(a.data->>'managedStaff','false')='false'))
+       AND ${allowPosCashier && !demoSession && process.env.NODE_ROLE !== "central" ? `(a.data->>'role'<>'pos-cashier' OR EXISTS (
+         SELECT 1 FROM stall_pos_cashiers m WHERE m.account_id=a.id AND m.active))` : `a.data->>'role'<>'pos-cashier'`}`,
     [hash(token), demoSession],
   );
-  const user = result.rows[0]?.data ?? null;
-  if (user && demoSession) markLocalDemoProfile(user);
+  const stored = result.rows[0]?.data;
+  if (!stored) return null;
+  if (stored.role === "pos-cashier") return { ...stored, role: "customer" as const, posCashier: true as const };
+  const user = stored as Actor;
+  if (demoSession) markLocalDemoProfile(user);
   return user;
 }
 export async function setSessionCookie(token: string) {
@@ -59,7 +65,8 @@ export async function login(id: string, password: string) {
   await limit("login:" + id, 30);
   const row = (await db.query("SELECT * FROM accounts WHERE id=$1", [id]))
     .rows[0];
-  insist(row && !row.data.disabledAt && !row.data.managedStaff, "اطلاعات ورود معتبر نیست");
+  const isCashier = row?.data.role === "pos-cashier" && process.env.NODE_ROLE !== "central";
+  insist(row && !row.data.disabledAt && (isCashier || (row.data.role !== "pos-cashier" && !row.data.managedStaff)), "اطلاعات ورود معتبر نیست");
   insist(
     verifyPassword(
       row.password_hash,
@@ -69,6 +76,16 @@ export async function login(id: string, password: string) {
     ),
     "اطلاعات ورود معتبر نیست",
   );
+  if (isCashier) {
+    const token = await tx(async (c) => {
+      const member = (await c.query("SELECT 1 FROM stall_pos_cashiers WHERE account_id=$1 AND active FOR SHARE", [id])).rows[0];
+      const account = (await c.query("SELECT 1 FROM accounts WHERE id=$1 AND password_hash=$2 AND data->>'role'='pos-cashier' AND COALESCE(data->>'disabledAt','')='' FOR SHARE", [id, row.password_hash])).rows[0];
+      insist(member && account, "اطلاعات ورود معتبر نیست");
+      return insertSession(c, id);
+    });
+    await setSessionCookie(token);
+    return { id, name: row.data.name, role: "pos-cashier" };
+  }
   await beginSession(id);
   return row.data as Actor;
 }

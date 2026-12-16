@@ -1,10 +1,14 @@
-import { requireRole } from "@/server/workspace";
+import { actor } from "@/server/session";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { profileFieldLabels, profileState } from "@/domain/profile";
 import Title from "@/components/shared/PageTitle";
 import ProfileForm from "@/components/profile/ProfileForm";
 
 export default async function Page() {
-  const user = await requireRole(undefined, { allowIncomplete: true });
+  const user = await actor(true);
+  if (!user) redirect("/login");
+  const cashier = "posCashier" in user && user.posCashier === true;
   const state = profileState(user);
   return (
     <>
@@ -26,7 +30,8 @@ export default async function Page() {
           )}
         </div>
       )}
-      <ProfileForm user={user} state={state} />
+      {cashier && <p className="narrow"><Link href="/stall-pos" className="action">بازگشت به صندوق</Link></p>}
+      <ProfileForm user={user} state={state} cashier={cashier} />
     </>
   );
 }

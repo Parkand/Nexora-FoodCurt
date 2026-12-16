@@ -7,9 +7,10 @@ import { testLanding } from "@/domain/test-accounts";
 
 export async function POST(request: Request) {
   try {
-    const user = await actor();
+    const user = await actor(true);
     if (!user)
       return Response.json({ error: "ابتدا وارد شوید" }, { status: 401 });
+    const cashier = "posCashier" in user && user.posCashier === true;
     const origin = request.headers.get("origin");
     insist(
       !origin || new URL(origin).host === request.headers.get("host"),
@@ -55,17 +56,23 @@ export async function POST(request: Request) {
     const file = form.get("image");
     if (file instanceof File && file.size) patch.avatar = await encodeImage(file);
     else if (form.has("remove")) patch.avatar = "";
-    await db.query("UPDATE accounts SET data=data || $1::jsonb WHERE id=$2", [
-      JSON.stringify(patch),
-      user.id,
-    ]);
+    const result = await db.query(
+      `UPDATE accounts SET data=data || $1::jsonb WHERE id=$2 AND (NOT $3::boolean OR (
+        data->>'role'='pos-cashier' AND COALESCE(data->>'disabledAt','')='' AND EXISTS (
+          SELECT 1 FROM stall_pos_cashiers m WHERE m.account_id=accounts.id AND m.active
+        )
+      ))`,
+      [JSON.stringify(patch), user.id, cashier],
+    );
+    if (cashier && result.rowCount !== 1)
+      return Response.json({ error: "دسترسی صندوقدار فعال نیست" }, { status: 403 });
     const state = profileState(Object.assign(user, patch));
     return Response.json({
       ok: true,
       complete: state.complete,
       missing: state.missing,
       phoneRegistered: state.phoneRegistered,
-      next: testLanding[user.role],
+      next: cashier ? "/stall-pos" : testLanding[user.role],
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

@@ -1,4 +1,5 @@
 import {notify} from "../server/notify";
+import { windowsPrintTick } from "../server/windows-print";
 import { central, pushOnce } from "../server/sync";
 import { db, tx, objects } from "../server/db";
 import type { Order, Settings, Stall } from "../domain/types";
@@ -85,3 +86,8 @@ async function loop() {
   setTimeout(loop, 5000);
 }
 void loop();
+async function printLoop(){
+  try { await windowsPrintTick(); } catch { console.error('FoodCurt print queue delivery postponed'); }
+  setTimeout(printLoop,1500);
+}
+if (!central() && process.platform==='win32') void printLoop();

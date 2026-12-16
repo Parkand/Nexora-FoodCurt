@@ -1,0 +1,60 @@
+﻿{
+    "version":  "stall-pos-v2.29",
+    "entries":  [
+                    {
+                        "rel":  "app/api/stall-pos/route.ts",
+                        "old":  "d9ca97a16245dff8fc8f8326897c4c8749779de8919e45264bf2ee6bb7639483",
+                        "new":  "628b05252db4f1a2227192fe1db839945250610494d02b1e3f6b6647283aee25"
+                    },
+                    {
+                        "rel":  "app/stall-pos/settings/page.tsx",
+                        "old":  "f205c09651f6a7f8de9bd162575bb6002aa948a43128278aba3550c205905f9d",
+                        "new":  "42bb5a98f83dac919c4411ab08f1c8ef63db4b8cfb693e885eecf3b342900acc"
+                    },
+                    {
+                        "rel":  "app/stall-people/page.tsx",
+                        "old":  null,
+                        "new":  "b6c8c97fecf616822de7842363a20209e1a834ffdcb6004c177e61e3a476d6da"
+                    },
+                    {
+                        "rel":  "components/stall-pos/CashierSettings.tsx",
+                        "old":  "f23b34af2061a95e49d5382b0306b1a33590af896a789b97fb4216f1f5828873",
+                        "new":  "2922ac804620c5689477b4f162a461bf713c13bced4ac9198483fc9ff971ccb5"
+                    },
+                    {
+                        "rel":  "components/stall-pos/StaffDirectory.tsx",
+                        "old":  null,
+                        "new":  "47660e3187578e18c4354bdf2336396cf6f615221086421d4f990eae68813330"
+                    },
+                    {
+                        "rel":  "components/stall-pos/staff-directory.module.css",
+                        "old":  null,
+                        "new":  "096c2d6f49b016f1c684bcbf0a4f10d3661ffe64bf2b1f6dcaa1202b6f3b4880"
+                    },
+                    {
+                        "rel":  "components/workspace/PanelSidebar.tsx",
+                        "old":  "479cc00e8b57074cd653c6c0a0cabc682f2f6605250721f225894c4dc59b792e",
+                        "new":  "2710f59c3d5fb3d6a9f86d302af76ce1ce6c89d6febbe8c211930979a6c48a59"
+                    },
+                    {
+                        "rel":  "domain/navigation.ts",
+                        "old":  "f35df758d83f4b4a112ab79178075ca83aaee33a91121e1ee0d9e4550d063b4e",
+                        "new":  "fe5de114594878628edd9fa5b3f76da1c4c39aabbff9b89c287dbcdd6b926a99"
+                    },
+                    {
+                        "rel":  "domain/stall-people.ts",
+                        "old":  null,
+                        "new":  "9e751096ecae38b50ece72d8214c304a23dc0668e42e0641e37bdc574b0a76eb"
+                    },
+                    {
+                        "rel":  "server/stall-people.ts",
+                        "old":  null,
+                        "new":  "374225e540c0c2c081390cc42bb945adfe3593992e82389c780459f270526371"
+                    },
+                    {
+                        "rel":  "server/stall-pos.ts",
+                        "old":  "850a0d4f10449a08efa36fd4f8cdcccbe699e17b1c8d6e7983d0c3e290daf2b3",
+                        "new":  "9ceec2cebffd10607c1afbce3a8489c12b5743aebe4b8a1281f9979ee0cedd94"
+                    }
+                ]
+}

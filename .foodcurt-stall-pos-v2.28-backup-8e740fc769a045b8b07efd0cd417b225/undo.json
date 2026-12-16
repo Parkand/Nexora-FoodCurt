@@ -1,0 +1,55 @@
+﻿{
+    "version":  "stall-pos-v2.28",
+    "entries":  [
+                    {
+                        "rel":  "app/api/stall-pos/route.ts",
+                        "old":  "1d420d640c3f2ba8f9ee6b985cb3b6caede5f4c5399624c5b38fc07acd19aa6c",
+                        "new":  "d9ca97a16245dff8fc8f8326897c4c8749779de8919e45264bf2ee6bb7639483"
+                    },
+                    {
+                        "rel":  "app/stall-pos/page.tsx",
+                        "old":  "d52b98e567bd6871cce418441ef9cce6f415e3f5b5245e392fce0b4f0194ed88",
+                        "new":  "4f8286d72a3dbaf4bbe223153b312d31b7eed19c56c7ae81d8f46b3369a174dc"
+                    },
+                    {
+                        "rel":  "app/stall-pos/settings/page.tsx",
+                        "old":  "54492a6e6b87ddde69e94214734cb17abc6d2dc88010b9c083ff4b1ced6fecf1",
+                        "new":  "f205c09651f6a7f8de9bd162575bb6002aa948a43128278aba3550c205905f9d"
+                    },
+                    {
+                        "rel":  "components/access/LoginForm.tsx",
+                        "old":  "1a366c699ebbc402b6ff877a1ff003468a22d2c044c1314b2507c7a086dc59d4",
+                        "new":  "56e3bac158e4cfeac03f04d7e4d684298228901a29931e91d7fdda5748036815"
+                    },
+                    {
+                        "rel":  "components/stall-pos/CashierSettings.tsx",
+                        "old":  null,
+                        "new":  "f23b34af2061a95e49d5382b0306b1a33590af896a789b97fb4216f1f5828873"
+                    },
+                    {
+                        "rel":  "components/stall-pos/StallPos.tsx",
+                        "old":  "35eeeaecc3cfb17a6370d8b17efb7d209fdbebc316f2e09a0fc9807e879c203a",
+                        "new":  "c91e6bb9364e856d85a390bc6e91658f67a7538af95833541d4a66b4b67ddd19"
+                    },
+                    {
+                        "rel":  "db/001.sql",
+                        "old":  "48fb74364b807de973080bc8970b43383289d568d09544387b19029e9a175073",
+                        "new":  "35220e9ea02d39c564f43ad99262891e9f00b210ebfeac0168f77f76790df0e6"
+                    },
+                    {
+                        "rel":  "domain/stall-pos.ts",
+                        "old":  "93c9cdaad4d1f67381fda5087a6e30db0a8879e5176f385a9799647790372d9c",
+                        "new":  "cd1909f1e114ab7f9e5ce5034db2582ea4d1806cfdd508e919e30903f4895d88"
+                    },
+                    {
+                        "rel":  "server/session.ts",
+                        "old":  "c37df3bcfac4448dee7fb1ca9033a2d1e7678dbb8195c857ec19a932710f958c",
+                        "new":  "d041eec35740c2bbca681e78e54c683666cacc29327e763bc6f6598ac8ca4d11"
+                    },
+                    {
+                        "rel":  "server/stall-pos.ts",
+                        "old":  "1953a70893c83bfd7a68c794dc22a4c00d95af788fe12d30cdf9d2de1a2990b5",
+                        "new":  "850a0d4f10449a08efa36fd4f8cdcccbe699e17b1c8d6e7983d0c3e290daf2b3"
+                    }
+                ]
+}

@@ -7,6 +7,7 @@ import { post, number, msg, labels } from "../shared/client";
 import OrderControls, { getOrderActions, orderActionLabel } from "./OrderControls";
 import { getActionVisual, operationsActionSlots } from "./orderActionVisuals";
 import EmptyQueue from "./EmptyQueue";
+import SitePrintPilot from "../operations/SitePrintPilot";
 import courierStyles from "./CourierDialog.module.css";
 import { Bike, Check, CircleHelp, Clock, Package, PackageCheck, RotateCcw, Truck, UserCheck, X } from "lucide-react";
 import { StallMark } from "../stalls/StallPicker";
@@ -44,6 +45,7 @@ export type BoardProps = {
   code?: string;
   seconds: number;
   kitchenCards?: boolean;
+  printSettings?: import('@/domain/print-routing').PrintSettings;
 };
 function InventoryMarkers({ tickets, names, stalls }: { tickets: Ticket[]; names: BoardProps["names"]; stalls: BoardProps["stalls"] }) {
   if (!tickets.length) return null;
@@ -305,6 +307,7 @@ export default function OrderBoard(props: BoardProps) {
                     {courier && order.due && <p>موعد مشترک بسته‌بندی: {new Date(order.due).toLocaleTimeString("fa-IR", { timeZone: "Asia/Tehran" })}</p>}
                     {courier ? courierTickets : tickets}
                     {address}
+                    {operations && !action && props.printSettings && <SitePrintPilot key={order.id} order={order} names={names} settings={props.printSettings} />}
                     {courier ? <section className={`panel order-board-card ${courierStyles.actions}`} aria-label="اقدامات مأموریت">
                       <h2>اقدامات مأموریت</h2>
                       <OrderControls {...props} order={order} onDone={refresh} />

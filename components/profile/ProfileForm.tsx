@@ -1,5 +1,6 @@
 "use client";
 import { toast } from "../shared/client";
+import { useRouter } from "next/navigation";
 import type { Actor } from "@/domain/types";
 import type { ProfileState } from "@/domain/profile";
 import ActionForm from "../shared/ActionForm";
@@ -8,10 +9,13 @@ import { roleNames } from "@/domain/test-accounts";
 export default function ProfileForm({
   user,
   state,
+  cashier = false,
 }: {
   user: Actor;
   state: ProfileState;
+  cashier?: boolean;
 }) {
+  const router = useRouter();
   const nameLabel = user.role === "stall" ? "نام غرفه" : "نام نمایشی";
   return (
     <div className="narrow">
@@ -25,7 +29,8 @@ export default function ProfileForm({
           const data = await result.json();
           if (!result.ok) throw Error(data.error);
           toast("پروفایل ذخیره شد");
-          if (!state.complete && data.complete)
+          if (cashier) router.refresh();
+          else if (!state.complete && data.complete)
             window.location.assign(data.next || "/workspace");
         }}
       >
@@ -36,7 +41,7 @@ export default function ProfileForm({
           <div>
             <b>{user.name}</b>
             <small>
-              {roleNames[user.role]} {user.phone && " · " + user.phone}
+              {cashier ? "صندوقدار" : roleNames[user.role]} {user.phone && " · " + user.phone}
             </small>
           </div>
         </div>

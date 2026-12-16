@@ -1,3 +1,4 @@
+import { queueNewKitchenPrints } from "./site-print";
 import { deliveryQuote } from "./delivery-quote";
 import { readTransferCard } from "./transfer-card";
 import { gatewayEnabled } from "./gateway";
@@ -330,6 +331,7 @@ export async function change(
       order && order.rev === input.rev,
       "فاکتور تغییر کرده؛ دوباره بارگیری کنید",
     );
+    const previousStarts = new Map(order.tickets.map(t => [t.stall, t.started]));
     if (input.action === "rate-receipt") {
       insist(user.role === "manager" && validReceiptRating(input.score), "امتیاز فاکتور باید بین ۱ تا ۵ و توسط مدیر ثبت شود");
       const at = new Date().toISOString();
@@ -465,6 +467,7 @@ export async function change(
           order.id,
         ]);
     }
+    await queueNewKitchenPrints(client, order, previousStarts);
     await client.query("UPDATE orders SET data=$1,rev=$2 WHERE id=$3", [
       order,
       order.rev,

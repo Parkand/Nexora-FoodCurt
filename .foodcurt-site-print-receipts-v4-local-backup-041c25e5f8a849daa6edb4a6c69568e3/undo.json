@@ -1,0 +1,89 @@
+﻿{
+    "version":  "site-print-receipts-v4-local",
+    "entries":  [
+                    {
+                        "rel":  "app/operations/printing/page.tsx",
+                        "old":  "2ba5a6d8cb10662281e6d65d53e6f3018c4722fa66e89386724dc02446f2dc81",
+                        "new":  "27addd60b08ce68536ddd859bfcc478fd09aa308f473e9bc9e7b610233b5dd71",
+                        "source":  "payload/app/operations/printing/page.tsx"
+                    },
+                    {
+                        "rel":  "components/operations/PrintSettingsEditor.tsx",
+                        "old":  "ad6267de0532d06e636534c39b79c84c84c8d2e63bc819bfcb3a02e01df9a00d",
+                        "new":  "70361e027545ffbbb93d902a6cb0eb4d58c3872e73116648aa934416ea0c23f5",
+                        "source":  "payload/components/operations/PrintSettingsEditor.tsx"
+                    },
+                    {
+                        "rel":  "components/operations/QueuedReceipt.tsx",
+                        "old":  "ed260cf95f5817fd2bc074c9916839f323835b200586af41f231e799bda3cc4e",
+                        "new":  "5a2f0b7e3b4c68baf09dd767f08261b5c0aa0e35f2ea1cabe6e1ebc6bb8a9c66",
+                        "source":  "payload/components/operations/QueuedReceipt.tsx"
+                    },
+                    {
+                        "rel":  "components/operations/ReceiptTemplatesEditor.tsx",
+                        "old":  null,
+                        "new":  "48a076a8b4c06342c657a87b3a89a38a79e30a8a955e377fa0d02cdc8622079d",
+                        "source":  "payload/components/operations/ReceiptTemplatesEditor.tsx"
+                    },
+                    {
+                        "rel":  "components/operations/SitePrintPilot.tsx",
+                        "old":  "5a3e72eba9fd588f3a6b0d33b73d14aa8f9716496568ab1eeab870019de40dfb",
+                        "new":  "778bdd5cd69d0f2e7c00decd4711145be8bac5734338cdd2be62c495f3ad7fa2",
+                        "source":  "payload/components/operations/SitePrintPilot.tsx"
+                    },
+                    {
+                        "rel":  "domain/print-job.ts",
+                        "old":  "6e2aa78a82ce4c07cfcdf6b9eb2f6c58ef6ca4b0e7a7fe9ff295c3ba520184c2",
+                        "new":  "de2fa00fd80b452698a8a827e288a6d8a11dad506a5da7f040ba5b965fc48e70",
+                        "source":  "payload/domain/print-job.ts"
+                    },
+                    {
+                        "rel":  "domain/print-routing.ts",
+                        "old":  "bbbd17d2e1c1b227d1ef624f2da79e9cb1178c2df12f2227c7b8dc6d8fe72f7a",
+                        "new":  "fde616813a4e9fc35eda4b8a9f0db5efc26fd02e7a75b1957d806a18ec3a42ec",
+                        "source":  "payload/domain/print-routing.ts"
+                    },
+                    {
+                        "rel":  "domain/receipt-template.ts",
+                        "old":  null,
+                        "new":  "a9398afea2b515305ed9a9a980c8ff9caaa8b443cd86bb2ca9e08e1c0836273a",
+                        "source":  "payload/domain/receipt-template.ts"
+                    },
+                    {
+                        "rel":  "scripts/worker.ts",
+                        "old":  "d24605959d13527d351d4a9705e09444f2626107a0704f569fcbfa29ab1b7846",
+                        "new":  "8bd46dc1523338bce8be85b355598f3090619720e86f0b822c8c21c9e15524b7",
+                        "source":  "payload/scripts/worker.ts"
+                    },
+                    {
+                        "rel":  "server/gateway.ts",
+                        "old":  "b0f4a97131e89981e74917390655d81e0d8d38a3799dfd1b8c3ba8879f4ced8e",
+                        "new":  "c6a70ddce6e3ac05fe3b8b2133529d1b0eff7d056298a0142a2f4882e6d25efb",
+                        "source":  "payload/server/gateway.ts"
+                    },
+                    {
+                        "rel":  "server/orders.ts",
+                        "old":  "08602fd535dcf62a1b1f96d778c05c07d2e796fd980109fdf7d456bbf817efed",
+                        "new":  "43917130891be6209aad3a1f2192dc755027f59673c2a45343b42667424b928b",
+                        "source":  "payload/server/orders.ts"
+                    },
+                    {
+                        "rel":  "server/site-print.ts",
+                        "old":  "bcaed266643927263c8e2ae5cb997be8ef89d5b8162d9c2f25c943cf20132141",
+                        "new":  "2b0233499b5561ce0558577fd0bbf1a2725303a41f249047684684b2ddd57b25",
+                        "source":  "payload/server/site-print.ts"
+                    },
+                    {
+                        "rel":  "server/windows-print.ts",
+                        "old":  null,
+                        "new":  "f6a8b4bcadc235faae3718acfb42e3810668686157f6f67fd617938aa245f5f3",
+                        "source":  "payload/server/windows-print.ts"
+                    },
+                    {
+                        "rel":  "tools/foodcurt-print/Send-Receipt.ps1",
+                        "old":  null,
+                        "new":  "347404e3a664e0e40e938d1d89c9f835309a8a5ecaacaa2b79a3ddf90bcb6239",
+                        "source":  "payload/tools/foodcurt-print/Send-Receipt.ps1"
+                    }
+                ]
+}

@@ -21,7 +21,9 @@ export const metadata = {
   description: "منوی غرفه‌ها و سفارش آنلاین فود هال نکسورا",
 };
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const user=await actor();
+  const session = await actor(true);
+  const cashier = session && "posCashier" in session && session.posCashier === true ? session : null;
+  const user = cashier ? null : session;
   const requestHeaders = await headers();
   const demoSwitch = localDemoSwitchAllowed(isDemo(), {
     host: requestHeaders.get("host"),
@@ -33,6 +35,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         <NetworkState /><ToastHost />
         <StoreShell account={user?.id} demo={isDemo()}
           header={<Header user={user} demo={demoSwitch} />}
+          cashierHeader={cashier && <Header user={cashier} demo={false} cashier />}
           sidebar={user && <PanelSidebar user={user} />}
           footer={<footer className="wrap"><Brand /><span>آشپزخانه‌های مستقل، یک میز مشترک.</span><small dir="ltr">NEXORA · FOOD HALL</small></footer>}>
           {children}
