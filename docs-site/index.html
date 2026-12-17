@@ -1,15 +1,96 @@
 <!doctype html>
 <html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>کتابخانه نکسورا</title>
+<script>document.documentElement.dataset.theme=localStorage.getItem('nx-theme')==='dark'?'dark':'light'</script>
 <style>
-@font-face{font-family:v;src:url(/font)}*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#192c3c;font:16px/1.9 v,Tahoma}header{background:#102d37;color:white;padding:20px 5%;display:flex;align-items:center;justify-content:space-between}header b{font: bold 20px Arial;letter-spacing:4px;color:#76e4ca}main{max-width:1250px;margin:auto;padding:24px 4%}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}a{color:#006854;text-decoration:none;display:block;padding:9px 14px;border-radius:9px}a:hover,.active{background:#e0f4ed}nav .active,.go{background:#086956;color:white}.go:hover{background:#13594d}section{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px}aside,article{border:1px solid #dde4e7;background:white;border-radius:17px;padding:14px}article{padding:3% 5%;overflow-wrap:anywhere}input{width:100%;padding:10px;border:1px solid #bccdd2;border-radius:9px;font:inherit}#list{max-height:65vh;overflow:auto;margin-top:12px}small,code{display:block;color:#546777;font:13px/1.8 Consolas,monospace;direction:ltr;text-align:right}h1{font-size:26px;margin:12px 0}h2{font-size:18px;border-top:1px solid #eee;padding-top:17px}em{color:#996017;font-style:normal;font-size:14px}pre{background:#132e38;color:#dcf7ef;padding:14px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}#status{font-size:13px;color:#90ead6}article a{width:fit-content}p{white-space:pre-wrap} @media(max-width:740px){section{grid-template-columns:1fr}#list{max-height:180px}header b{display:none}}
-.scroll{overflow:auto;max-height:60vh}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;text-align:right;border-bottom:1px solid #dde4e7;min-width:95px;unicode-bidi:plaintext}th{position:sticky;top:0;background:#e0f4ed}td:first-child{min-width:120px}summary{cursor:pointer;font-weight:bold;color:#086956}details{padding:10px 0;border-bottom:1px solid #eee}img{max-width:100%}.flow{margin:12px 0;line-height:3}.flow span{padding:5px 10px;background:#e3f4ef;border-radius:7px;unicode-bidi:isolate;display:inline-block;line-height:1.8}article{min-width:0}pre{max-height:450px;overflow:auto}
+@font-face{font-family:Vazirmatn;src:url(/font)}
+:root{--bg:#fbf9f6;--paper:#fff;--ink:#271e1d;--muted:#766d68;--line:#e8e2dc;--brand:#a21f36;--soft:#f8e9e9;--shadow:0 8px 30px #472b2510;--warning:#92400e;--ok:#166534;color-scheme:light}
+html[data-theme=dark]{--bg:#171414;--paper:#241e1e;--ink:#f9efeb;--muted:#c9bbb7;--line:#483b38;--brand:#fa8191;--soft:#40262a;--shadow:none;--warning:#fed089;--ok:#b7f0c8;color-scheme:dark}
+*{box-sizing:border-box;scrollbar-color:var(--line) transparent;scrollbar-width:thin}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.9 Vazirmatn,Tahoma,sans-serif}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+.wrap,main{width:min(94%,1300px);margin:auto}
+.wrap,.brand,nav,nav a,.search,#status{display:flex;align-items:center;gap:10px}
+.wrap{min-height:78px;gap:22px}
+.brand{line-height:1.15;color:var(--ink);font-size:29px}
+.brand small{font:700 8px/1.5 Arial;letter-spacing:2px;color:inherit}
+.mark{background:#971c32;color:white;font:bold italic 37px/.95 Georgia;width:45px;height:45px;border-radius:14px 4px;display:grid;place-items:center;position:relative}
+.mark span{position:absolute;font-size:10px;left:4px;top:4px}
+.heading{padding-inline-start:20px;border-inline-start:1px solid var(--line);font-size:17px}
+#status{margin-inline-start:auto;color:var(--muted);font-size:13px;gap:6px}
+#status:before{content:"";width:7px;height:7px;background:var(--ok);border-radius:50%}
+#status.offline:before{background:var(--warning)}
+button,nav a,.go,.search{border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+button{padding:9px;cursor:pointer;display:grid;place-items:center}
+svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme=dark] .moon,html[data-theme=light] .sun{display:none}
+nav{flex-wrap:wrap;margin:24px 0 18px}
+nav a,.go{padding:7px 14px;white-space:nowrap}
+nav b{background:var(--bg);border-radius:6px;font-size:13px;padding:0 7px}
+nav .active,.go{background:#961e35;color:white;border-color:transparent}
+nav .active b{background:#ffffff26}
+a{text-decoration:none;color:var(--brand)}
+button:hover,nav a:hover,.search:focus-within{border-color:var(--brand)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+section{display:grid;grid-template-columns:clamp(240px,25vw,310px) minmax(0,1fr);align-items:start;gap:20px;padding-bottom:32px}
+aside,article{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);min-width:0}
+aside{padding:14px;position:sticky;top:14px}
+.search{padding:8px 12px;color:var(--muted);background:var(--bg)}
+input{font:inherit;width:100%;min-width:0;border:0;background:none;color:var(--ink)}
+input:focus-visible{outline:0}
+#list{max-height:calc(100dvh - 235px);overflow:auto;margin-top:12px;min-height:120px}
+#list a,article a{display:block;padding:9px 12px;border-radius:10px;overflow-wrap:anywhere}
+#list a{color:var(--ink);border-inline-start:3px solid transparent}
+#list a.active{border-color:var(--brand);color:var(--brand);font-weight:bold}
+#list a:hover,#list a.active,article a:not(.go):hover,th,.flow span{background:var(--soft)}
+small,code{display:block;color:var(--muted);font:13px/1.75 Consolas,monospace;direction:ltr;text-align:right}
+article{padding:clamp(18px,3vw,38px);overflow-wrap:anywhere}
+article a{width:fit-content;max-width:100%}
+article .go:hover{background:#79152a}
+h1{font-size:clamp(21px,2.4vw,28px);margin:0 0 3px}
+h1:before{content:"";display:inline-block;width:5px;height:1em;background:var(--brand);border-radius:4px;vertical-align:middle;margin-inline-end:10px}
+h2{font-size:18px;border-top:1px solid var(--line);padding-top:18px;margin:22px 0 10px}
+em{color:var(--warning);font-style:normal;font-size:14px}
+p,pre{white-space:pre-wrap}
+pre{background:#271e1d;color:#f9efeb;padding:16px;border-radius:12px;max-height:450px;overflow:auto}
+.scroll{overflow:auto;max-height:60vh;margin:16px 0;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:10px;text-align:right;border-bottom:1px solid var(--line);min-width:95px;unicode-bidi:plaintext}
+th{position:sticky;top:0;color:var(--brand)}
+td:first-child{min-width:120px}
+summary{cursor:pointer;font-weight:bold;color:var(--brand)}
+details{padding:13px 0;border-bottom:1px solid var(--line)}
+img{max-width:100%;border-radius:12px}
+.flow{margin:12px 0;line-height:3}
+.flow span{padding:5px 10px;border-radius:8px;unicode-bidi:isolate;display:inline-block;line-height:1.8}
+@media(max-width:780px){
+ .wrap{gap:12px;min-height:68px}.heading{font-size:15px;padding-inline-start:12px}
+ section{grid-template-columns:1fr;gap:14px}aside{position:static;padding:10px}
+ #list{min-height:0;max-height:154px}#list a{padding:5px 10px}
+ nav{margin:15px 0;gap:7px}nav a{font-size:14px;padding:6px 10px}
+}
+@media(max-width:540px){
+ .wrap{flex-wrap:wrap;padding:12px 0;gap:6px 12px}.brand{font-size:23px}
+ #status{order:4;width:100%;font-size:12px}button{margin-inline-start:auto}
+ .heading{font-size:14px}.brand small{letter-spacing:1px}.mark{width:38px;height:38px;font-size:31px}
+}
 </style>
-<header><strong>کتابخانه فنی نکسورا</strong><span id="status">در حال اتصال…</span><b>NEXORA</b></header>
-<main><nav></nav><section><aside><input type="search" placeholder="جست‌وجو در این بخش…" aria-label="جست‌وجو"><div id="list"></div></aside><article></article></section></main>
+<header><div class="wrap">
+<a class="brand" href="#pages"><span class="mark">N<span>✦</span></span><span><strong>نکسورا</strong><small>NEXORA FOOD HALL</small></span></a>
+<strong class="heading">کتابخانه فنی نکسورا</strong><span id="status" role="status">در حال اتصال…</span>
+<button id="theme" aria-label="تغییر تم" title="تغییر تم">
+<svg class="moon" viewBox="0 0 24 24"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
+<svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+</button></div></header>
+<main><nav aria-label="بخش‌های مستندات"></nav><section><aside><label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="جست‌وجو در این بخش…" aria-label="جست‌وجو"></label><div id="list"></div></aside><article></article></section></main>
 <script src="/views.js"></script>
 <script>
 const find=selector=>document.querySelector(selector), field=find('input'), panel=find('article');
+find('#theme').onclick=()=>{
+ const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ document.documentElement.dataset.theme=theme;
+ localStorage.setItem('nx-theme',theme);
+};
 const labels={pages:'صفحات',docs:'اسناد',tables:'پایگاه داده',api:'API',types:'مدل‌ها',maps:'نقشه‌ها و آزمون'};
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const number=value=>value.toLocaleString('fa-IR');
@@ -22,7 +103,7 @@ function render(){
  if(!data)return;
  const [tab,id]=location.hash.slice(1).split(':');
  const group=Object.hasOwn(labels,tab)?tab:'pages';
- find('nav').innerHTML=Object.keys(labels).map(name=>'<a class="'+(name===group?'active':'')+'" href="#'+name+'">'+labels[name]+' · '+number(data[name].length)+'</a>').join('');
+ find('nav').innerHTML='<a href="/install">راهنمای نصب و راه‌اندازی</a>'+Object.keys(labels).map(name=>'<a class="'+(name===group?'active':'')+'" href="#'+name+'">'+labels[name]+' <b>'+number(data[name].length)+'</b></a>').join('');
  const items=data[group].filter(item=>[item.title,item.name,key(item),item.body,item.sql,item.summary,item.guide?.summary,JSON.stringify(item.fields),JSON.stringify(item.branches)].join(' ').toLowerCase().includes(field.value.trim().toLowerCase()));
  const item=items.find(entry=>encodeURIComponent(key(entry))===id)||(!id||field.value?items[0]:undefined);
  find('#list').innerHTML=items.map(entry=>link(group,entry,item===entry)).join('');
@@ -60,8 +141,9 @@ async function refresh(){
    if(!response.ok)throw Error();
    const raw=await response.text();
    if(raw!==previous){data=JSON.parse(raw);render();previous=raw}
-   find('#status').textContent='● همگام با فایل‌های محلی';
- }catch{find('#status').textContent='اتصال قطع است؛ اطلاعات ممکن است قدیمی باشد'}
+   find('#status').classList.remove('offline');
+   find('#status').textContent='همگام با فایل‌های محلی';
+ }catch{find('#status').classList.add('offline');find('#status').textContent='اتصال قطع است؛ اطلاعات ممکن است قدیمی باشد'}
  setTimeout(refresh,3000);
 }
 refresh();

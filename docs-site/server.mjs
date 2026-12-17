@@ -93,6 +93,7 @@ function catalog(){
 }
 const assets = {"/":["docs-site/index.html","text/html; charset=utf-8"],"/font":["node_modules/@fontsource/vazirmatn/files/vazirmatn-arabic-400-normal.woff2","font/woff2"]};
 let cache;
+assets["/install"]=["docs-site/install.html","text/html; charset=utf-8"];
 assets["/views.js"]=["docs-site/views.js","text/javascript; charset=utf-8"];
 let timer;
 function rebuild(){
