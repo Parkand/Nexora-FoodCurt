@@ -22,11 +22,14 @@ function render(){
  const group=Object.hasOwn(labels,tab)?tab:'pages';
  find('nav').innerHTML=Object.keys(labels).map(name=>'<a class="'+(name===group?'active':'')+'" href="#'+name+'">'+labels[name]+' · '+number(data[name].length)+'</a>').join('');
  const items=data[group].filter(item=>[item.title,key(item),item.body,item.sql].join(' ').toLowerCase().includes(field.value.trim().toLowerCase()));
- const item=items.find(entry=>encodeURIComponent(key(entry))===id)||items[0];
+ const item=items.find(entry=>encodeURIComponent(key(entry))===id)||(!id||field.value?items[0]:undefined);
  find('#list').innerHTML=items.map(entry=>link(group,entry,item===entry)).join('');
  if(!item){panel.textContent='نتیجه‌ای پیدا نشد.';return}
  let html='<h1>'+title(item)+'</h1><code>'+esc(item.file||item.source)+'</code>';
  if(group==='pages'){
+   const current=item.history[0];
+   html+='<h2>شناسنامه خودکار</h2><p>'+esc(current.text)+'</p>';
+   if(current.draft)html+='<h2>پیش‌نویس هوش مصنوعی · نیازمند بازبینی</h2><p>'+esc(current.draft)+'</p>';
    const docs=data.docs.filter(doc=>related(doc,item));
    const specific=docs.filter(doc=>!doc.routes.includes('*'));
    html+='<p>شناسه نسخه صفحه و وابستگی‌ها: <bdi>'+item.hash+'</bdi></p><a class="go" target="_blank" rel="noopener" href="http://127.0.0.1:3000'+esc(item.route)+'">مشاهده در فودکورت ↗</a><h2>اسناد مرتبط</h2>';
@@ -37,6 +40,13 @@ function render(){
    html+='<details open><summary>صفحات مرتبط</summary>'+data.pages.filter(page=>related(item,page)).map(page=>link('pages',page)).join('')+'</details>';
    html+=item.body.split(/\r?\n/).filter(line=>!line.startsWith('# ')).map(line=>line.startsWith('##')?'<h2>'+esc(line.replace(/^#+ /,''))+'</h2>':'<p>'+esc(line)+'</p>').join('');
  }else html+='<p>تعریف اولیه جدول در سورس؛ تغییرات بعدی و وضعیت سرور زنده را شامل نمی‌شود.</p><pre dir="ltr">'+esc(item.sql)+'</pre>';
+ if(item.history){
+   html+='<h2>تاریخچه نسخه‌ها · '+number(item.history.length)+'</h2>';
+   html+=item.history.map((version,index)=>'<details><summary style="cursor:pointer">'+
+     (index===0?'نسخه فعلی':'نسخه '+number(item.history.length-index))+' · '+
+     new Date(version.at).toLocaleString('fa-IR')+'</summary><code>'+esc(version.hash)+'</code><p>'+
+     esc(version.text)+'</p>'+(version.draft?'<p>'+esc(version.draft)+'</p>':'')+'</details>').join('');
+ }
  panel.innerHTML=html;
 }
 field.oninput=render;

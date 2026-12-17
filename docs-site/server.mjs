@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { posix } from "node:path";
 import ts from "typescript";
+import { archive, describe } from "./history.mjs";
 
 process.chdir(fileURLToPath(new URL("../",import.meta.url)));
 const read = file => readFileSync(file,"utf8");
@@ -49,12 +50,23 @@ function catalog(){
       name:match[1],source:file+":"+sql.slice(0,match.index).split("\n").length,sql:match[0]
     }));
   });
+  for(const doc of docs) doc.history=archive(doc);
+  for(const page of pages) page.history=describe(page,read(page.file),()=>{cache=undefined});
   return JSON.stringify({pages,docs,tables});
 }
 const assets = {"/":["docs-site/index.html","text/html; charset=utf-8"],"/font":["node_modules/@fontsource/vazirmatn/files/vazirmatn-arabic-400-normal.woff2","font/woff2"]};
 let cache;
+let timer;
+function rebuild(){
+  cache=undefined;
+  try{cache=catalog()}catch(error){console.error(error.message)}
+}
 for(const dir of ["app","components","server","domain","db","docs","docs-site"])
-  watch(dir,{recursive:true},()=>{cache=undefined});
+  watch(dir,{recursive:true},()=>{
+    clearTimeout(timer);
+    timer=setTimeout(rebuild,450);
+  });
+rebuild();
 createServer((req,res)=>{
   res.setHeader("Cache-Control","no-store");
   if(req.headers.host!=="127.0.0.1:4310" || req.method!=="GET") return res.writeHead(403).end();
