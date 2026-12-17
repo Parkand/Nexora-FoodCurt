@@ -6,6 +6,7 @@
     "node": ">=24.0.0 <25"
   },
   "scripts": {
+    "docs": "node docs-site/server.mjs",
     "dev": "node scripts/local.mjs",
     "dev:external": "next dev --webpack",
     "build": "next build --webpack",

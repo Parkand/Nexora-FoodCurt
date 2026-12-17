@@ -1,0 +1,9 @@
+{
+  "docs/admin-panel-progress.md": ["/admin","/workspace","/settings","/stalls","/people"],
+  "docs/admin-people-delivery.md": ["/people","/stall-people"],
+  "docs/admin-step-2-local-demo.md": ["/login","/workspace"],
+  "docs/deployment.md": ["/settings/printing","/operations/printing","/login","/cart"],
+  "docs/open-decisions.md": ["/finance","/statements","/courier","/operations","/operations/history","/kitchen","/admin/location","/cart"],
+  "docs/verification.md": ["/","/cart","/login","/kitchen","/operations","/finance","/tracking","/courier"],
+  "docs/design/ui-rules.md": ["*"]
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>کتابخانه نکسورا</title>
+<style>
+@font-face{font-family:v;src:url(/font)}*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#192c3c;font:16px/1.9 v,Tahoma}header{background:#102d37;color:white;padding:20px 5%;display:flex;align-items:center;justify-content:space-between}header b{font: bold 20px Arial;letter-spacing:4px;color:#76e4ca}main{max-width:1250px;margin:auto;padding:24px 4%}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}a{color:#006854;text-decoration:none;display:block;padding:9px 14px;border-radius:9px}a:hover,.active{background:#e0f4ed}nav .active,.go{background:#086956;color:white}.go:hover{background:#13594d}section{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px}aside,article{border:1px solid #dde4e7;background:white;border-radius:17px;padding:14px}article{padding:3% 5%;overflow-wrap:anywhere}input{width:100%;padding:10px;border:1px solid #bccdd2;border-radius:9px;font:inherit}#list{max-height:65vh;overflow:auto;margin-top:12px}small,code{display:block;color:#546777;font:13px/1.8 Consolas,monospace;direction:ltr;text-align:right}h1{font-size:26px;margin:12px 0}h2{font-size:18px;border-top:1px solid #eee;padding-top:17px}em{color:#996017;font-style:normal;font-size:14px}pre{background:#132e38;color:#dcf7ef;padding:14px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}#status{font-size:13px;color:#90ead6}article a{width:fit-content}p{white-space:pre-wrap} @media(max-width:740px){section{grid-template-columns:1fr}#list{max-height:180px}header b{display:none}}
+</style>
+<header><strong>کتابخانه فنی نکسورا</strong><span id="status">در حال اتصال…</span><b>NEXORA</b></header>
+<main><nav></nav><section><aside><input type="search" placeholder="جست‌وجو در این بخش…" aria-label="جست‌وجو"><div id="list"></div></aside><article></article></section></main>
+<script>
+const find=selector=>document.querySelector(selector), field=find('input'), panel=find('article');
+const labels={pages:'صفحات',docs:'اسناد',tables:'پایگاه داده'};
+const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const number=value=>value.toLocaleString('fa-IR');
+const key=item=>item.route||item.file||item.name;
+const title=item=>esc(item.title||item.name);
+const link=(group,item,active=false)=>'<a class="'+(active?'active':'')+'" href="#'+group+':'+encodeURIComponent(key(item))+'">'+title(item)+'<small>'+esc(key(item))+'</small></a>';
+const related=(doc,page)=>doc.routes.includes('*')||doc.routes.includes(page.route);
+let data,previous;
+function render(){
+ if(!data)return;
+ const [tab,id]=location.hash.slice(1).split(':');
+ const group=Object.hasOwn(labels,tab)?tab:'pages';
+ find('nav').innerHTML=Object.keys(labels).map(name=>'<a class="'+(name===group?'active':'')+'" href="#'+name+'">'+labels[name]+' · '+number(data[name].length)+'</a>').join('');
+ const items=data[group].filter(item=>[item.title,key(item),item.body,item.sql].join(' ').toLowerCase().includes(field.value.trim().toLowerCase()));
+ const item=items.find(entry=>encodeURIComponent(key(entry))===id)||items[0];
+ find('#list').innerHTML=items.map(entry=>link(group,entry,item===entry)).join('');
+ if(!item){panel.textContent='نتیجه‌ای پیدا نشد.';return}
+ let html='<h1>'+title(item)+'</h1><code>'+esc(item.file||item.source)+'</code>';
+ if(group==='pages'){
+   const docs=data.docs.filter(doc=>related(doc,item));
+   const specific=docs.filter(doc=>!doc.routes.includes('*'));
+   html+='<p>شناسه نسخه صفحه و وابستگی‌ها: <bdi>'+item.hash+'</bdi></p><a class="go" target="_blank" rel="noopener" href="http://127.0.0.1:3000'+esc(item.route)+'">مشاهده در فودکورت ↗</a><h2>اسناد مرتبط</h2>';
+   if(!specific.length)html+='<em>هنوز سند اختصاصی متصل نشده است.</em>';
+   html+=docs.map(doc=>link('docs',doc)+(doc.routes.includes('*')?'راهنمای عمومی':doc.date<item.date?'<em>کد جدیدتر از سند است؛ نیازمند بازبینی</em>':'')).join('');
+   html+='<h2>وابستگی‌های مستقیم محلی</h2>'+item.direct.map(path=>'<code>'+esc(path)+'</code>').join('')+'<p>مجموع وابستگی‌های مستقیم و غیرمستقیم: '+number(item.count)+'</p>';
+ }else if(group==='docs'){
+   html+='<details open><summary>صفحات مرتبط</summary>'+data.pages.filter(page=>related(item,page)).map(page=>link('pages',page)).join('')+'</details>';
+   html+=item.body.split(/\r?\n/).filter(line=>!line.startsWith('# ')).map(line=>line.startsWith('##')?'<h2>'+esc(line.replace(/^#+ /,''))+'</h2>':'<p>'+esc(line)+'</p>').join('');
+ }else html+='<p>تعریف اولیه جدول در سورس؛ تغییرات بعدی و وضعیت سرور زنده را شامل نمی‌شود.</p><pre dir="ltr">'+esc(item.sql)+'</pre>';
+ panel.innerHTML=html;
+}
+field.oninput=render;
+onhashchange=()=>{field.value='';render();window.scrollTo(0,0)};
+async function refresh(){
+ try{
+   const response=await fetch('/catalog');
+   if(!response.ok)throw Error();
+   const raw=await response.text();
+   if(raw!==previous){data=JSON.parse(raw);render();previous=raw}
+   find('#status').textContent='● همگام با فایل‌های محلی';
+ }catch{find('#status').textContent='اتصال قطع است؛ اطلاعات ممکن است قدیمی باشد'}
+ setTimeout(refresh,3000);
+}
+refresh();
+</script></html>
