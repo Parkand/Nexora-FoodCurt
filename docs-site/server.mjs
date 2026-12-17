@@ -8,6 +8,7 @@ import { archive, describe } from "./history.mjs";
 import { controls, endpoint, models, modelFields, sqlReferences } from "./extract.mjs";
 import { dictionary, relations } from "./dictionary.mjs";
 import { existsSync } from "node:fs";
+import { coverage, verify } from "./health.mjs";
 
 process.chdir(fileURLToPath(new URL("../",import.meta.url)));
 const read = file => readFileSync(file,"utf8");
@@ -69,7 +70,7 @@ function catalog(){
     const refs=[...seen].filter(path=>path.endsWith(".tsx"));
     for(const ref of refs)if(!widgets.has(ref))widgets.set(ref,controls(ref));
     const deps = [...seen].sort();
-    return {file,route,title:titles[route]??route,direct,count:deps.length-1,guide,image,refs,
+    return {file,route,title:titles[route]??route,direct,count:deps.length-1,guide,image,refs,redirect:guide.roles.includes("redirect")||route==="/admin/location",
       date:Math.max(...deps.map(path=>graph.get(path).date)),
       hash:digest(deps.map(path=>path+graph.get(path).hash).join("\n")+JSON.stringify(guide))};
   });
@@ -131,19 +132,30 @@ const assets = {"/":["docs-site/index.html","text/html; charset=utf-8"],"/font":
 let cache;
 assets["/install"]=["docs-site/install.html","text/html; charset=utf-8"];
 assets["/views.js"]=["docs-site/views.js","text/javascript; charset=utf-8"];
-let timer;
+let timer, running=false, pending=false, result;
+function publish(snapshot){
+  snapshot.health=[{name:"overview",title:"سلامت مستندات",...coverage(snapshot,validate(snapshot)),result,running}];
+  cache=JSON.stringify(snapshot);
+}
+async function checkTests(){
+  if(running){pending=true;return}
+  running=true;
+  do{
+    pending=false;
+    result=await verify();
+  }while(pending);
+  running=false;
+  if(cache){
+    const snapshot=JSON.parse(cache);
+    Object.assign(snapshot.health[0],{result,running});
+    cache=JSON.stringify(snapshot);
+  }
+}
 function rebuild(){
   cache=undefined;
-  try{cache=catalog()}catch(error){console.error(error.message)}
+  try{publish(JSON.parse(catalog()))}catch(error){console.error(error.message)}
 }
-for(const dir of ["app","components","server","domain","db","docs","docs-site"])
-  watch(dir,{recursive:true},()=>{
-    clearTimeout(timer);
-    timer=setTimeout(rebuild,450);
-  });
-rebuild();
-if(process.argv.includes("--check")){
-  const {pages,docs,tables,api,types,widgets}=JSON.parse(cache);
+function validate({pages,docs,tables,api,types}){
   const errors=[];
   for(const page of pages){
     if(!page.guide.roles.length||!docs.some(doc=>doc.file==="guide:"+page.route))errors.push(page.route);
@@ -164,19 +176,41 @@ if(process.argv.includes("--check")){
   for(const [name,path] of [["Order","tickets[].lines[].qty"],["Statement","rows[].detail[].share"],["PosReceipt","lines[].qty"]]){
     if(!types.find(type=>type.name===name)?.fields.some(row=>row[0]===path))errors.push(name+"."+path);
   }
-  console.log({operations:actions.length,modelPaths:types.reduce((sum,type)=>sum+type.fields.length,0)});
   for(const item of [...api,...docs])for(const route of item.routes)if(route!=="*"&&!pages.some(page=>page.route===route))errors.push(route);
   const columns=tables.flatMap(table=>table.fields);
   for(const column of columns)if(column[1]==="نیازمند تعریف")errors.push(column[0]);
+  return errors;
+}
+if(process.argv.includes("--check")){
+  const snapshot=JSON.parse(catalog());
+  const {pages,docs,tables,api,types,widgets}=snapshot;
+  const errors=validate(snapshot);
+  const health=coverage(snapshot,errors);
+  const columns=tables.flatMap(table=>table.fields);
+  console.log({operations:api.flatMap(item=>item.actions).length,modelPaths:types.reduce((sum,type)=>sum+type.fields.length,0),metrics:health.metrics,stale:health.stale.length,gaps:health.gaps.length});
   console.log({pages:pages.length,docs:docs.length,tables:tables.length,columns:columns.length,api:api.length,types:types.length,controls:Object.values(widgets).flat().length,images:pages.filter(page=>page.image).length,errors});
   process.exit(errors.length?1:0);
 }
+let needsTests=false;
+for(const dir of ["app","components","server","domain","db","docs","docs-site","tests",".data"].filter(dir=>existsSync(dir)))
+  watch(dir,{recursive:true},(_,file)=>{
+    if(dir===".data"&&!/^(docs-photos|help-center\.jpg)/.test(file??""))return;
+    needsTests ||= !["docs",".data"].includes(dir);
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      if(needsTests)void checkTests();
+      needsTests=false;
+      rebuild();
+    },800);
+  });
+void checkTests();
+rebuild();
 createServer((req,res)=>{
   res.setHeader("Cache-Control","no-store");
   if(req.headers.host!=="127.0.0.1:4310" || req.method!=="GET") return res.writeHead(403).end();
   try{
     if(req.url==="/catalog"){
-      cache ??= catalog();
+      if(!cache)publish(JSON.parse(catalog()));
       return res.writeHead(200,{"Content-Type":"application/json"}).end(cache);
     }
     if(!Object.hasOwn(assets,req.url)) return res.writeHead(404).end();

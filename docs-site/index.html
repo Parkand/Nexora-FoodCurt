@@ -7,6 +7,14 @@
 :root{--bg:#fbf9f6;--paper:#fff;--ink:#271e1d;--muted:#766d68;--line:#e8e2dc;--brand:#a21f36;--soft:#f8e9e9;--shadow:0 8px 30px #472b2510;--warning:#92400e;--ok:#166534;color-scheme:light}
 html[data-theme=dark]{--bg:#171414;--paper:#241e1e;--ink:#f9efeb;--muted:#c9bbb7;--line:#483b38;--brand:#fa8191;--soft:#40262a;--shadow:none;--warning:#fed089;--ok:#b7f0c8;color-scheme:dark}
 *{box-sizing:border-box;scrollbar-color:var(--line) transparent;scrollbar-width:thin}
+.health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:12px;margin-block:18px}
+.health-grid>div{padding:15px;background:var(--bg);border:1px solid var(--line);border-radius:14px;display:grid;gap:6px}
+.health-grid strong{font-size:23px;color:var(--ok)}
+.health-grid small{color:var(--muted)}
+.health-grid progress{width:100%;accent-color:var(--ok);height:9px}
+.health-grid .attention strong{color:var(--warning)}
+.health-grid .attention progress{accent-color:var(--warning)}
+.scroll svg[aria-label]{width:800px;height:auto;fill:currentColor;stroke:none}
 body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.9 Vazirmatn,Tahoma,sans-serif}
 header{background:var(--paper);border-bottom:1px solid var(--line)}
 .wrap,main{width:min(94%,1300px);margin:auto}
@@ -91,7 +99,7 @@ find('#theme').onclick=()=>{
  document.documentElement.dataset.theme=theme;
  localStorage.setItem('nx-theme',theme);
 };
-const labels={pages:'صفحات',docs:'اسناد',tables:'پایگاه داده',api:'API',types:'مدل‌ها',maps:'نقشه‌ها و آزمون'};
+const labels={health:'سلامت مستندات',pages:'صفحات',docs:'اسناد',tables:'پایگاه داده',api:'API',types:'مدل‌ها',maps:'نقشه‌ها و آزمون'};
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const number=value=>value.toLocaleString('fa-IR');
 const key=item=>item.route||item.file||item.name;
@@ -109,7 +117,9 @@ function render(){
  find('#list').innerHTML=items.map(entry=>link(group,entry,item===entry)).join('');
  if(!item){panel.textContent='نتیجه‌ای پیدا نشد.';return}
  let html='<h1>'+title(item)+'</h1><code>'+esc(item.file||item.source||item.name)+'</code>';
- if(group==='pages'){
+ if(group==='health'){
+   html='<h1>'+title(item)+'</h1>'+healthView(item);
+ }else if(group==='pages'){
    html+=detailsFor(item);
    const current=item.history[0];
    html+='<h2>شناسنامه خودکار</h2><p>'+esc(current.text)+'</p>';

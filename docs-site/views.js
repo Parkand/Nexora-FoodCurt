@@ -20,6 +20,29 @@ function diagram(){
  });
  return '<p>سمت چپ رکورد ارجاع‌دهنده است. خط پیوسته کلید خارجی و خط‌چین رابطه منطقی است. * یعنی چندین رکورد. تعدادهای منطقی بیانگر الگوی داده‌اند و تضمین پایگاه داده نیستند.</p><div class="scroll"><svg dir="ltr" direction="ltr" width="800" height="'+rows.length*78+'" text-anchor="middle" fill="currentColor" font-size="14" aria-label="نمودار ارتباط جداول">'+rows.join('')+'</svg></div><h2>جداول بدون رابطه ثبت‌شده</h2>'+data.tables.filter(table=>!connected.has(table.name)).map(table=>link('tables',table)).join('');
 }
+function healthView(item){
+ const jump=(group,id,label=id)=>'<a href="#'+group+':'+encodeURIComponent(id)+'">'+esc(label)+'</a>';
+ const {metrics,stale,gaps,errors,trace,result,running}=item;
+ const cards=metrics.map(({title,done,total})=>{
+   const percent=total?number(Math.floor(100*done/total))+'٪':'بدون داده';
+   return '<div class="'+(total&&done===total?'':'attention')+'">'+esc(title)+'<strong>'+percent+'</strong><progress aria-label="'+esc(title)+'" value="'+done+'" max="'+(total||1)+'"></progress><small>'+number(done)+' از '+number(total)+'</small></div>';
+ }).join('');
+ const checks=running||!result?'<p role="status">آزمون‌ها و بررسی نوع داده‌ها در حال اجرا هستند…</p>':
+   '<p>آخرین اجرا: '+new Date(result.at).toLocaleString('fa-IR')+'</p>'+
+   '<p>آزمون‌ها: '+number(result.pass)+' موفق از '+number(result.total)+' · '+(result.tests?'موفق':'ناموفق یا ناتمام')+
+   ' | بررسی TypeScript: '+(result.types?'موفق':'ناموفق')+'</p>'+
+   (result.failures.length?block(result.failures.join('\n')):'')+(result.diagnostics.length?block(result.diagnostics.join('\n')):'');
+ return '<p>پوشش ساختاری بر اساس فایل‌های فعلی است. تکمیل یک شاخص به معنی تأیید محتوای آن یا اجرای همه سناریوها نیست.</p>'+
+   '<div class="health-grid">'+cards+'</div><h2>نتیجه بررسی‌ها</h2>'+checks+
+   (errors.length?fold('خطاهای ساختاری · '+number(errors.length),block(errors.join('\n'))):'<p>خطای ساختاری پیدا نشد.</p>')+
+   fold('موارد ناقص · '+number(gaps.length),gaps.map(gap=>'<p>'+esc(gap.title)+' · '+jump(gap.group,gap.key)+'</p>').join('')||'موردی در شاخص‌های بالا پیدا نشد.')+
+   fold('اسناد نیازمند بازبینی · '+number(stale.length),'<p>زمان تغییر صفحه یا وابستگی آن جدیدتر از سند است. تاریخ فایل به‌تنهایی نشانه خطای محتوا نیست.</p>'+stale.map(doc=>'<p>'+jump('docs',doc.file,doc.title)+' · '+new Date(doc.date).toLocaleDateString('fa-IR')+'<br>'+doc.routes.map(route=>jump('pages',route)).join(' · ')+'</p>').join(''))+
+   fold('عملیات بدون شاهد مستقیم SQL · '+number(trace.length),'<p>بعضی عملیات به پایگاه داده نیاز ندارند یا تابع واسط دارند.</p>'+trace.map(action=>jump('api',action.route,action.route+' · '+action.name)).join('<br>'))+
+   fold('کنترل‌های بدون ردگیری تابع · '+number(item.untraced)+' از '+number(item.controls),'<p>کنترل محلی ممکن است به درخواست سرور نیاز نداشته باشد. این شمارش بر اساس فایل یکتا است.</p>'+Object.entries(data.widgets).map(([file,rows])=>{
+     const missing=rows.filter(row=>row[6]==='—');
+     return missing.length?fold(file+' · '+number(missing.length),grid(['عنوان','مرجع'],missing.map(row=>[row[1],row[5]]))):'';
+   }).join(''));
+}
 function maps(item){
  const actions=data.api.flatMap(api=>api.actions??[]);
  if(item.name==='access')return fold('مجوز و محدوده عملیات',operationsTable(actions))+'<p>مجوز ورود به صفحه بر اساس کد؛ مجوز عملیات ممکن است محدودتر باشد. مسیرهای انتقالی در مقصد کنترل می‌شوند. نمای فروشگاه برای کارکنان با storefront=1 ممکن است.</p>'+grid(['صفحه',...Object.values(roles)],data.pages.map(page=>[page.route,...Object.keys(roles).map(role=>page.guide.roles.includes('redirect')?'↪':groupRoles(page).includes(role)?'✓':'—')]));

@@ -21,7 +21,13 @@ test("legacy cover remains first and duplicate, external or oversized galleries 
   assert.equal(validDishImages(["https://example.invalid/p.png"]), false);
 });
 test("receipt reasons distinguish delivery and legacy cancellations, ratings are whole stars", () => {
-  const order = {dispatch:"cancelled", audit:[{action:"cancel",note:"آزمایشی"}], tickets:[]} as Order;
+  const created = "2026-02-01T12:00:00Z";
+  const order: Order = {
+    id:"sample", code:"A1", token:"sample", customer:"مشتری", phone:"", address:"", zone:"",
+    mode:"pickup", created, rev:2, method:"cashier", paid:false, paidAmount:0, formal:false,
+    restricted:false, quoteUntil:null, fee:0, total:0, tickets:[], hold:"", dispatch:"cancelled",
+    audit:[{action:"cancel",note:"آزمایشی",at:created,by:"manager"}],
+  };
   assert.equal(receiptStatusReason(order), "آزمایشی");
   assert.equal(receiptStatusReason({...order, dispatch:"delivered"}), "");
   assert.deepEqual([0,1,3.5,5,6,"5"].map(validReceiptRating), [false,true,false,true,false,false]);

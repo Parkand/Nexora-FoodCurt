@@ -10,7 +10,7 @@ const load = createRequire(resolve('package.json'));
 const { render } = load('./tools/foodcurt-pdfme/render.cjs');
 const sample = (kind: string) => JSON.parse(readFileSync(`public/foodcurt-pdfme/approved-v9/${kind}-Delivery-New.json`, 'utf8'));
 const created = '2026-12-16T12:34:00Z';
-const receipt: PosReceipt = { code: 'P-1234567890ABCDEF', created, operator: 'private', mode: 'phone', phone: 'PRIVATE_PHONE', address: 'PRIVATE_ADDRESS', zone: 'private', deliveryNote: 'private', fee: 7000, discount: 10, cash: 9000, card: 1000, subtotal: 20000, deduction: 2000, total: 25000, lines: [{ id: 'x', title: 'Fresh Soup', qty: 2, price: 10000, note: 'private' }] };
+const receipt: PosReceipt = { code: 'P-1234567890ABCDEF', created, operator: 'private', mode: 'phone', phone: 'PRIVATE_PHONE', address: 'PRIVATE_ADDRESS', zone: 'private', deliveryNote: 'private', fee: 7000, number: 1, businessDay: '2026-12-16', cash: 9000, card: 1000, subtotal: 20000, deduction: 2000, total: 25000, lines: [{ id: 'x', title: 'Fresh Soup', qty: 2, price: 10000, note: 'private' }] };
 const booth = boothPreview('Test Booth', receipt);
 assert.deepEqual(booth.totals.map(r => r[1]), ['20,000','2,000','7,000','25,000','10,000','15,000']);
 assert.match(boothPreview('Test Booth', {...receipt, mode: 'counter'}).status, /ثبت نشده/);
