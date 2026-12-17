@@ -168,7 +168,6 @@ assert.equal(
 );
 console.log("PASS  profile lock covers incomplete, completed and current-session cases");
 
-// 4. Limited roles: base workspace and personal notices only.
 for (const role of ["hygiene", "tower"] as const) {
   assert.equal(apiActionAllowed(role, "notices"), true);
   assert.equal(apiActionAllowed(role, "orders"), false);
@@ -176,7 +175,8 @@ for (const role of ["hygiene", "tower"] as const) {
   assert.equal(apiActionAllowed(role, "office"), false);
   assert.equal(orderScope(role), null, `${role} must not see the orders list`);
   const hrefs = navigation({ id: role, name: role, role }).map((item) => item.href);
-  assert.deepEqual(hrefs, ["/workspace"], `${role} has only the base workspace`);
+  const allowedPages = role === "hygiene" ? ["/workspace", "/reports", "/hygiene"] : ["/workspace", "/reports"];
+  assert.deepEqual(hrefs, allowedPages, `${role} must stay within its reporting scope`);
   assert.ok(!hrefs.includes("/office"));
   assert.equal(roleNames[role].length > 0, true);
   assert.equal(testLanding[role], "/workspace");

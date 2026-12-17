@@ -1,0 +1,92 @@
+[action]|login|عمومی|id,password|نشست حساب|رمز نادرست نباید نشست بسازد|session|/login
+[action]|otp|عمومی|phone,code,scope,role|ارسال یا تأیید کد|کد نقش دیگر را رد کن|otp|/login
+[action]|logout|نشست جاری|{}|پایان نشست|پس از خروج صفحه خصوصی باز نشود|session|/workspace
+[action]|test-options|فقط دمو محلی، با نشست|{}|فهرست id,name,role|در محیط غیرمجاز ۴۰۳|test-account|/workspace
+[action]|switch-test|فقط دمو محلی، با نشست|id|تغییر نشست|حساب خارج فهرست رد شود|test-account|/workspace
+[action]|neshan-search|مشتری|term,center:{lat,lng}|حداکثر شش نتیجه با point,title,address|عبارت دوحرفی رد شود|@|/cart
+[action]|delivery-quote|مشتری|destination:{lat,lng}|کرایه و اطلاعات مسیر|مختصات نامعتبر رد شود|delivery-quote|/cart
+[action]|customer-addresses|مشتری خود حساب|op:list یا save، address,point|نشانی‌های حساب|ذخیره مجدد همان نشانی و نقطه رکورد دوم نسازد|customer-addresses|/cart
+[action]|checkout|مشتری با تلفن منطبق|key,customer,phone,lines[{id,qty}],mode,method,address,deliveryPoint,expectedFee|ثبت سفارش و کد پیگیری|تکرار کلید به سفارش دوم منجر نشود|orders|/cart
+[action]|orders|مدیر، عملیات، مالی؛ غرفه، پیک و مشتری در محدوده خود|trackingCode اختیاری|سفارش‌های قابل مشاهده|کد مشتری دیگر داده او را نشان ندهد|orders|/tracking /operations /kitchen /courier /finance
+[action]|gateway|مشتری مالک سفارش|id,rev|نشانی پرداخت url|نسخه قدیمی نباید پرداخت تازه بسازد|gateway|/tracking /cart
+[action]|notices|نقش‌های واردشده|{}|اعلان‌های جاری|اعلان خصوصی دیگری نمایش داده نشود|notices|/workspace
+[action]|routes|مدیر و عملیات|{}|پیشنهاد مسیر|پیک نتواند پیشنهادهای کانتر را بخواند|delivery|/operations
+[action]|shift|پیک|active یا lat,lng,accuracy|وضعیت شیفت|پایان شیفت موقعیت را پاک کند|delivery|/courier
+[action]|task|مدیر: صدور، تلنگر و بررسی؛ خدمات: گزارش خود|action,id,assignee,day|به‌روزرسانی وظیفه|گزارش پیش از موعد رد شود|tasks|/tasks
+[action]|office|گیرنده: read و reply؛ مدیر: template، draft و send|action,id,recipients|تغییر نامه یا رسید|غیرگیرنده نتواند پاسخ بدهد|office|/office
+[action]|manage|مدیر؛ غرفه برای dish و stall-logo خود؛ تصمیم‌گیر برای restriction، rate، suspend، pardon|action و داده متناسب با فرمان|تغییر تنظیمات، غرفه یا منو|غرفه نتواند لوگوی دیگری را تغییر دهد|admin|/admin /settings /stall-menu /stalls
+[action]|ledger|مالی و مدیر|type,month,stall,amount,reference,reason,fromDate?,toDate?|سند دفتر|مبلغ صفر یا ماه بسته رد شود|ledger|/finance
+[action]|formula|مالی و مدیر؛ تصویب فقط مدیر|name,kind,expression,from,members یا id,approve:true|ثبت پیش‌نویس یا تصویب؛ ok|عضو تکراری یا تصویب با حساب مالی رد شود|finance|/finance
+[action]|settle|مالی و مدیر؛ بستن فقط مدیر|month,cashier,variable,standby,carry,close|صورتحساب شامل rows و carry|بستن دوباره همان ماه رد شود|finance|/finance /statements
+[action]|command|وابسته به فرمان و مالکیت|id,rev,action و داده تکمیلی|ok و در امتیازدهی rev,rating|تکرار نسخه قبلی رد شود|orders|/tracking /operations /operations/history /kitchen /courier /finance
+[action]|command: accept|غرفه خود یا تصمیم‌گیر|id,rev,action,stall|تأیید فیش|پس از انقضای مهلت رد شود|orders|/operations /kitchen
+[action]|command: reject|غرفه خود یا تصمیم‌گیر|id,rev,action,stall,note|رد فیش با علت|فیش آماده رد نشود|orders|/operations /kitchen
+[action]|command: start|غرفه خود یا تصمیم‌گیر با علت|id,rev,action,stall,note|شروع پخت|پیش از مجوز پخت رد شود|orders|/operations /kitchen
+[action]|command: ready|غرفه خود یا تصمیم‌گیر|id,rev,action,stall|آماده‌سازی نهایی|پیش از پخت رد شود|orders|/operations /kitchen
+[action]|command: delay|غرفه خود یا تصمیم‌گیر|id,rev,action,stall,minutes|تمدید وعده|فیش خارج از accepted یا cooking رد شود|orders|/operations /kitchen
+[action]|command: cancel-request|مدیر، عملیات یا مشتری مالک|id,rev,action,note|درخواست بررسی لغو|مشتری دیگر مجاز نباشد|orders|/operations /tracking
+[action]|command: resolve|تصمیم‌گیر|id,rev,action,note|رفع توقف|بدون هشدار باز رد شود|orders|/operations
+[action]|command: no-dispatch|تصمیم‌گیر|id,rev,action,note|توقف ارسال|بدون علت رد شود|orders|/operations
+[action]|command: cancel|تصمیم‌گیر|id,rev,action,note|لغو سفارش متوقف|پس از شروع پخت رد شود|orders|/operations
+[action]|command: receive|مدیر، عملیات، مالی یا پیک مأمور در مسیر با پایانه|id,rev,action,amount,reference,counterTender|ثبت وصول|مبلغ نابرابر یا مرجع کمتر از چهار نویسه رد شود|orders|/operations /courier /finance
+[action]|command: assign|مدیر یا عملیات|id,rev,action,driver|تخصیص پیک|شناسه غیرپیک رد شود|orders|/operations
+[action]|command: collect|پیک مأمور|id,rev,action|دریافت از کانتر|پیک دیگر رد شود|orders|/courier
+[action]|command: deliver|تحویل حضوری مدیر یا عملیات؛ ارسال پیک مأمور|id,rev,action|تحویل نهایی|بدون وصول یا هنگام توقف رد شود|orders|/operations /courier
+[action]|command: contact|پیک مأمور|id,rev,action,note|ثبت تماس|علت کوتاه رد شود|orders|/courier
+[action]|command: return|پیک مأمور در مسیر|id,rev,action,note|بازگرداندن سفارش|خارج مسیر رد شود|orders|/courier
+[action]|command: refund|مدیر یا مالی|id,rev,action,reference|ثبت بازپرداخت|پیک مجاز نباشد|orders|/operations /finance
+[action]|command: rate-receipt|مدیر|id,rev,action,score|امتیاز داخلی|امتیاز شش رد شود|orders|/operations/history /operations
+[action]|command: incident|تصمیم‌گیر|id,rev,action,note|ثبت حادثه|خارج از returned یا unclaimed رد شود|orders|/operations
+[action]|command: service-fault|تصمیم‌گیر|id,rev,action,note|ثبت خطای خدمت|شرح کمتر از سه نویسه رد شود|orders|/operations
+[action]|command: replace|تصمیم‌گیر|id,rev,action,consent,lines,note|اصلاح اقلام|بدون رضایت رد شود|orders|/operations
+[action]|command: demo-pay|مشتری در دمو|id,rev,action|وصول نمایشی|خارج از دمو رد شود|orders|/tracking
+stall-pos|sale|مسئول یا صندوق‌دار فعال همان غرفه|PosInput,sessionId,addressId?|فیش فروش|تغییر قیمت یا نشست رد شود|stall-pos|/stall-pos
+stall-pos|edit|مسئول یا صندوق‌دار با can_adjust|code,revision,input|اصلاح فیش|نسخه قدیمی رد شود|stall-pos|/stall-pos
+stall-pos|return|مسئول یا صندوق‌دار با can_adjust|code,revision|مرجوعی|صندوق‌دار بدون مجوز رد شود|stall-pos|/stall-pos
+stall-pos|customer|مسئول یا صندوق‌دار فعال همان غرفه|شماره همراه|مشتری یا null|شماره ناشناخته مشتری جدید نسازد|stall-pos|/stall-pos
+stall-pos|customer-search|مسئول یا صندوق‌دار فعال همان غرفه|متن جست‌وجو|فهرست تطبیق‌ها|اطلاعات غرفه دیگر نمایش داده نشود|stall-pos|/stall-pos
+stall-pos|customer-address|مسئول یا صندوق‌دار فعال همان غرفه|mobile,op:add/edit/delete,id,label,zone,address,deliveryNote|نشانی‌های به‌روز|عملیات ناشناخته رد شود|stall-pos|/stall-pos
+stall-pos|update-delivery|مسئول یا صندوق‌دار فعال همان غرفه|code,zone,address,deliveryNote|تغییر اطلاعات ارسال|کد نامعتبر رد شود|stall-pos|/stall-pos
+stall-pos|receive|مسئول یا صندوق‌دار فعال همان غرفه|code,key,method,amount,sessionId|وصول بابت فیش|تکرار کلید دوباره وصول نکند|stall-pos|/stall-pos
+stall-pos|cashiers|مسئول غرفه|—|فهرست صندوق‌داران|صندوق‌دار به فهرست مدیریت دسترسی نداشته باشد|stall-pos|/stall-pos/settings /stall-people
+stall-pos|cashier-save|مسئول غرفه|id,name,password,active,canAdjust|ثبت یا تغییر حساب|حساب غرفه دیگر تغییر نکند|stall-pos|/stall-pos/settings /stall-people
+stall-pos|cashier-disable|مسئول غرفه|شناسه حساب|لغو دسترسی|حساب غیرفعال فروش نکند|stall-pos|/stall-pos/settings /stall-people
+stall-pos|people|مسئول غرفه|—|افراد و صندوق‌داران|افراد غرفه دیگر پنهان باشند|stall-people|/stall-people
+stall-pos|person-save|مسئول غرفه|id?,name,role|ذخیره شخص|نام دوحرفی رد شود|stall-people|/stall-people
+stall-pos|person-remove|مسئول غرفه|شناسه شخص|حذف از فهرست|شناسه غرفه دیگر رد شود|stall-people|/stall-people
+stall-pos|cross-payment|مسئول غرفه|true یا false|تغییر تنظیم وصول|مقدار رشته‌ای رد شود|stall-pos|/stall-pos/settings /stall-people
+stall-pos|settings|مسئول غرفه|PosSettings|تنظیم منو و رسید|عرض کاغذ نامعتبر رد شود|stall-pos|/stall-pos/settings /stall-people
+stall-pos|history|مسئول یا صندوق‌دار فعال همان غرفه|query,mode,page|تاریخچه فیش|جست‌وجو به همین غرفه محدود بماند|stall-pos|/stall-pos
+stall-pos|browse|مسئول یا صندوق‌دار فعال همان غرفه|move,code|فیش با older و newer یا null|در اولین فیش older نادرست باشد|stall-pos|/stall-pos
+stall-pos|open-session|مسئول یا صندوق‌دار فعال همان غرفه|id,openingCash|شروع شیفت|موجودی منفی رد شود|stall-pos|/stall-pos
+stall-pos|review-session|مسئول یا صندوق‌دار فعال همان غرفه|شناسه نشست|خلاصه و token|نشست نامعتبر رد شود|stall-pos|/stall-pos
+stall-pos|close-session|مسئول یا صندوق‌دار فعال همان غرفه|id,countedCash,token|صورت شمارش نهایی|پس از وصول جدید توکن قبلی رد شود|stall-pos|/stall-pos
+stall-pos|next-number|مسئول یا صندوق‌دار فعال همان غرفه|—|روز، شماره و وضعیت نشست|درخواست تکراری شماره مصرف نکند|stall-pos|/stall-pos
+stall-pos|menu|مسئول یا صندوق‌دار فعال همان غرفه|—|منو و مجوزهای عامل|کالای غرفه دیگر بازنگردد|stall-pos|/stall-pos
+kiosk|pair|کد جفت‌سازی|code|کوکی دستگاه|کد نادرست مجوز نسازد|kiosk-device|/kiosk
+kiosk|quote|دستگاه فعال|destination|کرایه ارسال|مقصد نامعتبر رد شود|delivery-quote|/kiosk/cart
+kiosk|checkout|دستگاه فعال|key,total,phone,customer,address,mode,method,lines,deliveryPoint,expectedFee|ثبت سفارش|مبلغ دستکاری‌شده رد شود|orders|/kiosk/cart
+demo-login|POST|دموی محلی و مبدأ یکسان|id|نشست نمایشی|مبدأ دیگر ۴۰۳|test-account|/login
+health|GET|گروه مجاز و دسترسی به تصویر|image|WebP|تصویر غیرمرتبط باز نشود|health|/hygiene /reports
+health|policy|مدیر|routes|تغییر مجوز ارسال|غیرمدیر ۴۰۳|health|/settings/report-permissions
+health|report|گروه مجاز طبق سیاست|to,title,body,stall|id گزارش|گیرنده خارج از سیاست رد شود|health|/reports
+health|template / archive|بهداشت|id,type,fields|تعریف یا بایگانی فرم|غرفه مجاز نباشد|health|/hygiene
+health|visit|طبق canFileVisit و محدوده غرفه|template,version,type,target,date,time,answers|id بازدید|هدف خارج محدوده رد شود|health|/hygiene
+health|share / confirm|بهداشت|visit,field (برای تأیید)|اشتراک یا تأیید رفع|تأیید پیش از اعلام رفع رد شود|health|/hygiene
+health|claim|غرفه هدف|visit,field|اعلام رفع|اعلام تکراری رد شود|health|/hygiene
+live-receipt-preview|POST|مدیر، عملیات یا غرفه مجاز|فرم kind,stall,code|PDF|فیش خارج محدوده ۴۰۴|live-receipt-preview|/receipt-preview
+media/[id]|GET|شناسه رسانه معتبر|id در مسیر|بایت‌های فایل|شناسه مفقود ۴۰۴|media|/ /profile /stall-menu /kiosk
+node/inbox|POST|گره همتا|events,snapshot|نتیجه پذیرش گروهی|ارسال دوباره اثر تکراری نسازد|sync|/operations /tracking
+node/request|POST|همتای مجاز روی شعبه|operation,phone,body|پاسخ فرمان مشتری|command غیر از cancel-request رد شود|sync|/cart /tracking
+node/verify|POST|همتای مجاز روی شعبه|id|status تطبیق|شناسه مفقود ۴۰۰|gateway|/tracking /cart
+office-letters|GET|صاحب نامه یا گیرنده مجاز|letter,image|تصویر پیوست|شناسه نامعتبر ۴۰۴|office|/office
+office-letters|POST|مدیر شعبه|فرم letter و تصاویر|ذخیره نامه|مبدأ نامعتبر رد شود|office|/office
+payment/return|GET|بازگشت درگاه|intent|متن تأیید یا انتظار|خطای تطبیق ۵۰۳؛ پرداخت تکرار نشود|gateway|/tracking /cart
+pdf-print|GET|مدیر شعبه|—|catalog,versions,route,destinations,stalls|غیرمدیر ۴۰۳|pdf-print|/settings/printing /settings/printing/designer
+pdf-print|preview|مدیر شعبه|width و طرح|PDF|عرض غیر از ۵۸ و ۸۰ رد شود|pdf-print|/settings/printing/designer
+pdf-print|template / rules|مدیر شعبه|طرح یا قواعد مقصد|ذخیره تنظیمات|بیش از ۱۵۰۰۰۰۰ بایت ۴۱۳|pdf-print|/settings/printing /settings/printing/designer
+profile|POST|صاحب نشست|فرم name,email,bio,firstName,lastName,contactPhone,image|پروفایل و مقصد بعدی|بدون نشست ۴۰۱|@|/profile
+receipt-release-health|GET|بررسی سلامت|—|ok,release|قطع دیتابیس ۵۰۳|@|/operations/printing
+site-print|POST|مجاز طبق canUsePrintDesk|id,rev,selection,routing|ثبت در صف چاپ|شناسه نامعتبر ۴۰۰|site-print|/operations /operations/history /operations/printing
+statement/[month]|GET|مدیر، مالی، غرفه فقط ردیف خود|month در مسیر|گزارش دوره|ماه ثبت‌نشده ۴۰۴|finance|/statements /finance
+upload|POST|مدیر یا غرفه|فرم file|url رسانه|ورودی غیر فایل رد شود|media|/stall-menu /stalls

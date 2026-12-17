@@ -104,7 +104,7 @@ function render(){
  const [tab,id]=location.hash.slice(1).split(':');
  const group=Object.hasOwn(labels,tab)?tab:'pages';
  find('nav').innerHTML='<a href="/install">راهنمای نصب و راه‌اندازی</a>'+Object.keys(labels).map(name=>'<a class="'+(name===group?'active':'')+'" href="#'+name+'">'+labels[name]+' <b>'+number(data[name].length)+'</b></a>').join('');
- const items=data[group].filter(item=>[item.title,item.name,key(item),item.body,item.sql,item.summary,item.guide?.summary,JSON.stringify(item.fields),JSON.stringify(item.branches)].join(' ').toLowerCase().includes(field.value.trim().toLowerCase()));
+ const items=data[group].filter(item=>[item.title,item.name,key(item),item.body,item.sql,item.summary,item.guide?.summary,JSON.stringify(item.fields),JSON.stringify(item.actions),JSON.stringify(item.branches)].join(' ').toLowerCase().includes(field.value.trim().toLowerCase()));
  const item=items.find(entry=>encodeURIComponent(key(entry))===id)||(!id||field.value?items[0]:undefined);
  find('#list').innerHTML=items.map(entry=>link(group,entry,item===entry)).join('');
  if(!item){panel.textContent='نتیجه‌ای پیدا نشد.';return}

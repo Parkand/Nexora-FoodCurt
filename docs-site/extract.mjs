@@ -39,8 +39,11 @@ export function controls(file){
     while(form&&!ts.isSourceFile(form)&&!(ts.isJsxElement(form)&&form.openingElement.tagName.getText(tree)==="form"))form=form.parent;
     const submit=form&&ts.isJsxElement(form)?form.openingElement.getText(tree):"";
     const evidence=trace(handler||submit);
-    const purpose=attrs.href?"رفتن به مقصد":attrs.disabled?"وابسته به شرط فعال بودن":tag==="form"?"ارسال فرم":tag==="select"?"انتخاب گزینه":tag==="input"||tag==="textarea"?"ورود یا تغییر مقدار":tag==="summary"?"باز و بسته کردن جزئیات":!handler&&submit?"ارسال فرم والد":"اجرای رویداد رابط";
-    rows.push([tag,short(label),purpose,short(handler||submit)||"کنترل در عنصر والد",constraints,loc(tree,node),evidence.join(" · ")||"—"]);
+    const submitButton=tag==="button"&&submit&&!/button|reset/.test(attrs.type??"");
+    const purpose=attrs.href?"رفتن به "+attrs.href:tag==="form"?"ارسال فرم":tag==="select"?"انتخاب گزینه":tag==="input"&&/checkbox|radio/.test(attrs.type)?"تغییر انتخاب":tag==="input"||tag==="textarea"?"ورود یا تغییر مقدار":tag==="summary"?"باز و بسته کردن جزئیات":submitButton?"ارسال فرم والد":attrs.onClick?"اجرای "+short(attrs.onClick):"کنترل وابسته به والد";
+    const condition=attrs.disabled?"غیرفعال وقتی "+short(attrs.disabled):attrs.required?"مقدار الزامی است":"";
+    const scenario=[condition,short(purpose)+" · "+short(label),submitButton||tag==="form"?"ورودی معتبر و رد داده نامعتبر را مقایسه کنید":attrs.href?"مقصد و امکان بازگشت را بررسی کنید":"اثر را در وضعیت صفحه و پس از بازخوانی مقایسه کنید"].filter(Boolean).join("؛ ");
+    rows.push([tag,short(label),purpose,short(handler||submit)||"کنترل در عنصر والد",constraints,loc(tree,node),evidence.join(" · ")||"—",scenario]);
    }
   }
   ts.forEachChild(node,visit);
@@ -60,7 +63,9 @@ export function sqlReferences(file,names){
     let parent=node.parent;
     while(parent&&!ts.isFunctionDeclaration(parent))parent=parent.parent;
     const mode=fn==="query"?node.arguments[0].getText(tree).match(/\b(INSERT|UPDATE|DELETE|SELECT)\b/i)?.[0]:fn;
-    rows.push([parent?.name?.text??"—",mode??fn,tables.join(", "),loc(tree,node)]);
+    const expression=node.arguments[0]?.getText(tree)??"";
+    const fields=fn==="query"?expression.replace(/\s+/g," ").trim():fn==="event"?"kind, entity, version, data":fn==="put"?"kind, id, data":"kind → data";
+    rows.push([parent?.name?.text??"—",mode??fn,tables.join(", "),loc(tree,node),fields]);
    }
   }
   ts.forEachChild(node,visit);
@@ -75,6 +80,44 @@ export function models(files){
    name:node.name.text,file:loc(tree,node),sql:node.getText(tree).replace(/^export /,"")
   }));
  });
+}
+export function modelFields(files){
+ const program=ts.createProgram(files,{target:ts.ScriptTarget.ES2022,types:[],lib:["lib.es5.d.ts"],strictNullChecks:true,noResolve:true});
+ const checker=program.getTypeChecker();
+ const result=new Map();
+ function expand(type,path,rows,seen){
+  const actual=checker.getNonNullableType(type);
+  if(seen.has(actual)||seen.size>9)return;
+  const next=new Set(seen).add(actual);
+  if(checker.isArrayType(actual)){
+   const element=checker.getIndexTypeOfType(actual,ts.IndexKind.Number);
+   if(element)expand(element,path+"[]",rows,next);
+   return;
+  }
+  if(actual.isUnion()){
+   for(const variant of actual.types)expand(variant,path,rows,next);
+   return;
+  }
+  if(!(actual.flags & (ts.TypeFlags.Object|ts.TypeFlags.Intersection)))return;
+  for(const prop of checker.getPropertiesOfType(actual)){
+   const declaration=prop.valueDeclaration??prop.declarations?.[0];
+   if(!declaration||declaration.getSourceFile().isDeclarationFile||!ts.isPropertySignature(declaration))continue;
+   const field=checker.getTypeOfSymbolAtLocation(prop,declaration);
+   const key=path?path+"."+prop.name:prop.name;
+   rows.push([key,checker.typeToString(field,declaration,ts.TypeFormatFlags.NoTruncation),prop.flags&ts.SymbolFlags.Optional?"اختیاری":"الزامی",loc(declaration.getSourceFile(),declaration)]);
+   expand(field,key,rows,next);
+  }
+ }
+ for(const file of files){
+  const tree=program.getSourceFile(file);
+  for(const node of tree.statements){
+   if(!ts.isTypeAliasDeclaration(node)&&!ts.isInterfaceDeclaration(node))continue;
+   const rows=[];
+   expand(checker.getTypeAtLocation(node),"",rows,new Set());
+   result.set(loc(tree,node),rows);
+  }
+ }
+ return result;
 }
 export function endpoint(file){
  const tree=parse(file),source=tree.text;
