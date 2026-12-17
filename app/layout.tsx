@@ -16,6 +16,8 @@ import StoreShell from "@/components/shared/StoreShell";
 import "./kiosk-portrait.css";
 import NetworkState from "@/components/shared/NetworkState";
 import Header, { Brand } from "@/components/shared/Header";
+import { HelpProvider } from "@/components/help/HelpButton";
+import { helpFor } from "@/domain/help";
 export const metadata = {
   title: "نکسورا | فود هال",
   description: "منوی غرفه‌ها و سفارش آنلاین فود هال نکسورا",
@@ -33,6 +35,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     <html lang="fa" dir="rtl" data-scroll-behavior="smooth">
       <body>
         <NetworkState /><ToastHost />
+        <HelpProvider items={helpFor(session,!!cashier)}>
         <StoreShell account={user?.id} demo={isDemo()}
           header={<Header user={user} demo={demoSwitch} />}
           cashierHeader={cashier && <Header user={cashier} demo={false} cashier />}
@@ -40,6 +43,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
           footer={<footer className="wrap"><Brand /><span>آشپزخانه‌های مستقل، یک میز مشترک.</span><small dir="ltr">NEXORA · FOOD HALL</small></footer>}>
           {children}
         </StoreShell>
+        </HelpProvider>
       </body>
     </html>
   );

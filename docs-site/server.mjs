@@ -19,6 +19,10 @@ function catalog(){
   const contracts=new Map(rows("api").map(([path,title,summary,routes])=>["/api/"+path,{title,summary,routes:routes.split(" ")}]));
   const widgets=new Map();
   const titles = JSON.parse(read("docs-site/pages.json"));
+  const lessons=JSON.parse(read("domain/help-lessons.json"));
+  const helpRoute="/help/[[...topic]]";
+  titles[helpRoute]="مرکز راهنمای کاربران";
+  guides.set(helpRoute,{roles:["guest","all","cashier"],tables:["accounts","sessions"],summary:"آموزش‌ها بر پایه نقش و موضوع انتخاب می‌شوند.",test:"جست‌وجو و پیوند برگشت را کنترل کنید؛ کاربر مهمان نباید آموزش مدیریت را ببیند.",services:["session"]});
   const links = JSON.parse(read("docs-site/links.json"));
   const files = new Set(["app","components","server","domain"].flatMap(list).filter(file=>/\.(tsx?|css|jsx?)$/.test(file)));
   const graph = new Map();
@@ -74,6 +78,12 @@ function catalog(){
   const types=models([...files].filter(file=>/^(domain|server)\/.+\.ts$/.test(file)));
   for(const page of pages){
     const {guide,route,title}=page;
+    const lesson=lessons.find(item=>item.path===route);
+    if(lesson){
+      const content=[lesson.title,...lesson.steps,lesson.example,lesson.question,lesson.answer].join("\n");
+      docs.push({file:"help:"+route,title:"آموزش کاربر: "+lesson.title,body:content,routes:[route,helpRoute],date:statSync("domain/help-lessons.json").mtimeMs});
+      page.hash=digest(page.hash+content);
+    }
     const body=["# "+title,"## کاربرد و قاعده",guide.summary,"## نقش و محدوده",guide.roles.join(" · "),"## داده‌های مرتبط",guide.tables.join(" · "),"## مسیرهای مرتبط",...api.filter(item=>item.routes.includes(route)).map(item=>item.route+" — "+item.title),"## سناریوی پذیرش پیشنهادی",guide.test,"## مرجع",page.file,...guide.services.map(name=>"server/"+name+".ts")].join("\n");
     docs.push({file:"guide:"+route,title:"راهنمای "+title,body,routes:[route],date:statSync("docs-site/guides.txt").mtimeMs});
   }

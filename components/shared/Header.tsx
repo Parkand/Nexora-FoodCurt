@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen } from "lucide-react";
+import HelpButton from "@/components/help/HelpButton";
 import { useEffect, useState } from "react";
 import {
   CalendarClock,
@@ -81,7 +82,8 @@ export default function Header({user,demo,kiosk=false,preview=false,cashier=fals
         </nav>}
         <div className={`tools ${styles.tools}`}>
           {user && <AccountMenu user={user} cashier={cashier} />}
-          {role === "manager" && !cashier && !kiosk && (
+          <HelpButton />
+          {role === "manager" && !cashier && !kiosk && !path.startsWith("/help") && (
             <a className="icon" href={"http://127.0.0.1:4310/#pages:" + encodeURIComponent(path)}
               target="_blank" rel="noopener noreferrer" title="مستندات این صفحه" aria-label="مستندات این صفحه">
               <BookOpen size={19} />
