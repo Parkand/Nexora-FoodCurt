@@ -1,0 +1,29 @@
+﻿{
+    "version":  "site-print-designer-layout-v6-local",
+    "entries":  [
+                    {
+                        "rel":  "app/settings/printing/designer/page.tsx",
+                        "old":  "607a0444a17e393aae7d8f5d3ba9cae0fe7562e155720a03fd5ff16cb2e2ac4e",
+                        "new":  "6e0af4189066a4aa18d1187c4ca60c0c68f244e6d93541d3335a7b3e1d8b689b",
+                        "source":  "payload/app/settings/printing/designer/page.tsx"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/index.html",
+                        "old":  "e52aba40d523b1af18b4ac4ef8d95513d33042bdfd0dfead6918ef628bb15a83",
+                        "new":  "ff629382d7618e15988aa4697460a1fdc347ea248985d41c924d04e8e8e3e361",
+                        "source":  "payload/public/foodcurt-pdfme/index.html"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/workspace.css",
+                        "old":  null,
+                        "new":  "d2f5e5159a98280a9b82beb44996cae9261466e11477d6a8f43f1df5443e17c1",
+                        "source":  "payload/public/foodcurt-pdfme/workspace.css"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/workspace.js",
+                        "old":  null,
+                        "new":  "a549609f6ae8f08ac27b92550d248dfb6570ae2daa0dff847e0bf62dd20790cc",
+                        "source":  "payload/public/foodcurt-pdfme/workspace.js"
+                    }
+                ]
+}

@@ -7,6 +7,8 @@ import type { Actor, Order } from '../domain/types';
 import { defaultPrintSettings, resolvePrintRoute, validatePrintSettings } from '../domain/print-routing';
 import { sitePrintPlan, type SitePrintOutput } from '../domain/site-print-plan';
 import type { PrintJob } from '../domain/print-job';
+import { pdfRules, pdfVersion } from './pdf-print';
+import { matchPdfRule, pdfDestination, pdfValues, type Event } from '../domain/pdf-print';
 
 const settingsKind = 'site-print-settings', jobKind = 'site-print-job';
 const summaryKey = (value: Extract<SitePrintOutput,{kind:'call-center'}>) => JSON.stringify([value.groups.map(({stall,version,items})=>[stall,version,items]),value.total,value.fee,value.paid,value.mode]);
@@ -45,14 +47,17 @@ export async function queuePrint(user: Actor, input: { id: string; rev: number; 
     const kitchen = plan.kitchens.find(item => `stall:${item.key}` === input.selection);
     insist(input.selection === 'all' || input.selection === 'summary' || (kitchen && kitchen.allowed), 'فیش انتخابی مجاز نیست.');
     const outputs = input.selection === 'all' ? [plan.summary, ...plan.kitchens.filter(k => k.allowed).map(k => k.output)] : [kitchen?.output ?? plan.summary];
-    let queued = 0, existing = 0, unrouted = 0;
+    let queued = 0, existing = 0, unrouted = 0, excluded = 0;
+    const {rules}=await pdfRules(client);
     for (const output of outputs) {
-      const job = await insertJob(client, order, output, settings);
+      const selection=matchPdfRule(rules,output.kind==='kitchen'?'manual-kitchen':'manual-summary',order,output);
+      if(selection.managed&&!selection.rule){excluded++;continue;}
+      const job = selection.rule?await insertPdfJob(client,order,output,settings,selection.rule,output.kind==='kitchen'?'manual-kitchen':'manual-summary'):await insertJob(client, order, output, settings);
       if (!job.routed) unrouted++;
       else if (job.inserted) queued++;
       else existing++;
     }
-    return { queued, existing, unrouted, notReady: input.selection === 'all' ? plan.kitchens.filter(k => !k.allowed).length : 0 };
+    return { queued, existing, unrouted, excluded, notReady: input.selection === 'all' ? plan.kitchens.filter(k => !k.allowed).length : 0 };
   });
 }
 
@@ -71,13 +76,30 @@ async function insertJob(client:Conn,order:Order,output:SitePrintOutput,settings
   const inserted=await client.query(`INSERT INTO objects VALUES($1,$2,$3) ON CONFLICT(kind,id) DO NOTHING`,[jobKind,id,JSON.stringify(job)]);
   return {routed,inserted:!!inserted.rowCount};
 }
+async function insertPdfJob(client:Conn,order:Order,output:SitePrintOutput,settings:typeof defaultPrintSettings,rule:NonNullable<ReturnType<typeof matchPdfRule>['rule']>,event:Event){
+  const v=await pdfVersion(client,rule.template,rule.revision);
+  if(!v)return {routed:false,inserted:false};
+  const route=pdfDestination(settings,rule,output);
+  const routed=!!route?.destination.printer&&route.destination.width===v.width;
+  const started=output.kind==='kitchen'?order.tickets.find(t=>t.stall===output.group.stall)?.started:undefined;
+  const key=output.kind==='kitchen'?[output.group.stall,output.group.version,started]:[summaryKey(output)];
+  // The same saved template and destination may be selected by both manual and automatic rules.
+  const id=hash(JSON.stringify([order.id,'pdf',...key,v.id,v.revision,rule.destination]));
+  const job:PrintJob={id,orderId:order.id,output,started,destination:route?.destination??{id:'',name:'بدون مقصد',width:v.width,enabled:false},fallback:route?.fallback??false,templateVersion:`pdf:${v.id}:${v.revision}`,pdf:{id:v.id,revision:v.revision,route:rule.destination,width:v.width,fields:pdfValues(output,order)},created:new Date().toISOString(),state:routed?'pending':'blocked',delivery:'windows-pdf',...(routed?{}:{message:`چاپگر یا عرض کاغذ مقصد با قالب مطابقت ندارد (${event}).`})};
+  const inserted=await client.query('INSERT INTO objects VALUES($1,$2,$3) ON CONFLICT(kind,id) DO NOTHING',[jobKind,id,JSON.stringify(job)]);
+  return {routed,inserted:!!inserted.rowCount};
+}
 export async function queueNewKitchenPrints(client:Conn,order:Order,previous:Map<string,string|undefined>){
   if(!kioskOnBranch() || order.kioskDeviceId || !order.tickets.some(t=>t.state==='cooking'&&t.started&&previous.get(t.stall)!==t.started)) return;
   const plan=await loadPlan(client,order);
   if(!plan) return;
   const settings=await readPrintSettings(client);
+  const {rules}=await pdfRules(client);
   for(const k of plan.kitchens){
-    if(k.allowed && order.tickets.find(t=>t.stall===k.key)?.started!==previous.get(k.key)) await insertJob(client,order,k.output,settings);
+    if(!k.allowed||order.tickets.find(t=>t.stall===k.key)?.started===previous.get(k.key))continue;
+    const selection=matchPdfRule(rules,'kitchen-start',order,k.output);
+    if(selection.rule)await insertPdfJob(client,order,k.output,settings,selection.rule,'kitchen-start');
+    else if(!selection.managed)await insertJob(client,order,k.output,settings);
   }
 }
 export function printAllowed(job:PrintJob,source:Order|undefined,history=false){
@@ -107,16 +129,17 @@ export async function retryPrint(user:Actor,id:string){
     const historical=job.state==='submitted'||job.state==='confirmed'||Boolean(job.parent);
     insist(printAllowed(job,source,historical),'شرایط سفارش اجازهٔ چاپ این فیش را نمی‌دهد.');
     const s=await readPrintSettings(client);
-    const route=resolvePrintRoute(s,job.output.kind==='kitchen'?job.output.group.stall:undefined);
+    const route=job.pdf?pdfDestination(s,{destination:job.pdf.route},job.output):resolvePrintRoute(s,job.output.kind==='kitchen'?job.output.group.stall:undefined);
     insist(route?.destination.printer,'نام چاپگر مقصد را در تنظیمات چاپ وارد کنید.');
+    insist(!job.pdf||route.destination.width===job.pdf.width,'عرض کاغذ مقصد با قالب ذخیره‌شده هم‌خوان نیست.');
     const printer=route.destination.printer;
     const now=new Date().toISOString();
     // Replace failed attempts in place. A deliberate reprint of a submitted receipt is a new job.
     const next=historical&&['submitted','confirmed'].includes(job.state)?hash(randomUUID()):job.id;
-    const originalWidth=job.destination.id?job.destination.width:route.destination.width;
+    const originalWidth=job.pdf?.width??(job.destination.id?job.destination.width:route.destination.width);
     const legacyVersion=`${job.output.kind}:legacy-v3`;
     if(!job.templateVersion) await client.query('INSERT INTO objects VALUES($1,$2,$3) ON CONFLICT DO NOTHING',['site-print-template-version',legacyVersion,JSON.stringify({kind:job.output.kind,renderer:1,fields:defaultTemplates[job.output.kind]})]);
-    await put(client,jobKind,next,{...job,id:next,destination:{...route.destination,printer,width:originalWidth},fallback:route.fallback,rows:job.rows??receiptRows(job.output),templateVersion:job.templateVersion??legacyVersion,delivery:'windows',state:'pending',claimedAt:null,message:null,created:now,...(next===job.id?{}:{parent:job.id,attempts:0})});
+    await put(client,jobKind,next,{...job,id:next,destination:{...route.destination,printer,width:originalWidth},fallback:route.fallback,rows:job.pdf?undefined:job.rows??receiptRows(job.output),templateVersion:job.templateVersion??legacyVersion,delivery:job.pdf?'windows-pdf':'windows',state:'pending',claimedAt:null,message:null,created:now,...(next===job.id?{}:{parent:job.id,attempts:0})});
     if(next!==job.id) await put(client,jobKind,job.id,{...job,message:'چاپ مجدد در صف ثبت شد.',reprintId:next});
   });
 }

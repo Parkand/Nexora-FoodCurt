@@ -14,7 +14,7 @@ async function save(value: PrintSettings) {
 }
 export default async function Page() {
   await requireRole(['manager']);
-  return <><Title tag="PRINT SETTINGS" title="تنظیمات چاپ" /><p><a className="btn" href="/settings">بازگشت به تنظیمات</a>{' '}<a className="btn" href="/operations/printing">مشاهده صف چاپ</a></p>{!kioskOnBranch()?<p>تنظیمات چاپ را در پنل شعبه باز کنید.</p>:<Settings />}</>;
+  return <><Title tag="PRINT SETTINGS" title="تنظیمات چاپ" /><p><a className="btn" href="/settings">بازگشت به تنظیمات</a>{' '}<a className="btn" href="/operations/printing">مشاهده صف چاپ</a>{' '}<a className="btn" href="/settings/printing/designer">طراح pdfme و قوانین ارسال</a></p>{!kioskOnBranch()?<p>تنظیمات چاپ را در پنل شعبه باز کنید.</p>:<Settings />}</>;
 }
 async function Settings() {
   const [initial, result] = await Promise.all([readPrintSettings(),db.query<{id:string;name:string}>("SELECT id, data->>'name' AS name FROM objects WHERE kind='stall' AND coalesce(data->>'archivedAt','')='' ORDER BY data->>'name', id")]);

@@ -1,0 +1,41 @@
+﻿{
+    "version":  "live-receipt-preview-v10-local",
+    "entries":  [
+                    {
+                        "rel":  "domain/live-receipt-preview.ts",
+                        "old":  null,
+                        "new":  "7f443abb220e1463c5cd98abb9d414a05bddd0e5629c2eb842e5771defff1356",
+                        "source":  "payload/domain/live-receipt-preview.ts"
+                    },
+                    {
+                        "rel":  "server/live-receipt-preview.ts",
+                        "old":  null,
+                        "new":  "765a7cf4cb9d538909cf6dca9b9660ccbc38e497239301ef48ea73999a8c2f0b",
+                        "source":  "payload/server/live-receipt-preview.ts"
+                    },
+                    {
+                        "rel":  "app/api/live-receipt-preview/route.ts",
+                        "old":  null,
+                        "new":  "fe2ca5a28d63b8fb375f7b141febda08358bb9f128a3ddf9811d5bc51e48ab07",
+                        "source":  "payload/app/api/live-receipt-preview/route.ts"
+                    },
+                    {
+                        "rel":  "app/receipt-preview/page.tsx",
+                        "old":  null,
+                        "new":  "ea0109c3e0932045cc1c969508773acde6f55cda0715edf6043d3404ac856a4e",
+                        "source":  "payload/app/receipt-preview/page.tsx"
+                    },
+                    {
+                        "rel":  "scripts/receipt-preview-local.mjs",
+                        "old":  null,
+                        "new":  "27ecf438f459f6afedc50811c97871d807af46614a2a6ff2cc0c69e816ca5b25",
+                        "source":  "payload/scripts/receipt-preview-local.mjs"
+                    },
+                    {
+                        "rel":  "tests/live-receipt-preview.test.ts",
+                        "old":  null,
+                        "new":  "a2619eb876868ec09f9259eab812eb018dd5ece286e8ffa9325be5e0966114c2",
+                        "source":  "payload/tests/live-receipt-preview.test.ts"
+                    }
+                ]
+}

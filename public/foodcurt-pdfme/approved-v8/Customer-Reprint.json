@@ -1,0 +1,980 @@
+{
+  "basePdf": {
+    "width": 80,
+    "height": 157,
+    "padding": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "rect1",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 3
+        },
+        "width": 74,
+        "height": 10,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#000000",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text2",
+        "type": "text",
+        "content": "چاپ مجدد",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4,
+          "y": 3
+        },
+        "width": 72,
+        "height": 10,
+        "fontSize": 17,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#ffffff",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text3",
+        "type": "text",
+        "content": "رسید مشتری حضوری",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4,
+          "y": 15
+        },
+        "width": 72,
+        "height": 9,
+        "fontSize": 15,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text4",
+        "type": "text",
+        "content": "ساندویچی نکسورا",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4,
+          "y": 24
+        },
+        "width": 72,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect5",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 31
+        },
+        "width": 74,
+        "height": 11,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#ededed",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text6",
+        "type": "text",
+        "content": "شماره سفارش",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 37,
+          "y": 31
+        },
+        "width": 37,
+        "height": 11,
+        "fontSize": 12,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text7",
+        "type": "text",
+        "content": "003",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 7,
+          "y": 31
+        },
+        "width": 27,
+        "height": 11,
+        "fontSize": 21,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "left",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text8",
+        "type": "text",
+        "content": "نوع سفارش",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 45,
+          "y": 44
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text9",
+        "type": "text",
+        "content": "حضوری",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 5,
+          "y": 44
+        },
+        "width": 39,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text10",
+        "type": "text",
+        "content": "صندوق",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 45,
+          "y": 50
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text11",
+        "type": "text",
+        "content": "صندوق اصلی",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 5,
+          "y": 50
+        },
+        "width": 39,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text12",
+        "type": "text",
+        "content": "تاریخ سفارش",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 45,
+          "y": 56
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text13",
+        "type": "text",
+        "content": "1405/09/25",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 5,
+          "y": 56
+        },
+        "width": 39,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "left",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text14",
+        "type": "text",
+        "content": "زمان ثبت سفارش",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 45,
+          "y": 62
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text15",
+        "type": "text",
+        "content": "15:21",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 5,
+          "y": 62
+        },
+        "width": 39,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "left",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text16",
+        "type": "text",
+        "content": "زمان چاپ مجدد",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 45,
+          "y": 68
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text17",
+        "type": "text",
+        "content": "15:25",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 5,
+          "y": 68
+        },
+        "width": 39,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "left",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text18",
+        "type": "text",
+        "content": "اقلام سفارش",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4,
+          "y": 76
+        },
+        "width": 72,
+        "height": 7,
+        "fontSize": 12,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect19",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 83
+        },
+        "width": 74,
+        "height": 7,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#ededed",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "rect20",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 83
+        },
+        "width": 74,
+        "height": 31,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "",
+        "borderColor": "#111111",
+        "borderWidth": 0.24,
+        "radius": 0
+      },
+      {
+        "name": "text21",
+        "type": "text",
+        "content": "جمع ردیف",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 3.8,
+          "y": 83
+        },
+        "width": 17.4,
+        "height": 7,
+        "fontSize": 9,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect22",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 22,
+          "y": 83
+        },
+        "width": 0.2,
+        "height": 31,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#111111",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text23",
+        "type": "text",
+        "content": "قیمت واحد",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 22.8,
+          "y": 83
+        },
+        "width": 17.4,
+        "height": 7,
+        "fontSize": 9,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect24",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 41,
+          "y": 83
+        },
+        "width": 0.2,
+        "height": 31,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#111111",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text25",
+        "type": "text",
+        "content": "تعداد",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 41.8,
+          "y": 83
+        },
+        "width": 8.4,
+        "height": 7,
+        "fontSize": 9,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect26",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 51,
+          "y": 83
+        },
+        "width": 0.2,
+        "height": 31,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#111111",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text27",
+        "type": "text",
+        "content": "نام قلم",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 51.8,
+          "y": 83
+        },
+        "width": 24.4,
+        "height": 7,
+        "fontSize": 9,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect28",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 90
+        },
+        "width": 74,
+        "height": 0.2,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#111111",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text29",
+        "type": "text",
+        "content": "7,770,000",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4.1,
+          "y": 90
+        },
+        "width": 16.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text30",
+        "type": "text",
+        "content": "7,770,000",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 23.1,
+          "y": 90
+        },
+        "width": 16.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text31",
+        "type": "text",
+        "content": "1",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 42.1,
+          "y": 90
+        },
+        "width": 7.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text32",
+        "type": "text",
+        "content": "چیکن رویال",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 52.1,
+          "y": 90
+        },
+        "width": 23.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect33",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 98
+        },
+        "width": 74,
+        "height": 0.2,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#111111",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text34",
+        "type": "text",
+        "content": "1,070,000",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4.1,
+          "y": 98
+        },
+        "width": 16.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text35",
+        "type": "text",
+        "content": "1,070,000",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 23.1,
+          "y": 98
+        },
+        "width": 16.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text36",
+        "type": "text",
+        "content": "1",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 42.1,
+          "y": 98
+        },
+        "width": 7.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text37",
+        "type": "text",
+        "content": "زیرو",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 52.1,
+          "y": 98
+        },
+        "width": 23.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect38",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 106
+        },
+        "width": 74,
+        "height": 0.2,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#111111",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text39",
+        "type": "text",
+        "content": "950,000",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4.1,
+          "y": 106
+        },
+        "width": 16.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text40",
+        "type": "text",
+        "content": "950,000",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 23.1,
+          "y": 106
+        },
+        "width": 16.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text41",
+        "type": "text",
+        "content": "1",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 42.1,
+          "y": 106
+        },
+        "width": 7.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text42",
+        "type": "text",
+        "content": "پیاز سوخاری",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 52.1,
+          "y": 106
+        },
+        "width": 23.8,
+        "height": 8,
+        "fontSize": 9.1,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text43",
+        "type": "text",
+        "content": "واحد همه مبالغ: ریال",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4,
+          "y": 115
+        },
+        "width": 72,
+        "height": 6,
+        "fontSize": 9,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect44",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 121
+        },
+        "width": 74,
+        "height": 10,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#ededed",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text45",
+        "type": "text",
+        "content": "مبلغ نهایی",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 43,
+          "y": 121
+        },
+        "width": 31,
+        "height": 10,
+        "fontSize": 12,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text46",
+        "type": "text",
+        "content": "9,790,000",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 5,
+          "y": 121
+        },
+        "width": 37,
+        "height": 10,
+        "fontSize": 15,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "left",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text47",
+        "type": "text",
+        "content": "پرداخت با کارت",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 45,
+          "y": 132
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text48",
+        "type": "text",
+        "content": "9,790,000",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 5,
+          "y": 132
+        },
+        "width": 39,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "left",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text49",
+        "type": "text",
+        "content": "مانده قابل پرداخت",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 45,
+          "y": 138
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "right",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "text50",
+        "type": "text",
+        "content": "0",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 5,
+          "y": 138
+        },
+        "width": 39,
+        "height": 6,
+        "fontSize": 10,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "left",
+        "verticalAlignment": "middle"
+      },
+      {
+        "name": "rect51",
+        "type": "rectangle",
+        "readOnly": true,
+        "position": {
+          "x": 3,
+          "y": 145
+        },
+        "width": 74,
+        "height": 0.2,
+        "rotate": 0,
+        "opacity": 1,
+        "color": "#111111",
+        "borderColor": "#111111",
+        "borderWidth": 0,
+        "radius": 0
+      },
+      {
+        "name": "text52",
+        "type": "text",
+        "content": "نمونه نمایشی؛ بدون اعتبار مالی",
+        "fontName": "Vazirmatn",
+        "position": {
+          "x": 4,
+          "y": 147
+        },
+        "width": 72,
+        "height": 5,
+        "fontSize": 8.5,
+        "lineHeight": 1.12,
+        "characterSpacing": 0,
+        "opacity": 1,
+        "fontColor": "#111111",
+        "alignment": "center",
+        "verticalAlignment": "middle"
+      }
+    ]
+  ]
+}

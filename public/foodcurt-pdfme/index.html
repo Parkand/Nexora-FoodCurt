@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نکسورا | طراح قالب رسید</title>
+  <link rel="stylesheet" href="/foodcurt-pdfme/workspace.css?v=7">
+  <script defer src="/foodcurt-pdfme/workspace.js?v=7"></script>
+  <script defer src="/foodcurt-pdfme/designer.js?v=9"></script>
+</head>
+<body>
+<main>
+  <header class="workspace-header">
+    <div>
+      <h1>طراح قالب رسید</h1>
+      <output id="notice" role="status"></output>
+    </div>
+    <div class="actions">
+      <button type="button" id="create">صفحهٔ خالی جدید</button>
+      <button type="button" id="preview" disabled>پیش‌نمایش PDF</button>
+      <button type="button" id="save" class="primary" disabled>ذخیرهٔ نسخه</button>
+      <a href="/settings/printing" target="_top">بازگشت به تنظیمات چاپ</a>
+    </div>
+  </header>
+  <div class="workspace">
+    <section class="stage" aria-label="بوم طراحی رسید">
+      <div id="designer" dir="ltr"></div>
+      <div class="empty-stage">
+        <div class="paper-icon" aria-hidden="true"></div>
+        <strong>بوم طراحی رسید</strong>
+        <span>یک قالب موجود باز کنید یا از صفحهٔ خالی شروع کنید.</span>
+      </div>
+    </section>
+    <aside class="tools" aria-label="ابزارهای قالب رسید">
+      <div class="tool-card">
+        <h2>قالب</h2>
+        <label class="field" for="catalog">قالب موجود</label>
+        <div class="catalog-row"><select id="catalog"><option value="">انتخاب کنید</option></select><button type="button" id="open">باز کردن</button></div>
+        <label class="field" for="name">نام قالب</label>
+        <input id="name" maxlength="80" placeholder="نام دلخواه قالب">
+      </div>
+      <div class="tool-card">
+        <h2>طرح‌های تأییدشده · ۸۰ میلی‌متر</h2>
+        <label class="field" for="approved-preset">طرح نمونه</label>
+        <div class="catalog-row"><select id="approved-preset">
+          <option value="">انتخاب کنید</option>
+          <optgroup label="غرفه · فیش مشتری">
+            <option value="Booth-DineIn-New">حضوری · مصرف در فودکورت — جدید</option>
+            <option value="Booth-DineIn-Edited">حضوری · مصرف در فودکورت — اصلاح سفارش</option>
+            <option value="Booth-DineIn-Return">حضوری · مصرف در فودکورت — مرجوعی جزئی</option>
+            <option value="Booth-DineIn-ReturnFull">حضوری · مصرف در فودکورت — مرجوعی کامل</option>
+            <option value="Booth-DineIn-Reprint">حضوری · مصرف در فودکورت — چاپ مجدد</option>
+            <option value="Booth-DineIn-Cancel">حضوری · مصرف در فودکورت — لغو</option>
+            <option value="Booth-DineIn-Unclaimed">حضوری · مصرف در فودکورت — عدم مراجعه</option>
+            <option value="Booth-Takeaway-New">بیرون‌بر · تحویل از کانتر — جدید</option>
+            <option value="Booth-Takeaway-Edited">بیرون‌بر · تحویل از کانتر — اصلاح سفارش</option>
+            <option value="Booth-Takeaway-Return">بیرون‌بر · تحویل از کانتر — مرجوعی جزئی</option>
+            <option value="Booth-Takeaway-ReturnFull">بیرون‌بر · تحویل از کانتر — مرجوعی کامل</option>
+            <option value="Booth-Takeaway-Reprint">بیرون‌بر · تحویل از کانتر — چاپ مجدد</option>
+            <option value="Booth-Takeaway-Cancel">بیرون‌بر · تحویل از کانتر — لغو</option>
+            <option value="Booth-Takeaway-Unclaimed">بیرون‌بر · تحویل از کانتر — عدم مراجعه</option>
+            <option value="Booth-Delivery-New">ارسال — جدید</option>
+            <option value="Booth-Delivery-Edited">ارسال — اصلاح سفارش</option>
+            <option value="Booth-Delivery-Return">ارسال — مرجوعی جزئی</option>
+            <option value="Booth-Delivery-ReturnFull">ارسال — مرجوعی کامل</option>
+            <option value="Booth-Delivery-Reprint">ارسال — چاپ مجدد</option>
+            <option value="Booth-Delivery-Cancel">ارسال — لغو</option>
+          </optgroup>
+          <optgroup label="کال‌سنتر · نسخه داخلی">
+            <option value="CallCenter-Pickup-New">تحویل حضوری از فودکورت — جدید</option>
+            <option value="CallCenter-Pickup-Edited">تحویل حضوری از فودکورت — اصلاح سفارش</option>
+            <option value="CallCenter-Pickup-Return">تحویل حضوری از فودکورت — مرجوعی جزئی</option>
+            <option value="CallCenter-Pickup-ReturnFull">تحویل حضوری از فودکورت — مرجوعی کامل</option>
+            <option value="CallCenter-Pickup-Reprint">تحویل حضوری از فودکورت — چاپ مجدد</option>
+            <option value="CallCenter-Pickup-Cancel">تحویل حضوری از فودکورت — لغو</option>
+            <option value="CallCenter-Pickup-Unclaimed">تحویل حضوری از فودکورت — عدم مراجعه</option>
+            <option value="CallCenter-Delivery-New">ارسال — جدید</option>
+            <option value="CallCenter-Delivery-Edited">ارسال — اصلاح سفارش</option>
+            <option value="CallCenter-Delivery-Return">ارسال — مرجوعی جزئی</option>
+            <option value="CallCenter-Delivery-ReturnFull">ارسال — مرجوعی کامل</option>
+            <option value="CallCenter-Delivery-Reprint">ارسال — چاپ مجدد</option>
+            <option value="CallCenter-Delivery-Cancel">ارسال — لغو</option>
+          </optgroup>
+          <optgroup label="کیوسک · فیش مشتری">
+            <option value="Kiosk-Pickup-New">تحویل حضوری از فودکورت — جدید</option>
+            <option value="Kiosk-Pickup-Edited">تحویل حضوری از فودکورت — اصلاح سفارش</option>
+            <option value="Kiosk-Pickup-Return">تحویل حضوری از فودکورت — مرجوعی جزئی</option>
+            <option value="Kiosk-Pickup-ReturnFull">تحویل حضوری از فودکورت — مرجوعی کامل</option>
+            <option value="Kiosk-Pickup-Reprint">تحویل حضوری از فودکورت — چاپ مجدد</option>
+            <option value="Kiosk-Pickup-Cancel">تحویل حضوری از فودکورت — لغو</option>
+            <option value="Kiosk-Pickup-Unclaimed">تحویل حضوری از فودکورت — عدم مراجعه</option>
+            <option value="Kiosk-Delivery-New">ارسال — جدید</option>
+            <option value="Kiosk-Delivery-Edited">ارسال — اصلاح سفارش</option>
+            <option value="Kiosk-Delivery-Return">ارسال — مرجوعی جزئی</option>
+            <option value="Kiosk-Delivery-ReturnFull">ارسال — مرجوعی کامل</option>
+            <option value="Kiosk-Delivery-Reprint">ارسال — چاپ مجدد</option>
+            <option value="Kiosk-Delivery-Cancel">ارسال — لغو</option>
+          </optgroup>
+          <optgroup label="آشپزخانه · به تفکیک غرفه">
+            <option value="Kitchen-DineIn-New">حضوری · مصرف در فودکورت — جدید</option>
+            <option value="Kitchen-DineIn-Edited">حضوری · مصرف در فودکورت — اصلاح سفارش</option>
+            <option value="Kitchen-DineIn-Return">حضوری · مصرف در فودکورت — مرجوعی جزئی</option>
+            <option value="Kitchen-DineIn-ReturnFull">حضوری · مصرف در فودکورت — مرجوعی کامل</option>
+            <option value="Kitchen-DineIn-Reprint">حضوری · مصرف در فودکورت — چاپ مجدد</option>
+            <option value="Kitchen-DineIn-Cancel">حضوری · مصرف در فودکورت — لغو</option>
+            <option value="Kitchen-DineIn-Unclaimed">حضوری · مصرف در فودکورت — عدم مراجعه</option>
+            <option value="Kitchen-Takeaway-New">بیرون‌بر · تحویل از کانتر — جدید</option>
+            <option value="Kitchen-Takeaway-Edited">بیرون‌بر · تحویل از کانتر — اصلاح سفارش</option>
+            <option value="Kitchen-Takeaway-Return">بیرون‌بر · تحویل از کانتر — مرجوعی جزئی</option>
+            <option value="Kitchen-Takeaway-ReturnFull">بیرون‌بر · تحویل از کانتر — مرجوعی کامل</option>
+            <option value="Kitchen-Takeaway-Reprint">بیرون‌بر · تحویل از کانتر — چاپ مجدد</option>
+            <option value="Kitchen-Takeaway-Cancel">بیرون‌بر · تحویل از کانتر — لغو</option>
+            <option value="Kitchen-Takeaway-Unclaimed">بیرون‌بر · تحویل از کانتر — عدم مراجعه</option>
+            <option value="Kitchen-Delivery-New">ارسال — جدید</option>
+            <option value="Kitchen-Delivery-Edited">ارسال — اصلاح سفارش</option>
+            <option value="Kitchen-Delivery-Return">ارسال — مرجوعی جزئی</option>
+            <option value="Kitchen-Delivery-ReturnFull">ارسال — مرجوعی کامل</option>
+            <option value="Kitchen-Delivery-Reprint">ارسال — چاپ مجدد</option>
+            <option value="Kitchen-Delivery-Cancel">ارسال — لغو</option>
+          </optgroup>
+          <optgroup label="پیک · نسخه وصول">
+            <option value="Courier-Delivery-Collect">وصول هنگام تحویل</option>
+            <option value="Courier-Delivery-Paid">تسویه‌شده</option>
+            <option value="Courier-Delivery-Edited">جایگزین پس از تغییر مبلغ</option>
+            <option value="Courier-Delivery-Reprint">چاپ مجدد نسخه معتبر</option>
+          </optgroup>
+        </select><button type="button" id="open-approved">باز کردن</button></div>
+        <p>داده‌ها نمونه‌اند. طرح روی بوم قابل ویرایش و پیش‌نمایش است و در فهرست چاپ ذخیره نمی‌شود. برای افزودن لوگو به فیش مشتری، ابزار Image را در طراح انتخاب کنید.</p>
+      </div>
+      <div class="tool-card">
+        <h2>اندازهٔ صفحهٔ جدید</h2>
+        <div class="dimensions">
+          <label>عرض (میلی‌متر)<select id="width"><option>80</option><option>58</option></select></label>
+          <label>ارتفاع (میلی‌متر)<input type="number" id="height" min="60" max="350" value="160"></label>
+        </div>
+      </div>
+      <details class="tool-card">
+        <summary>فیلدهای سفارش</summary>
+        <p>برای اتصال فیلد، کلید آن را به‌عنوان نام عنصر در طراح وارد کنید.</p>
+        <ul id="fields"></ul>
+      </details>
+    </aside>
+  </div>
+  <div class="secondary">
+    <details class="tool-card">
+      <summary>راهنمای جدول و متن ثابت</summary>
+      <p>برای جدول اقلام سه ستون به‌ترتیب غرفه، نام کالا و تعداد تنظیم کنید. متن ثابت را در خود عنصر بنویسید و نامی متفاوت از کلیدهای فیلد انتخاب کنید. قیمت‌ها فقط در خلاصهٔ کال‌سنتر در دسترس‌اند.</p>
+    </details>
+    <details class="tool-card rules-card">
+      <summary>قوانین ارسال به چاپگر</summary>
+      <p>نخستین قانون فعال و منطبق اجرا می‌شود. اگر قانون فعالی برای رویداد باشد ولی هیچ شرطی صدق نکند، چیزی صف نمی‌شود. رویدادهای بدون قانون فعال از تنظیمات قبلی پیروی می‌کنند. ذخیرهٔ قالب، چاپ را فعال نمی‌کند.</p>
+      <div id="rules"></div>
+      <div class="actions">
+        <button type="button" id="add">افزودن قانون غیرفعال</button>
+        <button type="button" id="saveRules">ذخیرهٔ قوانین</button>
+      </div>
+      <output id="ruleNotice" role="status"></output>
+    </details>
+  </div>
+</main>
+<dialog id="receipt-preview" aria-labelledby="preview-title">
+  <header class="workspace-header">
+    <div><h2 id="preview-title">پیش‌نمایش رسید</h2><p>با دادهٔ نمونه؛ بدون ذخیره یا چاپ</p></div>
+    <div class="actions"><a id="preview-download" download="receipt-preview.pdf" hidden>دانلود PDF</a><form method="dialog"><button autofocus>بازگشت به طراحی</button></form></div>
+  </header>
+  <output id="preview-status" role="status"></output>
+  <iframe id="preview-frame" title="خروجی PDF رسید" hidden></iframe>
+</dialog>
+</body>
+</html>

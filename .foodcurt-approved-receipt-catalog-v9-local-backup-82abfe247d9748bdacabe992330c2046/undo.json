@@ -1,0 +1,449 @@
+﻿{
+    "version":  "approved-receipt-catalog-v9-local",
+    "entries":  [
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-DineIn-New.json",
+                        "old":  null,
+                        "new":  "6792d30c2814ab4a8f370676663c1e3b5c0dac64d8927ff59143bb8858009724",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-DineIn-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-DineIn-Edited.json",
+                        "old":  null,
+                        "new":  "aef735b7d00b04a26e58ed006871bb14232331aad0a4e611741dc18378037f59",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-DineIn-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-DineIn-Return.json",
+                        "old":  null,
+                        "new":  "131e8838fb6e28e652f6cde79f66f5bce7219c07b20940bbcf0a3c60bd446206",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-DineIn-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-DineIn-ReturnFull.json",
+                        "old":  null,
+                        "new":  "597bc593ff19b22bd09a012aff70c2f4e1625dcb60f40d4790c2388b183661b2",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-DineIn-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-DineIn-Reprint.json",
+                        "old":  null,
+                        "new":  "d1c2c7f09f0e7c24cde1e2594efbe5d7e2598722b580c67ee8a4d23a104fe3e1",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-DineIn-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-DineIn-Cancel.json",
+                        "old":  null,
+                        "new":  "ed2664a37fe6a005586b3f21a1ef69a9dcf461990153d64a305ad6920c4889ad",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-DineIn-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-DineIn-Unclaimed.json",
+                        "old":  null,
+                        "new":  "ae489f6808445bfe3b821b76aa8b1034d89f260fb38590707250adba028cfc8b",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-DineIn-Unclaimed.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Takeaway-New.json",
+                        "old":  null,
+                        "new":  "7403f9c0cd2d4c8396722c161da8939a83039467431fcbf15c4c631c44d23163",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Takeaway-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Edited.json",
+                        "old":  null,
+                        "new":  "c46191b219036a4cb997373517736b39d485a56d8249e02168e53fde2d337256",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Return.json",
+                        "old":  null,
+                        "new":  "94751de2d2ec6ae8b19575744faee20f90e0a52a63399f9f7070390f9b0f1044",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Takeaway-ReturnFull.json",
+                        "old":  null,
+                        "new":  "d0fc4e25f581990f93e03523812d8431cc82c160aea8e5f5a86a5eb7f3b5ace6",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Takeaway-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Reprint.json",
+                        "old":  null,
+                        "new":  "b966dacfa3b4a7646f02ff8d78bec03844c1e78485e519bed08fa4eff90ef0c6",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Cancel.json",
+                        "old":  null,
+                        "new":  "d7cd9aaf4fc63be34e1eb2ff97aa89dab43ce104446105fc7226cbbbceb2fb82",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Unclaimed.json",
+                        "old":  null,
+                        "new":  "d1cfebe2e36d7408754d28c05189e65b55a8b15a24d0401272fac2b989826e1d",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Takeaway-Unclaimed.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Delivery-New.json",
+                        "old":  null,
+                        "new":  "b8136ea496b55742e6a8286cfa23f8b4271de0f5625a0181ee8543922db5efe5",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Delivery-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Delivery-Edited.json",
+                        "old":  null,
+                        "new":  "f852784c0f61fe4eb92ffaa7f9785297b0e6558400b73b5d91322e496d9f496e",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Delivery-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Delivery-Return.json",
+                        "old":  null,
+                        "new":  "d4a247398945b755b5003a595bf3ac178214c80235ae9430f5d1f361df53f717",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Delivery-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Delivery-ReturnFull.json",
+                        "old":  null,
+                        "new":  "520ac4a3a43ab9c22314babad824c9ee17f644574c373e28ec74903e26ef350f",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Delivery-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Delivery-Reprint.json",
+                        "old":  null,
+                        "new":  "c6cc85f6ea111d31deeee980e69c4315422399ce01ceeb8d7b2b7d582a768427",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Delivery-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Booth-Delivery-Cancel.json",
+                        "old":  null,
+                        "new":  "d79fc4dcfda5fd3e12a38eadcec755e5e554213355fa4e02245bd552b1f4145b",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Booth-Delivery-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-New.json",
+                        "old":  null,
+                        "new":  "6c16e78f6a4c357363491c574aaeb385b83fa965309babf2a78a0af257d9fdeb",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Edited.json",
+                        "old":  null,
+                        "new":  "eebb5158e98b38cd37f98f66ed277a4d797f14d50d8bffdc49ffeedfde815835",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Return.json",
+                        "old":  null,
+                        "new":  "5449b78b6704c7a11cd92865eedd2872b7f9bb111bdf8c62b8ae84dfc4e467bc",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-ReturnFull.json",
+                        "old":  null,
+                        "new":  "d5da5ff38d0daeffd146749f2157aacbc0e787fd974038def49c8f83cd577685",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Reprint.json",
+                        "old":  null,
+                        "new":  "beb25bb8815a74366831bdf868c34949d6e266102dd5b847f4abcd7901743453",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Cancel.json",
+                        "old":  null,
+                        "new":  "1639baa12eadf7891f67759e7f0436da1c17d7f5a8a513729dcfb1e70f571e94",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Unclaimed.json",
+                        "old":  null,
+                        "new":  "eb6c0d26574c5331f7c58d5e89e15a00dea3e6a6a47d2c7fb18fbe6898e4fa0c",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Pickup-Unclaimed.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-New.json",
+                        "old":  null,
+                        "new":  "60d264bcdcdbf862bd0c30d22353fa27c8c752b14a1a62714809a3ebe2c5f118",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-Edited.json",
+                        "old":  null,
+                        "new":  "1830e3dbc73d9f6c6c3f313c6e15c99e15e5002e4c55cec42348870ad7c548b2",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-Return.json",
+                        "old":  null,
+                        "new":  "3d589cde6a5b70ab35900d7be9d7e280c3d2d04ae7918301fc20bbd90a7af8e9",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-ReturnFull.json",
+                        "old":  null,
+                        "new":  "c749ce1f4cdc6f5f043fc3690790dc708141ca1056eae7c162aced0f844e4641",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-Reprint.json",
+                        "old":  null,
+                        "new":  "3c6eefe13bfd4db63bd43af924a3436bb875af1fd917d8eff09ed97701d7252a",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-Cancel.json",
+                        "old":  null,
+                        "new":  "30c458ffea7bcd4a0484c1e97e79215d723c4ca72e3763f9800f6a98ff53f954",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/CallCenter-Delivery-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-New.json",
+                        "old":  null,
+                        "new":  "2a0c3e742f08ef07959ce5b84d5523bd275c00123fa6855b4ec1ce9a413df585",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Edited.json",
+                        "old":  null,
+                        "new":  "6bc78c7719c6ab575b9228e847f5cbda6a3b3052c609e596bea40ce23168dc8a",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Return.json",
+                        "old":  null,
+                        "new":  "4213aaf2638c908d50a975ce86ae67fd76302c523cd81bae1f842ef8fcaec5c6",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-ReturnFull.json",
+                        "old":  null,
+                        "new":  "d1f22233ee6361b603432e2ae4568be7076ec3f35ea1aa82aba6e5f9cb1f4877",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Reprint.json",
+                        "old":  null,
+                        "new":  "eba002aba9af47a5d60a9c53b93d72f6fd9a29cd2308be7d0b3caf167507b6b2",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Cancel.json",
+                        "old":  null,
+                        "new":  "84ab09e8bbad89675e6601417d06900cd865c36d97de10e81a561f18fe05aac5",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Unclaimed.json",
+                        "old":  null,
+                        "new":  "9fe22211ee0feb3b8e4b84e06d009ff6e8099e7ab485180363778cb22a988160",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Pickup-Unclaimed.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-New.json",
+                        "old":  null,
+                        "new":  "c4262eb77fb61491fb1fe76294d3f87115ba6e459f6de58628b0eff6918eded8",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-Edited.json",
+                        "old":  null,
+                        "new":  "ee5228bca1bca3fe9299737e2338cb1c631b169d910e87abbf1576d423475e43",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-Return.json",
+                        "old":  null,
+                        "new":  "85a3e83a4cc79e44ebf02279ea63c1202024ea747a618fdf1fef2ad8978a6939",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-ReturnFull.json",
+                        "old":  null,
+                        "new":  "486b86bc026f9630a6ddd578c3dc4473f4fd1ee350ac14bacc28b3136c942a09",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-Reprint.json",
+                        "old":  null,
+                        "new":  "08be1106d59bb5bfc753ea032005ea5e5d6cc243ea3a580ce6b2a77c0ecbfd93",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-Cancel.json",
+                        "old":  null,
+                        "new":  "8ed9b9b9c4e37191252fa964d223070c7b62c412c43eaec00d4bfd5fd1dd2fc6",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kiosk-Delivery-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-New.json",
+                        "old":  null,
+                        "new":  "74432a0f58b65e0feb6364a892e13f3f983cf9a73f2ac7450567d5a3c7c103c0",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Edited.json",
+                        "old":  null,
+                        "new":  "a8dad4d6a02a187b0a76f5fa10e7a39be5ba8c97328cd8eeee68face325c77d6",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Return.json",
+                        "old":  null,
+                        "new":  "51a36930fe64d3f59a2696958a08cc25a2b41f708f4915e314de0e6ed4158f4d",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-ReturnFull.json",
+                        "old":  null,
+                        "new":  "03994a0dc8b81e3fb8fd3e6193e802ca767f75035e190c290c5490610b9dd0ee",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Reprint.json",
+                        "old":  null,
+                        "new":  "a45bf4634e3baf79c930ab12aec381503917d2fade4ef42c05886475b1516ad0",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Cancel.json",
+                        "old":  null,
+                        "new":  "2df601cebd39434c768b44c6a90392dd9cd11d15b779329ba52b9bfe1487861e",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Unclaimed.json",
+                        "old":  null,
+                        "new":  "d6177a14af539914a80b8de10dbda987f1713218d7b6c6899f2e130d3232e241",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-DineIn-Unclaimed.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-New.json",
+                        "old":  null,
+                        "new":  "8220c8ff9221ba115671f78533996596fda9d2b55cb03642116255548e1c9c98",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Edited.json",
+                        "old":  null,
+                        "new":  "82dd2eca2be3ef7f2d53acaa213dac46fea63194e57b04cc295df5633dc90467",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Return.json",
+                        "old":  null,
+                        "new":  "895dc573b890181c95f1deb5e9f32565a0f076777c7dfd245219e152ee66f0ef",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-ReturnFull.json",
+                        "old":  null,
+                        "new":  "bc92d316499781d0ec2452955ab395f4ac18ad05f2654c4df7c66f5e4fd3a569",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Reprint.json",
+                        "old":  null,
+                        "new":  "a350be93a80c2bd177117b05a94dd7d7fcb437b38af05203a48ed061d4f8a588",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Cancel.json",
+                        "old":  null,
+                        "new":  "ad47cbbbb2df624bc91189f998c194a7bead152d7b2b833bd1f6b5eb990213c5",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Unclaimed.json",
+                        "old":  null,
+                        "new":  "28335564071d18c4e720654e462f104dc095229770b65a38eca1b48768254d96",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Takeaway-Unclaimed.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-New.json",
+                        "old":  null,
+                        "new":  "5adfa17dc2238ae359692bec2790347a5f2427773d962b0f85ea57a7d9775e99",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-New.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-Edited.json",
+                        "old":  null,
+                        "new":  "9b5759b1c86aaf5171748fd6cd9d9d8bb26d8dda25b71a50f64d6c58b93c068b",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-Return.json",
+                        "old":  null,
+                        "new":  "09fabef4dbb4216770d4a2d6da18fd016354a35126db4418dcdd33273097b04c",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-Return.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-ReturnFull.json",
+                        "old":  null,
+                        "new":  "e9ad3c5529b876eeb1113b847a7b7a563fed9aa746590eea62fdbd3d07fc6cc9",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-ReturnFull.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-Reprint.json",
+                        "old":  null,
+                        "new":  "123fc8bb1bfe93ae0faea214499e279d6c76ab43fa153a6ef01c483b0b5d2233",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-Reprint.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-Cancel.json",
+                        "old":  null,
+                        "new":  "b52599aad2ee783e751b25199f9db1dd544746dc3e178b1fde3dfe474fe1d89e",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Kitchen-Delivery-Cancel.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Courier-Delivery-Collect.json",
+                        "old":  null,
+                        "new":  "1473ba95df86760331d527979c2f219c16573b0b4eb09f47ed706c9d7c331ce6",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Courier-Delivery-Collect.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Courier-Delivery-Paid.json",
+                        "old":  null,
+                        "new":  "76e489620d0b9894f8b4308da98fde1be8894ffe0e195dfcbfc736a81a77b828",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Courier-Delivery-Paid.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Courier-Delivery-Edited.json",
+                        "old":  null,
+                        "new":  "4c89b50d745fc2bfe2d8b334008d3107dc658f12f7c11dde714caedbee256315",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Courier-Delivery-Edited.json"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/approved-v9/Courier-Delivery-Reprint.json",
+                        "old":  null,
+                        "new":  "1473ba95df86760331d527979c2f219c16573b0b4eb09f47ed706c9d7c331ce6",
+                        "source":  "payload/public/foodcurt-pdfme/approved-v9/Courier-Delivery-Reprint.json"
+                    },
+                    {
+                        "rel":  "tools/foodcurt-pdfme/generate-approved-v9.py",
+                        "old":  null,
+                        "new":  "f31142bd69de9559349b9a7084e96a0338c8abf5756091a71094a293c970ba5d",
+                        "source":  "payload/tools/foodcurt-pdfme/generate-approved-v9.py"
+                    },
+                    {
+                        "rel":  "tools/foodcurt-pdfme/designer.ts",
+                        "old":  "927d398f96f3c69dc7219f0398fde48a41f0fb0b963d94e5110be69957dcd843",
+                        "new":  "9b83b66b760fb0e2d33e1c4385bab0f12a2618b41714b6068069f83a2641fb9a",
+                        "source":  "payload/tools/foodcurt-pdfme/designer.ts"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/designer.js",
+                        "old":  "d0a255ab5fcf2f2b299b1e26f688b98946e972f4e574032a97a430d2c1f07c71",
+                        "new":  "3d1a72fc383c927770eb808e709b78dc084c04eba23a96066b7704612e4492ba",
+                        "source":  "payload/public/foodcurt-pdfme/designer.js"
+                    },
+                    {
+                        "rel":  "public/foodcurt-pdfme/index.html",
+                        "old":  "f282a310a3b7af6fe1de66888aef4da2e31f8facbc394ec7621d92d0d58cd747",
+                        "new":  "0b7031ecb2011a147c22cb670455b708c87ba8d3c9efc4f7b7d38f2ca66caccf",
+                        "source":  "payload/public/foodcurt-pdfme/index.html"
+                    }
+                ]
+}
