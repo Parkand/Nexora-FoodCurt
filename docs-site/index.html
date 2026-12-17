@@ -3,12 +3,14 @@
 <title>کتابخانه نکسورا</title>
 <style>
 @font-face{font-family:v;src:url(/font)}*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#192c3c;font:16px/1.9 v,Tahoma}header{background:#102d37;color:white;padding:20px 5%;display:flex;align-items:center;justify-content:space-between}header b{font: bold 20px Arial;letter-spacing:4px;color:#76e4ca}main{max-width:1250px;margin:auto;padding:24px 4%}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}a{color:#006854;text-decoration:none;display:block;padding:9px 14px;border-radius:9px}a:hover,.active{background:#e0f4ed}nav .active,.go{background:#086956;color:white}.go:hover{background:#13594d}section{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px}aside,article{border:1px solid #dde4e7;background:white;border-radius:17px;padding:14px}article{padding:3% 5%;overflow-wrap:anywhere}input{width:100%;padding:10px;border:1px solid #bccdd2;border-radius:9px;font:inherit}#list{max-height:65vh;overflow:auto;margin-top:12px}small,code{display:block;color:#546777;font:13px/1.8 Consolas,monospace;direction:ltr;text-align:right}h1{font-size:26px;margin:12px 0}h2{font-size:18px;border-top:1px solid #eee;padding-top:17px}em{color:#996017;font-style:normal;font-size:14px}pre{background:#132e38;color:#dcf7ef;padding:14px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}#status{font-size:13px;color:#90ead6}article a{width:fit-content}p{white-space:pre-wrap} @media(max-width:740px){section{grid-template-columns:1fr}#list{max-height:180px}header b{display:none}}
+.scroll{overflow:auto;max-height:60vh}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;text-align:right;border-bottom:1px solid #dde4e7;min-width:95px;unicode-bidi:plaintext}th{position:sticky;top:0;background:#e0f4ed}td:first-child{min-width:120px}summary{cursor:pointer;font-weight:bold;color:#086956}details{padding:10px 0;border-bottom:1px solid #eee}img{max-width:100%}.flow{margin:12px 0;line-height:3}.flow span{padding:5px 10px;background:#e3f4ef;border-radius:7px;unicode-bidi:isolate;display:inline-block;line-height:1.8}article{min-width:0}pre{max-height:450px;overflow:auto}
 </style>
 <header><strong>کتابخانه فنی نکسورا</strong><span id="status">در حال اتصال…</span><b>NEXORA</b></header>
 <main><nav></nav><section><aside><input type="search" placeholder="جست‌وجو در این بخش…" aria-label="جست‌وجو"><div id="list"></div></aside><article></article></section></main>
+<script src="/views.js"></script>
 <script>
 const find=selector=>document.querySelector(selector), field=find('input'), panel=find('article');
-const labels={pages:'صفحات',docs:'اسناد',tables:'پایگاه داده'};
+const labels={pages:'صفحات',docs:'اسناد',tables:'پایگاه داده',api:'API',types:'مدل‌ها',maps:'نقشه‌ها و آزمون'};
 const esc=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const number=value=>value.toLocaleString('fa-IR');
 const key=item=>item.route||item.file||item.name;
@@ -21,12 +23,13 @@ function render(){
  const [tab,id]=location.hash.slice(1).split(':');
  const group=Object.hasOwn(labels,tab)?tab:'pages';
  find('nav').innerHTML=Object.keys(labels).map(name=>'<a class="'+(name===group?'active':'')+'" href="#'+name+'">'+labels[name]+' · '+number(data[name].length)+'</a>').join('');
- const items=data[group].filter(item=>[item.title,key(item),item.body,item.sql].join(' ').toLowerCase().includes(field.value.trim().toLowerCase()));
+ const items=data[group].filter(item=>[item.title,item.name,key(item),item.body,item.sql,item.summary,item.guide?.summary,JSON.stringify(item.fields),JSON.stringify(item.branches)].join(' ').toLowerCase().includes(field.value.trim().toLowerCase()));
  const item=items.find(entry=>encodeURIComponent(key(entry))===id)||(!id||field.value?items[0]:undefined);
  find('#list').innerHTML=items.map(entry=>link(group,entry,item===entry)).join('');
  if(!item){panel.textContent='نتیجه‌ای پیدا نشد.';return}
- let html='<h1>'+title(item)+'</h1><code>'+esc(item.file||item.source)+'</code>';
+ let html='<h1>'+title(item)+'</h1><code>'+esc(item.file||item.source||item.name)+'</code>';
  if(group==='pages'){
+   html+=detailsFor(item);
    const current=item.history[0];
    html+='<h2>شناسنامه خودکار</h2><p>'+esc(current.text)+'</p>';
    if(current.draft)html+='<h2>پیش‌نویس هوش مصنوعی · نیازمند بازبینی</h2><p>'+esc(current.draft)+'</p>';
@@ -39,7 +42,7 @@ function render(){
  }else if(group==='docs'){
    html+='<details open><summary>صفحات مرتبط</summary>'+data.pages.filter(page=>related(item,page)).map(page=>link('pages',page)).join('')+'</details>';
    html+=item.body.split(/\r?\n/).filter(line=>!line.startsWith('# ')).map(line=>line.startsWith('##')?'<h2>'+esc(line.replace(/^#+ /,''))+'</h2>':'<p>'+esc(line)+'</p>').join('');
- }else html+='<p>تعریف اولیه جدول در سورس؛ تغییرات بعدی و وضعیت سرور زنده را شامل نمی‌شود.</p><pre dir="ltr">'+esc(item.sql)+'</pre>';
+ }else html+=tech(group,item);
  if(item.history){
    html+='<h2>تاریخچه نسخه‌ها · '+number(item.history.length)+'</h2>';
    html+=item.history.map((version,index)=>'<details><summary style="cursor:pointer">'+

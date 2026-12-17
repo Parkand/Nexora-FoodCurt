@@ -5,16 +5,27 @@ import { fileURLToPath } from "node:url";
 import { posix } from "node:path";
 import ts from "typescript";
 import { archive, describe } from "./history.mjs";
+import { controls, endpoint, models, sqlReferences } from "./extract.mjs";
+import { dictionary, relations } from "./dictionary.mjs";
+import { existsSync } from "node:fs";
 
 process.chdir(fileURLToPath(new URL("../",import.meta.url)));
 const read = file => readFileSync(file,"utf8");
 const list = dir => readdirSync(dir,{recursive:true}).map(name=>dir+"/"+name.replaceAll("\\","/"));
 const digest = content => createHash("sha256").update(content).digest("hex").slice(0,12);
 function catalog(){
+  const rows=name=>read("docs-site/"+name+".txt").trim().split(/\r?\n/).map(line=>line.split("|"));
+  const guides=new Map(rows("guides").map(([route,roles,tables,summary,test,services])=>[route,{roles:roles.split(" "),tables:tables.split(" "),summary,test,services:services.split(" ")}]));
+  const contracts=new Map(rows("api").map(([path,title,summary,routes])=>["/api/"+path,{title,summary,routes:routes.split(" ")}]));
+  const widgets=new Map();
   const titles = JSON.parse(read("docs-site/pages.json"));
   const links = JSON.parse(read("docs-site/links.json"));
   const files = new Set(["app","components","server","domain"].flatMap(list).filter(file=>/\.(tsx?|css|jsx?)$/.test(file)));
   const graph = new Map();
+  const api=[...files].filter(file=>file.startsWith("app/api/")&&file.endsWith("/route.ts")).map(file=>{
+    const item=endpoint(file);
+    return {...item,routes:[],title:item.route,...contracts.get(item.route)};
+  });
   function scan(file, seen){
     if(seen.has(file)) return;
     seen.add(file);
@@ -39,10 +50,18 @@ function catalog(){
     const seen = new Set();
     scan(file,seen);
     const direct = graph.get(file).imports;
+    const guide=guides.get(route)??{roles:[],tables:[],services:[],summary:"نیازمند بررسی",test:"تعیین نشده"};
+    for(const name of guide.services)if(files.has("server/"+name+".ts"))scan("server/"+name+".ts",seen);
+    for(const item of api)if(item.routes.includes(route))scan(item.file,seen);
+    const photo=(route.slice(1).replaceAll("/","--")||"home")+".jpg";
+    const image=existsSync(".data/docs-photos/"+photo)?"/photos/"+photo:null;
+    if(image)assets[image]=[".data/docs-photos/"+photo,"image/jpeg"];
+    const refs=[...seen].filter(path=>path.endsWith(".tsx"));
+    for(const ref of refs)if(!widgets.has(ref))widgets.set(ref,controls(ref));
     const deps = [...seen].sort();
-    return {file,route,title:titles[route]??route,direct,count:deps.length-1,
+    return {file,route,title:titles[route]??route,direct,count:deps.length-1,guide,image,refs,
       date:Math.max(...deps.map(path=>graph.get(path).date)),
-      hash:digest(deps.map(path=>path+graph.get(path).hash).join("\n"))};
+      hash:digest(deps.map(path=>path+graph.get(path).hash).join("\n")+JSON.stringify(guide))};
   });
   const tables = list("db").filter(file=>file.endsWith(".sql")).flatMap(file=>{
     const sql = read(file);
@@ -50,12 +69,21 @@ function catalog(){
       name:match[1],source:file+":"+sql.slice(0,match.index).split("\n").length,sql:match[0]
     }));
   });
+  for(const table of tables)dictionary(table,read(table.source.split(":")[0]));
+  const evidence=Object.fromEntries([...files].filter(file=>/^(server\/.*\.ts|app\/.*(page\.tsx|route\.ts))$/.test(file)).map(file=>[file,sqlReferences(file,tables.map(table=>table.name))]));
+  const types=models([...files].filter(file=>/^(domain|server)\/.+\.ts$/.test(file)));
+  for(const page of pages){
+    const {guide,route,title}=page;
+    const body=["# "+title,"## کاربرد و قاعده",guide.summary,"## نقش و محدوده",guide.roles.join(" · "),"## داده‌های مرتبط",guide.tables.join(" · "),"## مسیرهای مرتبط",...api.filter(item=>item.routes.includes(route)).map(item=>item.route+" — "+item.title),"## سناریوی پذیرش پیشنهادی",guide.test,"## مرجع",page.file,...guide.services.map(name=>"server/"+name+".ts")].join("\n");
+    docs.push({file:"guide:"+route,title:"راهنمای "+title,body,routes:[route],date:statSync("docs-site/guides.txt").mtimeMs});
+  }
   for(const doc of docs) doc.history=archive(doc);
   for(const page of pages) page.history=describe(page,read(page.file),()=>{cache=undefined});
-  return JSON.stringify({pages,docs,tables});
+  return JSON.stringify({pages,docs,tables,types,api,relations,evidence,widgets:Object.fromEntries(widgets),maps:[{name:"access",title:"ماتریس دسترسی"},{name:"erd",title:"ارتباط جداول"},{name:"flows",title:"گردش کار"},{name:"tests",title:"سناریوهای پذیرش"}]});
 }
 const assets = {"/":["docs-site/index.html","text/html; charset=utf-8"],"/font":["node_modules/@fontsource/vazirmatn/files/vazirmatn-arabic-400-normal.woff2","font/woff2"]};
 let cache;
+assets["/views.js"]=["docs-site/views.js","text/javascript; charset=utf-8"];
 let timer;
 function rebuild(){
   cache=undefined;
@@ -67,6 +95,20 @@ for(const dir of ["app","components","server","domain","db","docs","docs-site"])
     timer=setTimeout(rebuild,450);
   });
 rebuild();
+if(process.argv.includes("--check")){
+  const {pages,docs,tables,api,types,widgets}=JSON.parse(cache);
+  const errors=[];
+  for(const page of pages){
+    if(!page.guide.roles.length||!docs.some(doc=>doc.file==="guide:"+page.route))errors.push(page.route);
+    for(const table of page.guide.tables)if(!tables.some(item=>item.name===table))errors.push(table);
+  }
+  for(const endpoint of api)if(!endpoint.methods.length||!endpoint.summary)errors.push(endpoint.file);
+  for(const item of [...api,...docs])for(const route of item.routes)if(route!=="*"&&!pages.some(page=>page.route===route))errors.push(route);
+  const columns=tables.flatMap(table=>table.fields);
+  for(const column of columns)if(column[1]==="نیازمند تعریف")errors.push(column[0]);
+  console.log({pages:pages.length,docs:docs.length,tables:tables.length,columns:columns.length,api:api.length,types:types.length,controls:Object.values(widgets).flat().length,images:pages.filter(page=>page.image).length,errors});
+  process.exit(errors.length?1:0);
+}
 createServer((req,res)=>{
   res.setHeader("Cache-Control","no-store");
   if(req.headers.host!=="127.0.0.1:4310" || req.method!=="GET") return res.writeHead(403).end();

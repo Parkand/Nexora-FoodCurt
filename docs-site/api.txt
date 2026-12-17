@@ -1,0 +1,18 @@
+[action]|فرمان‌های مشترک|login و otp و logout پیش از الزام نشست؛ سایر فرمان‌ها با نشست و کنترل نقش. بدنه JSON متناسب با عملیات؛ پاسخ نتیجه یا error. سفارش و پرداخت را با کلید و نسخه مستقل بررسی کنید.|/login /cart /tracking /workspace /admin /stall-menu /kitchen /courier /operations /operations/history /finance /tasks /office /stalls /stall-people
+demo-login|ورود نمایشی|درخواست ورود محلی با کنترل مبدأ و محیط؛ در محیط غیرآزمایشی باید رد شود.|/login
+health|بازرسی و تصاویر|گروه مجاز و پروفایل کامل؛ GET با image برای WebP و POST با سرآیند x-foodcurt-request: health و JSON یا payload و فایل. تصویر غیرمجاز نباید برگردد.|/hygiene /reports /settings/report-permissions
+kiosk|دستگاه و سفارش|pair با کد دستگاه کوکی می‌سازد؛ quote مقصد و checkout اقلام، کلید و مبلغ می‌گیرند. دستگاه غیرفعال باید رد شود.|/kiosk /kiosk/cart
+live-receipt-preview|پیش‌نمایش سفارش|فرم نوع فیش و کد سفارش یا فروش؛ خروجی فایل نمایشی است. کد نامرتبط با غرفه را بررسی کنید.|/receipt-preview
+media/[id]|خواندن رسانه|شناسه در مسیر؛ پاسخ باینری یا ۴۰۴. فایل حذف‌شده را با فایل معتبر مقایسه کنید.|/ /stall-menu /kiosk /profile
+node/inbox|تحویل رویداد|ارتباط گره‌ها؛ پیام ورودی و کنترل ترتیب. تکرار رویداد نباید اثر دوم بسازد.|/operations /tracking
+node/request|درخواست مرکزی مشتری|فقط گره مجاز روی شعبه؛ phone و operation و body. فرمان تغییر مشتری به درخواست لغو محدود است.|/cart /tracking
+node/verify|تطبیق بانکی گره|درخواست همتای مجاز با id؛ نتیجه تطبیق یا خطای بانکی. گره مرکزی نباید نقش شعبه را اجرا کند.|/tracking /cart
+office-letters|نامه و پیوست|خواندن پیوست یا ارسال عملیات نامه با کنترل کاربر و مبدأ. دسترسی غیرگیرنده را بررسی کنید.|/office
+payment/return|بازگشت از درگاه|پارامتر بازگشت را با وضعیت سمت سرور تطبیق دهید؛ بازگشت تکراری نباید وصول دوم بسازد.|/tracking /cart
+pdf-print|طراحی رسید|مدیر شعبه؛ دریافت تنظیمات و عملیات پیش‌نمایش، قالب یا قواعد. پیش‌نمایش نباید جایگزین ذخیره شود.|/settings/printing /settings/printing/designer
+profile|تکمیل حساب|نشست فعلی و داده فرم؛ مقصد بعدی به نقش بستگی دارد. ورودی ناقص نباید پروفایل را کامل اعلام کند.|/profile
+receipt-release-health|سلامت انتشار|بررسی دسترسی به جدول سفارش بدون دریافت ردیف؛ پاسخ ok یا ۵۰۳. این آزمون سلامت چاپگر نیست.|/operations/printing
+site-print|صف چاپ|کاربر مجاز چاپ و مبدأ یکسان؛ id و rev و selection و routing. درخواست نسخه قدیمی را کنترل کنید.|/operations /operations/history /operations/printing
+stall-pos|عملیات صندوق|فرمان صندوق و داده عملیات در data؛ حساب، غرفه و مجوز اصلاح باید در سرویس مربوط بررسی شوند. ثبت تکراری را با همان کلید بررسی کنید.|/stall-pos /stall-pos/settings
+statement/[month]|خروجی دوره|ماه در مسیر؛ مدیر، مالی و غرفه. برای غرفه فقط ردیف همان غرفه باید برگردد.|/statements /finance
+upload|بارگذاری تصویر|مدیر یا غرفه با کنترل مبدأ؛ ارسال فایل نامعتبر باید بدون ایجاد رسانه رد شود.|/stall-menu /stalls
