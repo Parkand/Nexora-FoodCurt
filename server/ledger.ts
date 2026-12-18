@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { db, tx, event, put } from "./db";
+import { db, tx, event } from "./db";
 import type { Actor } from "../domain/types";
 import { insist } from "../domain/rules";
+import { insertLedgerEntry, statementExists } from "./finance-store";
 export type Entry = {
   id: string;
   type: "payout" | "adjustment";
@@ -36,18 +37,13 @@ export async function entry(user: Actor, b: Entry) {
       "period:" + b.month,
     ]);
     insist(
-      !(
-        await client.query(
-          "SELECT 1 FROM objects WHERE kind='statement' AND id=$1",
-          [b.month],
-        )
-      ).rowCount,
+      !(await statementExists(client, b.month)),
       "اصلاح دوره بسته باید در دوره باز با ارجاع به سند اصلی ثبت شود",
     );
     insist(
       (
         await client.query(
-          "SELECT 1 FROM objects WHERE kind='stall' AND id=$1",
+          "SELECT 1 FROM stalls WHERE id=$1",
           [b.stall],
         )
       ).rowCount,
@@ -64,10 +60,7 @@ export async function entry(user: Actor, b: Entry) {
       date: new Date().toISOString(),
       by: user.name,
     };
-    await client.query("INSERT INTO objects VALUES('ledger',$1,$2)", [
-      item.type + ":" + item.reference,
-      item,
-    ]);
+    await insertLedgerEntry(client, item);
     await event(client, "ledger", item.id, 1, item);
     return { ok: true };
   });

@@ -5,13 +5,13 @@ import {
   otpStorageKey,
   otpValid,
   parseOtpScope,
-  type StoredOtp,
 } from "../domain/otp";
 import { profileState } from "../domain/profile";
 import { insist, mobile } from "../domain/rules";
 import { testLanding } from "../domain/test-accounts";
 import type { Actor } from "../domain/types";
-import { db, put, tx } from "./db";
+import { db, tx } from "./db";
+import { saveOtp, takeOtp } from "./otp-store";
 import { beginSession, isDemo, limit, setSessionCookie } from "./session";
 import { staffOtpLogin, staffOwner } from "./staff-otp";
 import { sendSms } from "./sms";
@@ -56,9 +56,8 @@ export async function otp(
         const owner = await staffOwner(client, scope, phone, ownerId!);
         if (!owner) return;
       }
-      await put(
+      await saveOtp(
         client,
-        "otp",
         key,
         otpRecord(scope, key, value, Date.now(), ownerId),
       );
@@ -90,12 +89,7 @@ export async function otp(
 
   let account: Actor | undefined;
   await tx(async (client) => {
-    const stored = (
-      await client.query(
-        "DELETE FROM objects WHERE kind='otp' AND id=$1 RETURNING data",
-        [key],
-      )
-    ).rows[0]?.data as StoredOtp | undefined;
+    const stored = await takeOtp(client, key);
     insist(otpValid(stored, scope, key, code), "کد معتبر نیست");
 
     await client.query(

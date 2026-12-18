@@ -17,6 +17,6 @@ export default async function Page() {
   return <><Title tag="PRINT SETTINGS" title="تنظیمات چاپ" /><p><a className="btn" href="/settings">بازگشت به تنظیمات</a>{' '}<a className="btn" href="/operations/printing">مشاهده صف چاپ</a>{' '}<a className="btn" href="/settings/printing/designer">طراح pdfme و قوانین ارسال</a></p>{!kioskOnBranch()?<p>تنظیمات چاپ را در پنل شعبه باز کنید.</p>:<Settings />}</>;
 }
 async function Settings() {
-  const [initial, result] = await Promise.all([readPrintSettings(),db.query<{id:string;name:string}>("SELECT id, data->>'name' AS name FROM objects WHERE kind='stall' AND coalesce(data->>'archivedAt','')='' ORDER BY data->>'name', id")]);
+  const [initial, result] = await Promise.all([readPrintSettings(),db.query<{id:string;name:string}>("SELECT id, name FROM stalls WHERE archived_at IS NULL ORDER BY name, id")]);
   return <Editor initial={initial} stalls={result.rows} save={save} />;
 }

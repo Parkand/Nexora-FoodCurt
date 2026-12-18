@@ -1,6 +1,5 @@
 import ShiftForm from "@/components/courier/ShiftForm";
-import { objects } from "@/server/db";
-import type { Shift } from "@/server/delivery";
+import { listShifts } from "@/server/shifts";
 import Title from "@/components/shared/PageTitle";
 import Form from "@/components/courier/CourierForm";
 import { board } from "@/server/board";
@@ -15,9 +14,8 @@ export default async function Page({
       <Title title="مأموریت‌های من" tag="COURIER DESK" />
       <ShiftForm
         initial={
-          (await objects<Shift>("shift")).find(
-            (shift) => shift.id === props.user.id,
-          ) || null
+          (await listShifts()).find((shift) => shift.id === props.user.id) ||
+          null
         }
       />
       <Form {...props} />

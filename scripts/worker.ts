@@ -1,8 +1,10 @@
 import {notify} from "../server/notify";
 import { windowsPrintTick } from "../server/windows-print";
 import { central, pushOnce } from "../server/sync";
-import { db, tx, objects } from "../server/db";
-import type { Order, Settings, Stall } from "../domain/types";
+import { db, tx } from "../server/db";
+import { listStalls } from "../server/stalls";
+import { readSettings } from "../server/settings";
+import type { Order, Stall } from "../domain/types";
 async function tick() {
   await tx(async (client) => {
     if (
@@ -10,9 +12,9 @@ async function tick() {
         .rows[0].ok
     )
       return;
-    const config = (await objects<Settings>("settings", client))[0];
+    const config = await readSettings(client);
     if (!config) return;
-    const stalls = await objects<Stall>("stall", client);
+    const stalls = await listStalls(client);
     const rows = await client.query(
       "SELECT data FROM orders WHERE data->>'dispatch'='waiting' AND data->>'hold'=''",
     );

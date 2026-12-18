@@ -1,12 +1,12 @@
 import { createHash, randomBytes, randomUUID, scrypt } from "node:crypto";
-import { db, tx, put, type Conn } from "./db";
+import { db, tx, type Conn } from "./db";
+import { loadStall } from "./stalls";
+import { readCrossPayment, readPosSettings, writeCrossPayment, writePosSettings } from "./pos-settings";
 import type { Actor, Dish, Stall } from "@/domain/types";
 import { defaultDishImage, isDishImage, maxDishImages } from "@/domain/dish-images";
 import { buildPosReceipt, posCashLimit, posCheck, posInput, posKey, posDigits, posLookupMobile, posPayment, posReceiptCode, posRequiresMobile, posRevision, receiptVatRate, posSettings, type PosBrowse, type PosCloseReview, type PosAddress, type PosCustomer, type PosNextNumber, type PosReceipt, type PosSession, type PosSettlement, type PosSettings } from "@/domain/stall-pos";
 import type { PosCustomerMatch } from "@/domain/stall-pos";
 import { cashierPasswordMin, cashierPrefix, cashierUsernamePattern } from "@/domain/stall-people";
-const settingsKind = "stall-pos-settings";
-const crossKind = "stall-pos-cross-payment";
 function cashier(user:Actor) { return user.role === "customer" && "posCashier" in user && user.posCashier === true; }
 async function membership(c:Query,user:Actor) {
   return (await c.query<{stall_id:string;can_adjust:boolean}>(`SELECT stall_id,can_adjust FROM stall_pos_cashiers WHERE account_id=$1 AND active FOR SHARE`,[user.id])).rows[0];
@@ -17,7 +17,7 @@ async function mayAdjust(c:Query,user:Actor,r:PosReceipt) {
   posCheck(!cashier(user) || (await membership(c,user))?.can_adjust, "مجوز ویرایش و مرجوعی فعال نیست");
 }
 async function crossPayment(c:Query,stall:string) {
-  return (await c.query("SELECT data FROM objects WHERE kind=$1 AND id=$2",[crossKind,stall])).rows[0]?.data?.enabled === true;
+  return readCrossPayment(stall, c);
 }
 async function receiptScope(c:Query,user:Actor,stall:string) {
   // Other cashiers may only see another operator's outstanding delivery receipts for collection.
@@ -28,7 +28,7 @@ export async function posStall(user: Actor, c: Pick<Conn, "query"> = db) {
   const stall = user.role === "stall" ? user.stall : cashier(user) ? (await membership(c,user))?.stall_id : null;
   posCheck(stall, "دسترسی صندوق برای این حساب فعال نیست");
   posCheck(process.env.NODE_ROLE !== "central", "صندوق را در پنل شعبه باز کنید");
-  const s: Stall | undefined = (await c.query("SELECT data FROM objects WHERE kind='stall' AND id=$1", [stall])).rows[0]?.data;
+  const s: Stall | undefined = await loadStall(c, stall);
   posCheck(s && s.active !== false && !s.archivedAt, "غرفه فعال نیست");
   return s;
 }
@@ -139,13 +139,13 @@ export async function posNextNumber(user: Actor) {
 export async function posHome(user: Actor) {
   const stall = await posStall(user);
   const [dishes, prefs, sales, next] = await Promise.all([
-    menu(stall.id), db.query("SELECT data FROM objects WHERE kind=$1 AND id=$2", [settingsKind, stall.id]),
+    menu(stall.id), readPosSettings(stall.id),
     db.query("SELECT receipt->'lines' AS lines FROM stall_pos_sales WHERE stall_id=$1 AND NOT (receipt ? 'returned') ORDER BY created_at DESC LIMIT 300", [stall.id]),
     nextNumber(stall.id,user.id),
   ]);
   const counts: Record<string, number> = Object.create(null);
   for (const {lines} of sales.rows) for (const {id, qty} of lines) counts[id] = (counts[id] ?? 0) + qty;
-  const settings = stationSettings(prefs.rows[0]?.data);
+  const settings = stationSettings(prefs);
   const ids = new Set(dishes.map(d => d.id));
   const pruneSlots = (slots?: PosSettings["allSlots"]) => slots?.map(id => id !== null && ids.has(id) ? id : null);
   return { stall: stall.name, operator: user.id, canManage: !cashier(user), canAdjust: !cashier(user) || !!(await membership(db,user))?.can_adjust, crossPayment: await crossPayment(db,stall.id), next, dishes, counts: { ...counts }, settings: { ...settings, allSlots: pruneSlots(settings.allSlots), allOrder: settings.allOrder?.filter(id => ids.has(id)), tabs: settings.tabs.map(t => ({ ...t, slots: pruneSlots(t.slots), dishes: t.dishes.filter(id => ids.has(id)) })) } };
@@ -155,7 +155,7 @@ export async function savePosSettings(user: Actor, raw: unknown) {
   return tx(async c => {
     const stall = await posStall(user, c), dishes = await menu(stall.id, c);
     const settings = posSettings(raw, new Set(dishes.map(d => d.id)));
-    await put(c, settingsKind, stall.id, settings);
+    await writePosSettings(c, stall.id, settings);
     return settings;
   });
 }
@@ -185,7 +185,7 @@ export async function saveCrossPayment(user:Actor,raw:unknown) {
   return tx(async c=>{
     const stall=await posStall(user,c);
     await sessionLock(c,stall.id);
-    await put(c,crossKind,stall.id,{enabled:raw});
+    await writeCrossPayment(c,stall.id,raw);
     return raw;
   });
 }
@@ -257,11 +257,13 @@ async function loadReceipt(c: Query, id: string) {
   const {rows} = await c.query<ReceiptRow>(`SELECT ${receiptColumns} FROM stall_pos_sales s ${paid} WHERE s.id=$1`, [id]);
   return receiptFrom(rows[0]);
 }
-const addressKind = "stall-pos-customer-addresses";
 type StoredPosAddress = PosAddress & {deletedAt?:string};
+type StoredPosAddressRow = Omit<StoredPosAddress,"deletedAt"> & {deletedAt:Date|null};
 async function posAddresses(c:Query, stall:string, customer:string, mobile:string):Promise<StoredPosAddress[]> {
-  const {rows:[stored]}=await c.query<{data:StoredPosAddress[]}>("SELECT data FROM objects WHERE kind=$1 AND id=$2", [addressKind,customer]);
-  if(stored)return stored.data;
+  const stored = await c.query<StoredPosAddressRow>(`SELECT id, label, zone, address, delivery_note AS "deliveryNote", preferred, deleted_at AS "deletedAt"
+    FROM stall_pos_customer_addresses WHERE customer_id=$1 ORDER BY position, id`, [customer]);
+  if(stored.rows.length)
+    return stored.rows.map(({deletedAt,...row})=>({...row, ...(deletedAt?{deletedAt:new Date(deletedAt).toISOString()}:{})}));
   // Until the first address mutation, show distinct delivery destinations from existing receipts.
   const {rows}=await c.query<{id:string; zone:string; address:string; note:string}>(`SELECT id, zone, address, note FROM (
     SELECT DISTINCT ON (zone,address,note) * FROM (
@@ -273,6 +275,14 @@ async function posAddresses(c:Query, stall:string, customer:string, mobile:strin
     ORDER BY zone,address,note,created_at DESC,id DESC
   ) unique_addresses ORDER BY created_at DESC,id DESC LIMIT 20`,[stall,customer,mobile]);
   return rows.map(({id,zone,address,note},i)=>({id,label:i===0?"آخرین نشانی ثبت‌شده":`نشانی ${i+1}`,zone,address,deliveryNote:note,preferred:i===0}));
+}
+async function savePosAddresses(c:Query, customer:string, rows:StoredPosAddress[]) {
+  await c.query("DELETE FROM stall_pos_customer_addresses WHERE customer_id=$1", [customer]);
+  for (const [position, row] of rows.entries()) {
+    await c.query(`INSERT INTO stall_pos_customer_addresses(customer_id, id, position, label, zone, address, delivery_note, preferred, deleted_at)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [customer, row.id, position, row.label, row.zone, row.address, row.deliveryNote, row.preferred, row.deletedAt ?? null]);
+  }
 }
 function visiblePosAddresses(rows:StoredPosAddress[]):PosAddress[] {
   return rows.flatMap(({deletedAt,...row})=>deletedAt?[]:[row]);
@@ -301,7 +311,7 @@ export async function updatePosAddress(user:Actor, raw:unknown):Promise<PosAddre
       posCheck(i>=0,"نشانی فعال یافت نشد؛ اشتراک را دوباره بررسی کنید");
       rows[i]=patch?{...rows[i],...patch}:{...rows[i],deletedAt:new Date().toISOString()};
     }
-    await put(c,addressKind,customer.id,rows);
+    await savePosAddresses(c,customer.id,rows);
     return visiblePosAddresses(rows);
   });
 }
@@ -321,18 +331,19 @@ export async function searchPosCustomers(user: Actor, raw: unknown): Promise<Pos
   const normalize = (expr:string) => `lower(translate(${expr},'يكى۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩','یکی01234567890123456789'))`;
   const {rows} = await db.query<PosCustomerMatch>(`SELECT c.mobile,c.full_name AS name,COALESCE(hit.address,'') AS address
     FROM stall_pos_customers c
-    LEFT JOIN objects book ON book.kind=$3 AND book.id=c.id::text
     LEFT JOIN LATERAL (
       SELECT a.address FROM (
-        SELECT concat_ws('، ',item->>'zone',item->>'address') AS address,
-          concat_ws(' ',item->>'label',item->>'zone',item->>'address') AS haystack, n AS rank
-        FROM jsonb_array_elements(CASE WHEN jsonb_typeof(book.data)='array' THEN book.data ELSE '[]'::jsonb END)
-          WITH ORDINALITY AS entries(item,n) WHERE NOT (item ? 'deletedAt')
+        SELECT concat_ws('، ',saved.zone,saved.address) AS address,
+          concat_ws(' ',saved.label,saved.zone,saved.address) AS haystack, saved.position::bigint AS rank
+        FROM stall_pos_customer_addresses saved
+        WHERE saved.customer_id=c.id AND saved.deleted_at IS NULL
         UNION ALL
         SELECT concat_ws('، ',x.zone,x.address),concat_ws(' ',x.zone,x.address),x.rank FROM (
           SELECT btrim(s.receipt->>'zone') AS zone,btrim(s.receipt->>'address') AS address,
             row_number() OVER (ORDER BY s.created_at DESC,s.id DESC) AS rank
-          FROM stall_pos_sales s WHERE book.id IS NULL AND s.stall_id=c.stall_id
+          FROM stall_pos_sales s
+          WHERE NOT EXISTS (SELECT 1 FROM stall_pos_customer_addresses book WHERE book.customer_id=c.id)
+            AND s.stall_id=c.stall_id
             AND NOT (s.receipt ? 'returned') AND s.receipt->>'fulfillment'='delivery'
             AND (s.customer_id=c.id OR (s.customer_id IS NULL AND s.receipt->>'phone'=c.mobile))
             AND char_length(btrim(s.receipt->>'zone')) BETWEEN 1 AND 45
@@ -343,7 +354,7 @@ export async function searchPosCustomers(user: Actor, raw: unknown): Promise<Pos
       ) a WHERE strpos(${normalize('a.haystack')},$2)>0 ORDER BY a.rank LIMIT 1
     ) hit ON true
     WHERE c.stall_id=$1 AND (strpos(${normalize('c.full_name')},$2)>0 OR strpos(c.mobile,$2)>0 OR hit.address IS NOT NULL)
-    ORDER BY (c.mobile=$2) DESC,c.full_name,c.mobile LIMIT 15`, [stall.id,query.replace(/ى/g,"ی"),addressKind]);
+    ORDER BY (c.mobile=$2) DESC,c.full_name,c.mobile LIMIT 15`, [stall.id,query.replace(/ى/g,"ی")]);
   return rows;
 }
 export async function savePosSale(user: Actor, raw: unknown) {
@@ -364,8 +375,8 @@ export async function savePosSale(user: Actor, raw: unknown) {
     const created = new Date().toISOString(), day=session.day;
     const { number } = (await c.query("SELECT COALESCE(max(daily_number),0)+1 AS number FROM stall_pos_sales WHERE session_id=$1", [session.id])).rows[0];
     posCheck(number <= 9999, "ظرفیت شمارهٔ فیش این جلسه تکمیل شده است");
-    const prefs = await c.query("SELECT data FROM objects WHERE kind=$1 AND id=$2", [settingsKind, stall.id]);
-    const station = stationSettings(prefs.rows[0]?.data);
+    const prefs = await readPosSettings(stall.id, c);
+    const station = stationSettings(prefs);
     posCheck(!posRequiresMobile(input.fulfillment, station) || input.phone, "شمارهٔ موبایل معتبر برای این نوع سفارش الزامی است");
     const vatRate = station.vatRate ?? 0;
     let receipt = buildPosReceipt(input, await menu(stall.id, c), { operator:user.id, created, code:`P-${input.key.replace(/-/g, "").toUpperCase()}`, businessDay:day, number }, vatRate);
@@ -420,8 +431,8 @@ export async function editPosSale(user: Actor, raw: unknown) {
       const existing=oldLines.get(l.id), dish=catalog.get(l.id);
       return existing ? [{...existing,available:!!dish?.available || l.qty<=existing.qty}] : dish ? [dish] : [];
     });
-    const prefs = await c.query("SELECT data FROM objects WHERE kind=$1 AND id=$2", [settingsKind,stall.id]);
-    const station = stationSettings(prefs.rows[0]?.data);
+    const prefs = await readPosSettings(stall.id, c);
+    const station = stationSettings(prefs);
     posCheck(!posRequiresMobile(input.fulfillment, station) || input.phone, "شمارهٔ موبایل معتبر برای این نوع سفارش الزامی است");
     const vatRate = receiptVatRate(old) || (station.vatRate ?? 0);
     const receipt = buildPosReceipt(input,editMenu,{operator:old.operator,created:old.created,code:old.code,number:old.number,businessDay:old.businessDay},vatRate);

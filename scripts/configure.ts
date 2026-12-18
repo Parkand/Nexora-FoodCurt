@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
-import { tx, put, db } from "../server/db";
+import { tx, db } from "../server/db";
+import { saveStall } from "../server/stalls";
+import { writeSettings } from "../server/settings";
 import type { Stall, Settings } from "../domain/types";
 import { insist, mobile } from "../domain/rules";
 async function configure() {
@@ -18,19 +20,19 @@ async function configure() {
   );
   await tx(async (client) => {
     insist(
-      !(await client.query("SELECT 1 FROM objects WHERE kind='stall' LIMIT 1"))
+      !(await client.query("SELECT 1 FROM stalls LIMIT 1"))
         .rowCount,
       "راه‌اندازی اولیه فقط در پایگاه خالی مجاز است",
     );
     for (const stall of input.stalls) {
       insist(stall.id && stall.name && stall.members.length, "غرفه نامعتبر");
-      await put(client, "stall", stall.id, {
+      await saveStall(client, {
         ...stall,
         phone: stall.phone ? mobile(stall.phone) : "",
         notes: [],
       });
     }
-    await put(client, "settings", "main", input.settings);
+    await writeSettings(client, input.settings);
   });
   await db.end();
 }

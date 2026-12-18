@@ -1,22 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { insist, mobile } from "../domain/rules";
 import type { Actor, Stall } from "../domain/types";
-import { tx, put, type Conn } from "./db";
+import { tx, type Conn } from "./db";
+import { listStalls, saveStall } from "./stalls";
 
 async function inventory(client: Conn) {
   await client.query("SELECT pg_advisory_xact_lock(8270312)");
-  const records = (await client.query("SELECT data FROM objects WHERE kind='stall' ORDER BY id FOR UPDATE")).rows.map(row => row.data as Stall);
+  const records = await listStalls(client, "update");
   const used = new Set(records.filter(stall=>!stall.archivedAt && stall.slot).map(stall=>stall.slot!));
   let next = 1;
   for(const stall of records) {
     if(stall.archivedAt || stall.slot) continue;
     while(used.has(next)) next++;
     stall.slot=next; used.add(next);
-    await put(client,"stall",stall.id,stall);
+    await saveStall(client, stall);
   }
-  const config=(await client.query("SELECT data FROM objects WHERE kind='floor' AND id='main'")).rows[0]?.data;
+  const config=(await client.query("SELECT capacity FROM floors WHERE id='main'")).rows[0];
   const capacity=Math.max(config?.capacity ?? 0,...used);
-  if(!config || config.capacity!==capacity) await put(client,"floor","main",{capacity});
+  if(!config || config.capacity!==capacity) await client.query("INSERT INTO floors(id,capacity) VALUES('main',$1) ON CONFLICT(id) DO UPDATE SET capacity=EXCLUDED.capacity",[capacity]);
   return {capacity,records};
 }
 export const readRegistry=()=>tx(inventory);
@@ -31,7 +32,7 @@ export async function registryAction(client:Conn,user:Actor,input:Record<string,
     const count=Number(input.capacity);
     insist(Number.isSafeInteger(count)&&count>=0&&count<=1000,"تعداد جایگاه باید بین صفر و هزار باشد");
     insist(current.every(stall=>stall.slot!<=count),"جایگاه پُر را نمی‌توان حذف کرد؛ ابتدا غرفه را منتقل یا بایگانی کنید");
-    await put(client,"floor","main",{capacity:count});return;
+    await client.query("INSERT INTO floors(id,capacity) VALUES('main',$1) ON CONFLICT(id) DO UPDATE SET capacity=EXCLUDED.capacity",[count]);return;
   }
   const creating=action==="registry:create",now=new Date().toISOString();
   const stall:Stall|undefined=creating?{id:randomUUID(),name:"",phone:"",members:[],notes:[]}:records.find(stall=>stall.id===input.id);
@@ -64,5 +65,5 @@ export async function registryAction(client:Conn,user:Actor,input:Record<string,
     stall.notes.push({at:now,by:user.name,reason:(creating?"ثبت":"ویرایش")+" پرونده جایگاه "+slot});
   }
   stall.profileVersion=(stall.profileVersion??0)+1;
-  await put(client,"stall",stall.id,stall);
+  await saveStall(client, stall);
 }

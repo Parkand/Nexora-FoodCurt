@@ -1,8 +1,14 @@
 import { staffIdentityMatches, staffOtpKey } from "../domain/access";
-import { otpValid, type OtpScope, type StoredOtp } from "../domain/otp";
+import { otpValid, type OtpScope } from "../domain/otp";
 import { insist } from "../domain/rules";
 import type { Actor, Role } from "../domain/types";
 import type { Conn } from "./db";
+import {
+  readOtp,
+  removeOtp,
+  removeOtpForAccount,
+  takeOtp,
+} from "./otp-store";
 import { insertSession } from "./session-store";
 
 export type StaffOtpScope = Extract<OtpScope, { kind: "staff" }>;
@@ -52,11 +58,7 @@ export async function consumeStaffOtp(
   key: string,
   code: string,
 ) {
-  const stored = (
-    await client.query("SELECT data FROM objects WHERE kind='otp' AND id=$1", [
-      key,
-    ])
-  ).rows[0]?.data as StoredOtp | undefined;
+  const stored = await readOtp(client, key);
   const storedAccountId =
     stored?.scope === "staff" && stored.role === scope.role
       ? stored.accountId
@@ -68,12 +70,7 @@ export async function consumeStaffOtp(
 
   // The account lock is held before this delete, so a concurrent phone change
   // either completed first (code is gone) or waits and invalidates it after.
-  const deleted = (
-    await client.query(
-      "DELETE FROM objects WHERE kind='otp' AND id=$1 RETURNING data",
-      [key],
-    )
-  ).rows[0]?.data as StoredOtp | undefined;
+  const deleted = await takeOtp(client, key);
   insist(
     otpValid(deleted, scope, key, code, Date.now(), storedAccountId),
     "کد معتبر نیست",
@@ -110,12 +107,6 @@ export async function clearStaffOtps(
       .filter((phone) => Boolean(phone))
       .map((phone) => staffOtpKey(role, phone)),
   );
-  for (const key of keys)
-    await client.query("DELETE FROM objects WHERE kind='otp' AND id=$1", [
-      key,
-    ]);
-  await client.query(
-    "DELETE FROM objects WHERE kind='otp' AND data->>'accountId'=$1",
-    [accountId],
-  );
+  for (const key of keys) await removeOtp(client, key);
+  await removeOtpForAccount(client, accountId);
 }

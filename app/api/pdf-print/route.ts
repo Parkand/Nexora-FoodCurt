@@ -35,7 +35,7 @@ export async function GET(req:Request){
   if(keyOk(id)&&revision>0&&Number.isSafeInteger(revision)){
     const v=await pdfVersion(db,id,revision);return v?json(v):json({error:'قالب پیدا نشد.'},404);
   }
-  const [catalog,route,settings,stalls]=await Promise.all([pdfCatalog(),pdfRules(),readPrintSettings(),db.query("SELECT id,data->>'name' AS name FROM objects WHERE kind='stall' AND coalesce(data->>'archivedAt','')='' ORDER BY data->>'name'")]);
+  const [catalog,route,settings,stalls]=await Promise.all([pdfCatalog(),pdfRules(),readPrintSettings(),db.query("SELECT id, name FROM stalls WHERE archived_at IS NULL ORDER BY name, id")]);
   return json({catalog,versions:(await Promise.all(catalog.map(v=>pdfVersions(v.id)))).flat(),route,destinations:settings.destinations,stalls:stalls.rows});
 }
 export async function POST(req:Request){

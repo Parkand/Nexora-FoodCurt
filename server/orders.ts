@@ -1,5 +1,6 @@
 import { queueNewKitchenPrints } from "./site-print";
 import { deliveryQuote } from "./delivery-quote";
+import { listStalls } from "./stalls";
 import { readTransferCard } from "./transfer-card";
 import { gatewayEnabled } from "./gateway";
 import { central, remoteCustomer } from "./sync";
@@ -29,9 +30,10 @@ import type {
   Payment,
   Stall,
 } from "../domain/types";
-import { db, tx, event, hash, put, type Conn } from "./db";
+import { db, tx, event, hash, type Conn } from "./db";
 import { isDemo } from "./session";
 import { kioskDevice } from "./kiosk-device";
+import { restrictionActive, saveRestriction } from "./restrictions";
 import { readPaymentSettings } from "./channel-payments";
 import { readOrderExpiry } from "./order-policy";
 import { orderDeadline, prepMinutes, quoteIsOpen } from "../domain/order-policy";
@@ -53,7 +55,7 @@ async function tickets(client: Conn, lines: Basket["lines"], mode: string) {
   );
   const groups = new Map<string, Ticket>(),
     ids = new Set<string>();
-  const stalls = (await client.query("SELECT data FROM objects WHERE kind='stall' ORDER BY id FOR SHARE")).rows.map(row => row.data as Stall),
+  const stalls = await listStalls(client, "share"),
     now = new Date().toISOString();
   for (const line of lines) {
     insist(
@@ -189,12 +191,7 @@ export async function checkout(
     const fee = quote?.fee ?? 0,
       restricted =
         input.mode === "delivery" &&
-        !!(
-          await client.query(
-            "SELECT 1 FROM objects WHERE kind='restriction' AND id=$1 AND data->>'active'='true'",
-            [phone],
-          )
-        ).rowCount;
+        (await restrictionActive(phone, client));
     const order: Order = {
       id: randomUUID(),
       token: randomBytes(32).toString("hex"),
@@ -353,7 +350,7 @@ export async function change(
         "علت این رخداد قبلاً ثبت شده",
       );
       if (input.action === "incident")
-        await put(client, "restriction", order.phone, {
+        await saveRestriction(client, order.phone, {
           active: true,
           order: order.code,
           reason: input.note,

@@ -1,13 +1,10 @@
-import { db, tx, put, objects } from "./db";
-import type { Actor, Order, Settings } from "../domain/types";
+import { db, tx } from "./db";
+import { readSettings } from "./settings";
+import { listShifts, loadShift, saveShift, type Shift } from "./shifts";
+import type { Actor, Order } from "../domain/types";
 import { insist } from "../domain/rules";
 import { isDemo } from "./session";
-export type Shift = {
-  id: string;
-  active: boolean;
-  updated: string;
-  location?: { lat: number; lng: number; accuracy: number; at: string };
-};
+export type { Shift } from "./shifts";
 export async function courierUpdate(
   user: Actor,
   body: { active?: boolean; lat?: number; lng?: number; accuracy?: number },
@@ -18,12 +15,11 @@ export async function courierUpdate(
       "shift:" + user.id,
     ]);
     const now = new Date().toISOString();
-    const shift = ((
-      await client.query(
-        "SELECT data FROM objects WHERE kind='shift' AND id=$1",
-        [user.id],
-      )
-    ).rows[0]?.data as Shift) || { id: user.id, active: false, updated: now };
+    const shift: Shift = (await loadShift(client, user.id, "update")) || {
+      id: user.id,
+      active: false,
+      updated: now,
+    };
     if (typeof body.active === "boolean") {
       shift.active = body.active;
       if (!shift.active) delete shift.location;
@@ -46,7 +42,7 @@ export async function courierUpdate(
       };
     }
     shift.updated = now;
-    await put(client, "shift", user.id, shift);
+    await saveShift(client, shift);
     return shift;
   });
 }
@@ -117,14 +113,14 @@ export function compareRoutes(
 }
 export async function suggestions(user: Actor) {
   insist(["operations", "manager"].includes(user.role), "مجوز کانتر لازم است");
-  const shifts = await objects<Shift>("shift");
+  const shifts = await listShifts();
   const ready = (
     await db.query(
       "SELECT data FROM orders WHERE data->>'dispatch'='queued' AND data->>'mode'='delivery' AND data->>'hold'='' ORDER BY data->>'created' LIMIT 5",
     )
   ).rows.map((row) => row.data as Order);
   const now = Date.now(),
-    settings = (await objects<Settings>("settings"))[0];
+    settings = await readSettings();
   const stops = ready.map((order) => ({
     id: order.id,
     code: order.code,
@@ -135,11 +131,11 @@ export async function suggestions(user: Actor) {
     promise:
       Date.parse(order.due || order.created) + (isDemo() ? 35 : 0) * 60000,
   }));
-  const estimates = await objects<{
+  const estimates = (await db.query<{
     from: string;
     to: string;
     minutes: number;
-  }>("travel");
+  }>("SELECT from_zone AS \"from\", to_zone AS \"to\", minutes FROM travel_estimates ORDER BY id")).rows;
   const metric = (from: string, to: string) =>
     estimates.find((row) => row.from === from && row.to === to)?.minutes ??
     (isDemo() ? (from === to ? 4 : 12) : NaN);

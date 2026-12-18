@@ -1,17 +1,25 @@
 import {insist} from "../domain/rules";
 import {isDeliveryPoint} from "../domain/types";
-import {db, objects, type Conn} from "./db";
+import {db, type Conn} from "./db";
 import {readFoodCourtOrigin} from "./foodcourt-origin";
 
-type Tariff = {rate: number; maxKm: number};
+export type Tariff = {rate: number; maxKm: number};
 export function isDeliveryTariff(value: unknown): value is Tariff {
   const row = value as Partial<Tariff> | null;
   return !!row && typeof row.rate === "number" && Number.isSafeInteger(row.rate) && row.rate > 0 && row.rate <= 100000000 &&
     typeof row.maxKm === "number" && Number.isInteger(row.maxKm) && row.maxKm > 0 && row.maxKm <= 1000;
 }
 export async function readDeliveryTariff(client: Pick<Conn, "query"> = db) {
-  const [row] = await objects<unknown>("delivery-tariff", client);
-  return isDeliveryTariff(row) ? row : null;
+  const row = (await client.query("SELECT rate, max_km FROM delivery_tariffs WHERE id='main'")).rows[0];
+  if (!row) return null;
+  const tariff = {rate: Number(row.rate), maxKm: row.max_km};
+  return isDeliveryTariff(tariff) ? tariff : null;
+}
+export async function saveDeliveryTariff(client: Pick<Conn, "query">, tariff: Tariff) {
+  await client.query(
+    "INSERT INTO delivery_tariffs(id, rate, max_km) VALUES('main', $1, $2) ON CONFLICT (id) DO UPDATE SET rate=EXCLUDED.rate, max_km=EXCLUDED.max_km",
+    [tariff.rate, tariff.maxKm],
+  );
 }
 export type DeliveryQuote = {meters: number; fee: number; address?: string};
 export async function deliveryQuoteWithAddress(destination: unknown): Promise<DeliveryQuote> {

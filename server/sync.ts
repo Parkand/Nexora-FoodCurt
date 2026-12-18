@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
-import {parsePaymentSettings, readPaymentSettings, type PaymentSettings} from "./channel-payments";
-import { db, hash, tx, objects, put } from "./db";
+import {parsePaymentSettings, readPaymentSettings, writePaymentSettings, type PaymentSettings} from "./channel-payments";
+import { readSettings } from "./settings";
+import { db, hash, tx } from "./db";
+import { listStalls } from "./stalls";
 import type { Conn } from "./db";
 import { insist } from "../domain/rules";
 import type { Actor, Dish, Stall, Settings, DeliveryPoint } from "../domain/types";
@@ -121,8 +123,11 @@ export async function acceptBatch(
     await client.query("SELECT pg_advisory_xact_lock(8246311)");
     await ingest(client, events);
     const {sitePayments, ...catalog} = snapshot;
-    await put(client, "snapshot", "catalog", catalog);
-    if (sitePayments) await put(client, "channel-payments", "main", parsePaymentSettings({site: sitePayments}));
+    await client.query(
+      "INSERT INTO sync_snapshots(id, data, updated_at) VALUES('catalog', $1, now()) ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data, updated_at=now()",
+      [JSON.stringify(catalog)],
+    );
+    if (sitePayments) await writePaymentSettings(client, parsePaymentSettings({site: sitePayments}));
     await client.query(
       "INSERT INTO sync_state(peer,seq) VALUES('branch',$1) ON CONFLICT(peer) DO UPDATE SET seq=GREATEST(sync_state.seq,excluded.seq),at=now()",
       [events.at(-1)?.seq || 0],
@@ -150,10 +155,10 @@ export async function pushOnce() {
     const dishes = (
       await client.query("SELECT data FROM dishes ORDER BY id")
     ).rows.map((row) => row.data);
-    const stalls = (await objects<Stall>("stall", client)).map(
+    const stalls = (await listStalls(client)).map(
       ({ id, name, members, until, active, archivedAt, slot, logo }) => ({ id, name, members, until, active, archivedAt, slot, logo }),
     );
-    const settings = (await objects<Settings>("settings", client))[0];
+    const settings = await readSettings(client);
     const origin = await readFoodCourtOrigin(client);
     const {site: sitePayments} = await readPaymentSettings(client);
     await peer(

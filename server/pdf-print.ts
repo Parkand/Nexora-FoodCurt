@@ -1,20 +1,25 @@
 import { randomUUID } from 'node:crypto';
-import { db, put, tx, type Conn } from './db';
+import { db, tx, type Conn } from './db';
 import { blank, cleanTemplate, events, keyOk, orderModes, type Rule, type Width } from '../domain/pdf-print';
 import type { PrintSettings } from '../domain/print-routing';
 
-const catalog='pdf-print-catalog', versions='pdf-print-version', routing='pdf-print-routing';
 type Query=Pick<Conn,'query'>;
 export type Entry={id:string; name:string; width:Width; revision:number};
+type RuleRow={template:string; revision:number; event:Rule['event']; destination:string; stall:string; payment:Rule['payment']; mode:Rule['mode']; enabled:boolean};
 export async function pdfRules(client:Query=db):Promise<{revision:number;rules:Rule[]}>{
-  return (await client.query('SELECT data FROM objects WHERE kind=$1 AND id=$2',[routing,'main'])).rows[0]?.data??{revision:0,rules:[]};
+  const routing=(await client.query<{revision:number}>('SELECT revision FROM pdf_print_routing WHERE id=$1',['main'])).rows[0];
+  if(!routing) return {revision:0,rules:[]};
+  const rules=(await client.query<RuleRow>('SELECT template_id AS template,template_revision AS revision,event,destination,stall,payment,mode,enabled FROM pdf_print_rules ORDER BY position')).rows;
+  return {revision:routing.revision,rules};
 }
-export async function pdfCatalog():Promise<Entry[]>{return (await db.query('SELECT data FROM objects WHERE kind=$1 ORDER BY id',[catalog])).rows.map(r=>r.data);}
+export async function pdfCatalog():Promise<Entry[]>{
+  return (await db.query<Entry>('SELECT id,name,width,revision FROM pdf_print_catalog ORDER BY id')).rows;
+}
 export async function pdfVersion(client:Query,id:string,revision:number){
-  return (await client.query('SELECT data FROM objects WHERE kind=$1 AND id=$2',[versions,`${id}:${revision}`])).rows[0]?.data as (Entry & {template:ReturnType<typeof cleanTemplate>})|undefined;
+  return (await client.query<Entry & {template:ReturnType<typeof cleanTemplate>}>('SELECT template_id AS id,name,width,revision,template FROM pdf_print_versions WHERE template_id=$1 AND revision=$2',[id,revision])).rows[0];
 }
 export async function pdfVersions(id:string):Promise<Entry[]>{
-  return (await db.query(`SELECT data-'template' AS data FROM objects WHERE kind=$1 AND id LIKE $2 ORDER BY (data->>'revision')::int DESC`,[versions,`${id}:%`])).rows.map(r=>r.data);
+  return (await db.query<Entry>('SELECT template_id AS id,name,width,revision FROM pdf_print_versions WHERE template_id=$1 ORDER BY revision DESC',[id])).rows;
 }
 const bad=():never=>{throw new Error('نام، نسخه، شرط یا مقصد انتخاب‌شده معتبر نیست.');};
 export async function savePdf(input:{id?:unknown; revision?:unknown; name?:unknown; width?:unknown; height?:unknown; template?:unknown}){
@@ -26,12 +31,12 @@ export async function savePdf(input:{id?:unknown; revision?:unknown; name?:unkno
   return tx(async c=>{
     await c.query('SELECT pg_advisory_xact_lock(8284107)');
     const id=existing??randomUUID();
-    if(!existing&&(await c.query('SELECT count(*)::int AS n FROM objects WHERE kind=$1',[catalog])).rows[0].n>=100)throw new Error('حداکثر تعداد قالب‌ها پر شده است.');
-    const previous=(await c.query('SELECT data FROM objects WHERE kind=$1 AND id=$2',[catalog,id])).rows[0]?.data as Entry|undefined;
+    if(!existing&&(await c.query('SELECT count(*)::int AS n FROM pdf_print_catalog')).rows[0].n>=100)throw new Error('حداکثر تعداد قالب‌ها پر شده است.');
+    const previous=(await c.query<Entry>('SELECT id,name,width,revision FROM pdf_print_catalog WHERE id=$1',[id])).rows[0];
     if(existing&&(!previous||input.revision!==previous.revision||width!==previous.width))throw new Error('نسخه قالب تغییر کرده است. دوباره بارگیری کنید.');
     const entry={id,name,width,revision:(previous?.revision??0)+1};
-    await c.query('INSERT INTO objects VALUES($1,$2,$3)',[versions,`${id}:${entry.revision}`,JSON.stringify({...entry,template})]);
-    await put(c,catalog,id,entry);
+    await c.query('INSERT INTO pdf_print_catalog(id,name,width,revision) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,width=EXCLUDED.width,revision=EXCLUDED.revision',[entry.id,entry.name,entry.width,entry.revision]);
+    await c.query('INSERT INTO pdf_print_versions(template_id,revision,name,width,template) VALUES($1,$2,$3,$4,$5)',[id,entry.revision,entry.name,entry.width,JSON.stringify(template)]);
     return {...entry,template};
   });
 }
@@ -51,6 +56,10 @@ export async function savePdfRules(input:{revision:unknown;rules:unknown},settin
       if(r.enabled&&(!v.template.schemas.some(page=>page.length)||!(r.destination==='@stall'||settings.destinations.some(d=>d.id===r.destination&&d.enabled&&!!d.printer&&d.width===v.width))))return bad();
       checked.push({template:r.template,revision:r.revision,event:r.event,destination:r.destination,stall:r.stall,payment:r.payment,mode:r.mode,enabled:r.enabled});
     }
-    const next={revision:current.revision+1,rules:checked}; await put(c,routing,'main',next);return next;
+    const next={revision:current.revision+1,rules:checked};
+    await c.query('INSERT INTO pdf_print_routing(id,revision) VALUES($1,$2) ON CONFLICT(id) DO UPDATE SET revision=EXCLUDED.revision',['main',next.revision]);
+    await c.query('DELETE FROM pdf_print_rules');
+    for(const [position,r] of checked.entries()) await c.query('INSERT INTO pdf_print_rules(position,template_id,template_revision,event,destination,stall,payment,mode,enabled) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',[position,r.template,r.revision,r.event,r.destination,r.stall,r.payment,r.mode,r.enabled]);
+    return next;
   });
 }

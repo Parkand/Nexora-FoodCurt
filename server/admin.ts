@@ -2,9 +2,14 @@ import { randomUUID } from "node:crypto";
 import type { Actor, Stall, Dish, Settings } from "../domain/types";
 import { isDeliveryPoint } from "../domain/types";
 import { canDecide, insist, norm, mobile } from "../domain/rules";
-import { db, event, put, tx } from "./db";
-import { isDeliveryTariff } from "./delivery-quote";
+import { event, tx } from "./db";
+import { isDeliveryTariff, saveDeliveryTariff } from "./delivery-quote";
+import { saveFoodCourtOrigin } from "./foodcourt-origin";
+import { saveTransferCard } from "./transfer-card";
+import { writeSettings } from "./settings";
 import { registryAction } from "./registry";
+import { loadStall, saveStall } from "./stalls";
+import { saveRestriction } from "./restrictions";
 import { dishImages, isDishImage, validDishImages } from "../domain/dish-images";
 export async function manage(user: Actor, b: Record<string, unknown>) {
   return tx(async (client) => {
@@ -15,9 +20,9 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
       await registryAction(client, user, b);
     } else if(action==="stall-logo"){
       insist(user.role==="manager"||user.role==="stall"&&user.stall===id,"مجوز تغییر لوگو ندارید");
-      const stall=(await client.query("SELECT data FROM objects WHERE kind='stall' AND id=$1 FOR UPDATE",[id])).rows[0]?.data as Stall;
+      const stall=await loadStall(client, id, "update");
       insist(stall&&!stall.archivedAt&&typeof b.logo==="string"&&(!b.logo||/^\/api\/media\/[a-f0-9-]{36}$/.test(b.logo)),"غرفه یا تصویر نامعتبر");
-      stall.logo=b.logo;stall.profileVersion=(stall.profileVersion||0)+1;await put(client,"stall",id,stall);
+      stall.logo=b.logo;stall.profileVersion=(stall.profileVersion||0)+1;await saveStall(client,stall);
     } else if (action === "delegate") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       const result = await client.query(
@@ -28,17 +33,17 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
     } else if (action === "transfer-card") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       insist(typeof b.value === "string" && /^\d{16}$/.test(b.value), "شماره کارت باید ۱۶ رقم باشد");
-      await put(client, "transfer-card", "main", {number: b.value});
+      await saveTransferCard(client, b.value as string);
     } else if (action === "delivery-tariff") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       const value = b.value;
       insist(isDeliveryTariff(value), "نرخ کیلومتری یا سقف ارسال معتبر نیست");
-      await put(client, "delivery-tariff", "main", {rate: value.rate, maxKm: value.maxKm});
+      await saveDeliveryTariff(client, {rate: value.rate, maxKm: value.maxKm});
     } else if (action === "foodcourt-origin") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       const point = b.value;
       insist(isDeliveryPoint(point), "مختصات مبدأ معتبر نیست");
-      await put(client, "foodcourt-origin", "main", {lat: point.lat, lng: point.lng});
+      await saveFoodCourtOrigin(client, {lat: point.lat, lng: point.lng});
     } else if (action === "settings") {
       insist(user.role === "manager", "فقط مدیر مجاز است");
       const value = b.value as Settings;
@@ -62,7 +67,7 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
           ),
         "تنظیمات نامعتبر",
       );
-      await put(client, "settings", "main", value);
+      await writeSettings(client, value);
     } else if (action === "dish") {
       insist(
         user.role === "manager" || user.role === "stall",
@@ -74,7 +79,7 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
             dish.id,
           ])
         ).rows[0]?.data;
-      const owner=(await client.query("SELECT data FROM objects WHERE kind='stall' AND id=$1 FOR SHARE",[dish.stall])).rows[0]?.data;
+      const owner=await loadStall(client, dish.stall, "share");
       insist(owner&&!owner.archivedAt&&(!old||old.stall===dish.stall),"غرفه معتبر نیست یا بایگانی شده است");
       insist(
         (user.role === "manager" ||
@@ -95,19 +100,14 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
       );
     } else if (action === "restriction") {
       insist(canDecide(user) && reason, "علت تصمیم لازم است");
-      await put(client, "restriction", mobile(id), {
+      await saveRestriction(client, mobile(id), {
         active: !!b.enabled,
         reason,
         by: user.name,
       });
     } else {
       insist(canDecide(user) && reason, "مجوز و علت تصمیم لازم است");
-      const stall = (
-        await client.query(
-          "SELECT data FROM objects WHERE kind='stall' AND id=$1 FOR UPDATE",
-          [id],
-        )
-      ).rows[0]?.data as Stall;
+      const stall = await loadStall(client, id, "update");
       insist(stall && !stall.archivedAt, "غرفه یافت نشد یا بایگانی شده است");
       const note: Stall["notes"][number] = {
         at: new Date().toISOString(),
@@ -144,7 +144,7 @@ export async function manage(user: Actor, b: Record<string, unknown>) {
         stall.phone = b.phone ? mobile(String(b.phone)) : "";
       } else throw Error("اقدام ناشناخته");
       stall.notes.push(note);
-      await put(client, "stall", id, stall);
+      await saveStall(client, stall);
     }
     await event(client, "decision", randomUUID(), 1, {
       at: new Date().toISOString(),

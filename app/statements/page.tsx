@@ -1,15 +1,14 @@
 import Title from "@/components/shared/PageTitle";
 import Form from "@/components/statements/StatementForm";
 import { requireRole } from "@/server/workspace";
-import { objects } from "@/server/db";
+import { listFormulas, listStatements } from "@/server/finance-store";
 import { catalog } from "@/server/catalog";
-import type { Formula } from "@/domain/types";
 import type { Statement } from "@/server/finance";
 export default async function Page() {
   const user = await requireRole(["stall", "finance", "manager"]),
     [all, formulas, data] = await Promise.all([
-      objects<Statement>("statement"),
-      objects<Formula>("formula"),
+      listStatements(),
+      listFormulas(),
       catalog(),
     ]);
   const reports = user.stall

@@ -3,7 +3,7 @@ import type { Actor } from "../domain/types";
 export async function notices(user: Actor) {
   return (
     await db.query(
-      "SELECT n.id,n.message,n.at,n.recipient,o.data->>\'href\' AS href FROM notices n LEFT JOIN objects o ON o.kind=\'notice-link\' AND o.id=n.id::text WHERE n.recipient=ANY($1) ORDER BY n.id DESC LIMIT 25",
+      "SELECT n.id,n.message,n.at,n.recipient,n.href FROM notices n WHERE n.recipient=ANY($1) ORDER BY n.id DESC LIMIT 25",
       [
         [
           user.id,

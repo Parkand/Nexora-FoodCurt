@@ -1,4 +1,6 @@
-import { db, objects } from "./db";
+import { db } from "./db";
+import { listStalls } from "./stalls";
+import { readSettings } from "./settings";
 import { readFoodCourtOrigin } from "./foodcourt-origin";
 import type { Stall, Dish, Settings, DeliveryPoint } from "../domain/types";
 export const settingsDefault: Settings = {
@@ -17,13 +19,13 @@ type MenuSnapshot = {
 };
 export async function catalog(): Promise<MenuSnapshot> {
   if (process.env.NODE_ROLE === "central") {
-    const snapshot = (await objects<MenuSnapshot>("snapshot"))[0];
+    const snapshot = (await db.query<{ data: MenuSnapshot }>("SELECT data FROM sync_snapshots WHERE id='catalog'")).rows[0]?.data;
     return snapshot || { dishes: [], stalls: [], settings: settingsDefault };
   }
   const [dishes, stalls, settings, origin] = await Promise.all([
     db.query("SELECT data FROM dishes ORDER BY id"),
-    objects<Stall>("stall"),
-    objects<Settings>("settings"),
+    listStalls(),
+    readSettings(),
     readFoodCourtOrigin(),
   ]);
   return {
@@ -36,6 +38,6 @@ export async function catalog(): Promise<MenuSnapshot> {
       members,
     })),
     origin,
-    settings: settings[0] || settingsDefault,
+    settings: (await settings) || settingsDefault,
   };
 }

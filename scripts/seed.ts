@@ -1,4 +1,6 @@
-import { db, tx, put } from "../server/db";
+import { db, tx } from "../server/db";
+import { saveStall } from "../server/stalls";
+import { writeSettings } from "../server/settings";
 import { stalls, dishes, actors, settings } from "../domain/demo";
 import { norm } from "../domain/rules";
 async function run() {
@@ -6,10 +8,10 @@ async function run() {
     throw Error("Demo disabled");
   await tx(async (client) => {
     if (
-      (await client.query("SELECT 1 FROM objects WHERE kind='seed'")).rowCount
+      (await client.query("SELECT 1 FROM app_meta WHERE key='seed'")).rowCount
     )
       return;
-    for (const stall of stalls) await put(client, "stall", stall.id, stall);
+    for (const stall of stalls) await saveStall(client, stall);
     for (const dish of dishes)
       await client.query("INSERT INTO dishes VALUES($1,$2,$3)", [
         dish.id,
@@ -21,8 +23,10 @@ async function run() {
         user.id,
         user,
       ]);
-    await put(client, "settings", "main", settings);
-    await put(client, "seed", "demo", { version: 1 });
+    await writeSettings(client, settings);
+    await client.query("INSERT INTO app_meta(key, value) VALUES('seed', $1)", [
+      JSON.stringify({ version: 1 }),
+    ]);
   });
   await db.end();
 }

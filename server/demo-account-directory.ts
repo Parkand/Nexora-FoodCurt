@@ -10,10 +10,10 @@ const eligible = (table: string) => `${table}.password_hash IS NULL
   AND coalesce(${table}.data->>'managedStaff','false')='false'`;
 
 export async function demoAccounts(query: Pick<Conn, "query"> = db) {
-  const stalls = await query.query<{id: string; name: string}>(`SELECT id, data->>'name' AS name
-    FROM objects WHERE kind='stall' AND coalesce(data->>'archivedAt','')=''
-    AND (data->>'active') IS DISTINCT FROM 'false' AND btrim(coalesce(data->>'name',''))<>''
-    ORDER BY CASE WHEN data->>'slot' ~ '^[0-9]{1,8}$' THEN (data->>'slot')::int END NULLS LAST, id`);
+  const stalls = await query.query<{id: string; name: string}>(`SELECT id, name
+    FROM stalls WHERE archived_at IS NULL
+    AND active IS DISTINCT FROM false AND btrim(coalesce(name,''))<>''
+    ORDER BY slot NULLS LAST, id`);
   const candidates: Actor[] = [
     ...testAccounts.filter(account => account.role !== "customer"),
     ...stalls.rows.map(({ id, name }): Actor => ({

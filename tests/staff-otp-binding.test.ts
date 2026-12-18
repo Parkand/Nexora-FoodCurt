@@ -14,7 +14,15 @@ import {
   setStaffLoginPhone,
 } from "../server/staff-phone";
 
-type Row = { id?: string; data?: unknown };
+type Row = {
+  id?: string;
+  data?: unknown;
+  digest?: string;
+  until?: string | number;
+  scope?: string | null;
+  role?: string | null;
+  accountId?: string | null;
+};
 type Reply = { rows: Row[]; rowCount?: number | null };
 type Handler = (sql: string, parameters?: unknown[]) => Reply;
 
@@ -43,6 +51,17 @@ const accountA: { id: string; data: Actor } = {
 };
 const stored = otpRecord(scope, key, "123456", Date.now(), accountA.id);
 
+function otpRow(record: StoredOtp | undefined | null): Row | undefined {
+  if (!record) return undefined;
+  return {
+    digest: record.digest,
+    until: String(record.until),
+    scope: record.scope ?? null,
+    role: record.role ?? null,
+    accountId: record.accountId ?? null,
+  };
+}
+
 function replyFor({
   storedRow = stored,
   account = accountA,
@@ -55,14 +74,21 @@ function replyFor({
   deleteRow?: StoredOtp | null;
 }): Handler {
   return (sql) => {
-    if (sql.includes("SELECT data FROM objects WHERE kind='otp'"))
-      return { rows: storedRow ? [{ data: storedRow }] : [], rowCount: storedRow ? 1 : 0 };
+    if (
+      sql.startsWith("SELECT") &&
+      sql.includes("FROM otp_codes WHERE key=$1")
+    ) {
+      const row = otpRow(storedRow);
+      return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
+    }
     if (sql.includes("SELECT id,data FROM accounts WHERE id=$1 FOR UPDATE"))
       return { rows: account ? [account] : [], rowCount: account ? 1 : 0 };
     if (sql.includes("SELECT id FROM accounts WHERE data->>'role'"))
       return { rows: owners, rowCount: owners.length };
-    if (sql.includes("DELETE FROM objects WHERE kind='otp'"))
-      return { rows: deleteRow ? [{ data: deleteRow }] : [], rowCount: deleteRow ? 1 : 0 };
+    if (sql.startsWith("DELETE FROM otp_codes WHERE key=$1")) {
+      const row = otpRow(deleteRow);
+      return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
+    }
     if (sql.includes("INSERT INTO sessions"))
       return { rows: [], rowCount: 1 };
     throw Error("unexpected SQL in test: " + sql);
@@ -104,7 +130,7 @@ async function main() {
   );
   assert.equal(sessionInserted(calls), null, "old code must not create a session");
   assert.ok(
-    !calls.some((call) => call.sql.includes("DELETE FROM objects WHERE kind='otp'")),
+    !calls.some((call) => call.sql.includes("DELETE FROM otp_codes WHERE key=$1")),
     "ownership check fails before the second account can be considered",
   );
   console.log("PASS  old code is rejected after the phone moves to another account");
@@ -188,7 +214,7 @@ async function main() {
 {
   const { client, calls } = fakeClient(() => ({ rows: [], rowCount: 0 }));
   await clearStaffOtps(client, accountA.id, "manager", phone, "09120000002");
-  const deletes = calls.filter((call) => call.sql.includes("DELETE FROM objects"));
+  const deletes = calls.filter((call) => call.sql.includes("DELETE FROM otp_codes"));
   const params = deletes.map((call) => call.parameters?.[0]);
   assert.equal(deletes.length, 3);
   assert.ok(params.includes(staffOtpKey("manager", phone)));
@@ -211,7 +237,7 @@ async function main() {
     if (sql.includes("SELECT id,data FROM accounts WHERE data->>'phone'"))
       return { rows: [], rowCount: 0 };
     if (sql.includes("UPDATE accounts")) return { rows: [], rowCount: 1 };
-    if (sql.includes("DELETE FROM objects")) return { rows: [], rowCount: 0 };
+    if (sql.includes("DELETE FROM otp_codes")) return { rows: [], rowCount: 0 };
     throw Error("unexpected SQL in test: " + sql);
   });
   await setStaffLoginPhone(client, accountA.id, "09120000002");
@@ -221,7 +247,7 @@ async function main() {
   assert.ok(!update!.sql.includes("password_hash"));
   assert.deepEqual(update!.parameters, ["09120000002", accountA.id]);
   assert.equal(
-    calls.filter((call) => call.sql.includes("DELETE FROM objects")).length,
+    calls.filter((call) => call.sql.includes("DELETE FROM otp_codes")).length,
     3,
   );
 

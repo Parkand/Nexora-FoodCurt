@@ -1,46 +1,14 @@
 import {notify} from "./notify";
 import {periodLabel} from "../domain/calendar";
-import type { Entry } from "./ledger";
 import { randomUUID } from "node:crypto";
-import { db, put, tx, objects, event, type Conn } from "./db";
+import { db, tx, event, type Conn } from "./db";
+import { listStalls } from "./stalls";
 import type { Formula, Actor, Order, Stall } from "../domain/types";
 import { insist } from "../domain/rules";
 import { allocate, evaluate, netCosts } from "../domain/formulas";
+import { formulaForUpdate, listFormulas, listLedger, saveFormulaRow, saveStatement, statementExists, type Period, type Statement } from "./finance-store";
+export type { Period, Statement } from "./finance-store";
 type Kind = Formula["kind"];
-export type Period = {
-  month: string;
-  cashier: number;
-  standby: number;
-  variable: number;
-  carry: number;
-  weekly: Record<string, number>;
-};
-export type Statement = {
-  month: string;
-  closedBy: string;
-  date: string;
-  costs: Period;
-  fees: number;
-  carry: number;
-  rows: {
-    stall: string;
-    sales: number;
-    weekly: number;
-    units: number;
-    charges: number;
-    balance: number;
-    sources: string[];
-    detail: {
-      kind: Kind;
-      share: number;
-      cost: number;
-      expression: string;
-      version: string;
-      members: number;
-      totalUnits: number;
-    }[];
-  }[];
-};
 export async function saveFormula(
   user: Actor,
   body: Formula,
@@ -50,17 +18,12 @@ export async function saveFormula(
   return tx(async (client) => {
     if (approve) {
       insist(user.role === "manager", "فقط مدیر مجاز است");
-      const formula = (
-        await client.query(
-          "SELECT data FROM objects WHERE kind='formula' AND id=$1 FOR UPDATE",
-          [body.id],
-        )
-      ).rows[0]?.data as Formula;
+      const formula = await formulaForUpdate(client, body.id);
       insist(formula?.status === "draft", "نسخه پیش‌نویس یافت نشد");
       formula.status = "approved";
       formula.approvedBy = user.name;
       formula.published = new Date().toISOString();
-      await put(client, "formula", formula.id, formula);
+      await saveFormulaRow(client, formula);
       for (const stall of formula.members)
         await notify(client,stall,formula.name + " | " + formula.expression + " | " + periodLabel(formula.from),"/statements#formula-"+formula.id);
       await event(client, "formula", formula.id, 2, formula);
@@ -72,7 +35,7 @@ export async function saveFormula(
         /^\d{4}-(0[1-9]|1[0-2])$/.test(body.from),
       "نام، نوع یا دوره نامعتبر",
     );
-    const valid = await objects<Stall>("stall", client);
+    const valid = await listStalls(client);
     insist(
       body.members.length > 0 &&
         new Set(body.members).size === body.members.length &&
@@ -96,7 +59,7 @@ export async function saveFormula(
       status: "draft",
       author: user.name,
     };
-    await put(client, "formula", formula.id, formula);
+    await saveFormulaRow(client, formula);
     await event(client, "formula", formula.id, 1, formula);
   });
 }
@@ -117,12 +80,12 @@ export async function calculate(client: Conn, user: Actor, period: Period) {
       [period.month],
     )
   ).rows.map((row) => row.data as Order);
-  const stalls = await objects<Stall>("stall", client);
+  const stalls = await listStalls(client);
   const fees = orders
     .filter((order) => order.paid && order.mode === "delivery")
     .reduce((sum, order) => sum + order.fee, 0);
   const costs = netCosts(period.carry, fees, period.variable, period.standby);
-  const ledger = (await objects<Entry>("ledger", client)).filter(
+  const ledger = (await listLedger(client)).filter(
     (item) => item.month === period.month,
   );
   const rows: Statement["rows"] = stalls.map((stall) => {
@@ -160,7 +123,7 @@ export async function calculate(client: Conn, user: Actor, period: Period) {
       detail: [],
     };
   });
-  const formulas = (await objects<Formula>("formula", client))
+  const formulas = (await listFormulas(client))
     .filter((f) => f.status === "approved" && f.from <= period.month)
     .sort(
       (a, b) =>
@@ -211,18 +174,10 @@ export async function settle(user: Actor, period: Period, close: boolean) {
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
       "period:" + period.month,
     ]);
-    insist(
-      !(
-        await client.query(
-          "SELECT 1 FROM objects WHERE kind='statement' AND id=$1",
-          [period.month],
-        )
-      ).rowCount,
-      "دوره بسته شده است",
-    );
+    insist(!(await statementExists(client, period.month)), "دوره بسته شده است");
     const report = await calculate(client, user, period);
     if (close) {
-      await put(client, "statement", period.month, report);
+      await saveStatement(client, report);
       await event(client, "statement", period.month, 1, report);
     }
     return report;

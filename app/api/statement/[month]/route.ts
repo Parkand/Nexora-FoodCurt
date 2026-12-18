@@ -1,7 +1,6 @@
 import { actor } from "@/server/session";
-import { objects } from "@/server/db";
+import { readStatement } from "@/server/finance-store";
 import { profileState } from "@/domain/profile";
-import type { Statement } from "@/server/finance";
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ month: string }> },
@@ -14,9 +13,7 @@ export async function GET(
   )
     return new Response(null, { status: 403 });
   const { month } = await params;
-  const report = (await objects<Statement>("statement")).find(
-    (item) => item.month === month,
-  );
+  const report = await readStatement(month);
   if (!report) return new Response(null, { status: 404 });
   const rows = report.rows.filter(
     (row) => user.role !== "stall" || row.stall === user.stall,

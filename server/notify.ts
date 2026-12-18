@@ -1,5 +1,4 @@
-import {put,type Conn} from "./db";
-export async function notify(client:Conn,recipient:string,message:string,href:string){
- const result=await client.query("INSERT INTO notices(recipient,message) VALUES($1,$2) RETURNING id",[recipient,message]);
- await put(client,"notice-link",String(result.rows[0].id),{href});
+import { type Conn } from "./db";
+export async function notify(client:Pick<Conn,"query">,recipient:string,message:string,href:string){
+ await client.query("INSERT INTO notices(recipient,message,href) VALUES($1,$2,$3)",[recipient,message,href]);
 }

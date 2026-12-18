@@ -1,7 +1,7 @@
 import { queueNewKitchenPrints } from "./site-print";
 import {notify} from "./notify";
 import { randomUUID } from "node:crypto";
-import { db, tx, put, event } from "./db";
+import { db, tx, event } from "./db";
 import type { Actor, Order } from "../domain/types";
 import { insist, log, advance } from "../domain/rules";
 import { central, remoteCustomer } from "./sync";
@@ -23,6 +23,15 @@ type Attempt = {
   created: string;
   reference?: string;
 };
+const iso = (value: Date | string) => (value instanceof Date ? value.toISOString() : new Date(value).toISOString());
+type IntentRow = { id: string; order_id: string; version: number; amount: string; signature: string; status: Attempt["status"]; created_at: Date; reference: string | null };
+function attemptFrom(row: IntentRow): Attempt {
+  return {
+    id: row.id, order: row.order_id, version: row.version, amount: Number(row.amount),
+    signature: row.signature, status: row.status, created: iso(row.created_at),
+    ...(row.reference !== null ? { reference: row.reference } : {}),
+  };
+}
 const signature = (order: Order) =>
   JSON.stringify(
     order.tickets.map((ticket) => [ticket.stall, ticket.version, ticket.lines]),
@@ -66,12 +75,11 @@ export async function beginPayment(
         quoteIsOpen(order.quoteUntil),
       "پذیرش معتبر همه غرفه‌ها لازم است",
     );
-    const previous = (
-      await client.query(
-        "SELECT data FROM objects WHERE kind='intent' AND data->>'order'=$1 AND data->>'status'='pending'",
-        [order.id],
-      )
-    ).rows[0]?.data as Attempt;
+    const previousRow = (await client.query<IntentRow>(
+      "SELECT * FROM payment_intents WHERE order_id=$1 AND status='pending' ORDER BY created_at, id LIMIT 1",
+      [order.id],
+    )).rows[0];
+    const previous = previousRow ? attemptFrom(previousRow) : undefined;
     if (previous) {
       insist(
         previous.signature === signature(order) &&
@@ -89,7 +97,10 @@ export async function beginPayment(
       status: "pending",
       created: new Date().toISOString(),
     };
-    await put(client, "intent", attempt.id, attempt);
+    await client.query(
+      "INSERT INTO payment_intents(id, order_id, version, amount, signature, status, created_at, reference) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+      [attempt.id, attempt.order, attempt.version, attempt.amount, attempt.signature, attempt.status, attempt.created, attempt.reference ?? null],
+    );
     return attempt;
   });
   const created = await adapter("create", {
@@ -109,11 +120,8 @@ export async function reconcile(id: string) {
     /^[a-f0-9-]{36}$/i.test(id) && gatewayEnabled(),
     "شناسه پرداخت معتبر نیست",
   );
-  const found = (
-    await db.query("SELECT data FROM objects WHERE kind='intent' AND id=$1", [
-      id,
-    ])
-  ).rows[0]?.data as Attempt;
+  const foundRow = (await db.query<IntentRow>("SELECT * FROM payment_intents WHERE id=$1", [id])).rows[0];
+  const found = foundRow ? attemptFrom(foundRow) : undefined;
   insist(found, "تلاش پرداخت یافت نشد");
   if (found.status !== "pending") return { status: found.status };
   const verified = await adapter("verify", { idempotencyKey: id });
@@ -125,12 +133,8 @@ export async function recordVerified(
   result: { idempotencyKey: string; amountToman: number; reference: string },
 ) {
   return tx(async (client) => {
-    const attempt = (
-      await client.query(
-        "SELECT data FROM objects WHERE kind='intent' AND id=$1 FOR UPDATE",
-        [id],
-      )
-    ).rows[0]?.data as Attempt;
+    const attemptRow = (await client.query<IntentRow>("SELECT * FROM payment_intents WHERE id=$1 FOR UPDATE", [id])).rows[0];
+    const attempt = attemptRow ? attemptFrom(attemptRow) : undefined;
     insist(attempt, "مرجع پرداخت یافت نشد");
     if (attempt.status !== "pending") return { status: attempt.status };
     insist(
@@ -170,13 +174,10 @@ export async function recordVerified(
       advance(order, now);
     } else {
       order.hold = "پرداخت وصول‌شده نیازمند تطبیق مالی است";
-      await put(client, "bank-review", attempt.id, {
-        order: order.code,
-        reference: result.reference,
-        amount: result.amountToman,
-        expected: attempt.amount,
-        at: now,
-      });
+      await client.query(
+        "INSERT INTO bank_reviews(id, order_code, reference, amount, expected, at) VALUES($1,$2,$3,$4,$5,$6)",
+        [attempt.id, order.code, result.reference, result.amountToman, attempt.amount, now],
+      );
       await notify(client,"operations",order.hold+" · "+order.code,"/operations?code="+order.code);
     }
     log(
@@ -186,7 +187,7 @@ export async function recordVerified(
       result.reference,
     );
     order.rev++;
-    await put(client, "intent", id, attempt);
+    await client.query("UPDATE payment_intents SET status=$2, reference=$3 WHERE id=$1", [id, attempt.status, attempt.reference ?? null]);
     await queueNewKitchenPrints(client, order, previousStarts);
     await client.query("UPDATE orders SET data=$1,rev=$2 WHERE id=$3", [
       order,
