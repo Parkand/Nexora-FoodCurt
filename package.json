@@ -11,7 +11,9 @@
     "dev:external": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "test": "npm run typecheck",
+    "test": "node scripts/test.mjs",
+    "test:db": "tsx tests/phase7-lifecycle.test.ts",
+    "verify": "npm test && npm run build",
     "migrate": "tsx scripts/migrate.ts",
     "worker": "tsx scripts/worker.ts",
     "typecheck": "tsc --noEmit"

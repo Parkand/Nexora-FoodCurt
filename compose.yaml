@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:18
+    restart: unless-stopped
     environment:
       POSTGRES_DB: nexora
       POSTGRES_USER: nexora
@@ -14,25 +15,40 @@ services:
       retries: 20
   migrate:
     build: .
+    restart: "no"
     env_file: .env
     depends_on:
       postgres: {condition: service_healthy}
     command: ["npm","run","migrate"]
   app:
     build: .
+    restart: unless-stopped
     env_file: .env
     environment: {NODE_ENV: production, DEMO_MODE: "0", MEDIA_PATH: /app/.data/media}
     depends_on:
       migrate: {condition: service_completed_successfully}
     ports: ["127.0.0.1:3000:3000"]
     volumes: ["media:/app/.data/media"]
+    healthcheck:
+      test: ["CMD", "node", "scripts/healthcheck.mjs", "app"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
   worker:
     build: .
+    restart: unless-stopped
     env_file: .env
     environment: {NODE_ENV: production, DEMO_MODE: "0"}
     depends_on:
       migrate: {condition: service_completed_successfully}
     command: ["npm","run","worker"]
+    healthcheck:
+      test: ["CMD", "node", "scripts/healthcheck.mjs", "worker"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
 volumes:
   ledger:
   media:

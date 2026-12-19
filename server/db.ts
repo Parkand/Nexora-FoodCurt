@@ -1,11 +1,25 @@
 import pg from "pg";
 import { randomUUID, createHash } from "node:crypto";
-const root = globalThis as typeof globalThis & { nexoraPool?: pg.Pool };
-export const db = (root.nexoraPool ??= new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 8,
-  connectionTimeoutMillis: 4000,
-}));
+import { errorName, logEvent } from "./log";
+const root = globalThis as typeof globalThis & {
+  nexoraPool?: pg.Pool;
+  nexoraPoolErrorHandler?: boolean;
+};
+if (!root.nexoraPool) {
+  const pool = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 8,
+    connectionTimeoutMillis: 4000,
+  });
+  pool.on("error", (error) => {
+    // Idle clients emit errors when PostgreSQL restarts or the network drops.
+    // Keep the process alive so the pool can replace broken connections.
+    logEvent("error", "postgres_pool_error", { errorName: errorName(error) });
+  });
+  root.nexoraPool = pool;
+  root.nexoraPoolErrorHandler = true;
+}
+export const db = root.nexoraPool;
 export type Conn = pg.PoolClient;
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export async function tx<T>(fn: (c: Conn) => Promise<T>) {
@@ -16,7 +30,12 @@ export async function tx<T>(fn: (c: Conn) => Promise<T>) {
     await c.query("COMMIT");
     return value;
   } catch (error) {
-    await c.query("ROLLBACK");
+    try {
+      await c.query("ROLLBACK");
+    } catch {
+      // The original failure is more useful than a rollback failure on a
+      // connection that has already dropped.
+    }
     throw error;
   } finally {
     c.release();

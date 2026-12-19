@@ -6,6 +6,7 @@ import { printAllowed, savePrintJob } from './site-print';
 import { pdfVersion } from './pdf-print';
 import type { PrintJob } from '../domain/print-job';
 import type { Order } from '../domain/types';
+import { errorName, logEvent } from './log';
 
 async function send(job:PrintJob):Promise<'submitted'|'failed'|'uncertain'>{
   let encoded:string|undefined;
@@ -18,7 +19,7 @@ async function send(job:PrintJob):Promise<'submitted'|'failed'|'uncertain'>{
       const bytes=await render(saved.template,job.pdf.fields);
       if(!bytes.length||bytes.length>8*1024*1024)return 'failed';
       encoded=Buffer.from(bytes).toString('base64');
-    }catch(error){console.error('FoodCurt PDF renderer:',error instanceof Error?error.name:'error');return 'failed';}
+    }catch(error){logEvent('error','pdf_render_failed',{errorName:errorName(error)});return 'failed';}
   }
   return new Promise(resolve=>{
     const shell=join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');

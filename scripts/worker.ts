@@ -1,7 +1,9 @@
 import {notify} from "../server/notify";
 import { windowsPrintTick } from "../server/windows-print";
 import { central, pushOnce } from "../server/sync";
-import { db, tx } from "../server/db";
+import { tx } from "../server/db";
+import { touchWorkerHeartbeat } from "../server/runtime-health";
+import { errorName, logEvent } from "../server/log";
 import { listStalls } from "../server/stalls";
 import { readSettings } from "../server/settings";
 import type { Order, Stall } from "../domain/types";
@@ -81,15 +83,17 @@ async function sync() {
 if (!central()) void sync();
 async function loop() {
   try {
+    await touchWorkerHeartbeat({ central: central(), pid: process.pid });
     if (!central()) await tick();
-  } catch {
-    console.error("Reminder delivery postponed");
+  } catch (error) {
+    logEvent("error", "worker_loop_failed", { errorName: errorName(error) });
   }
   setTimeout(loop, 5000);
 }
 void loop();
 async function printLoop(){
-  try { await windowsPrintTick(); } catch { console.error('FoodCurt print queue delivery postponed'); }
+  try { await windowsPrintTick(); }
+  catch (error) { logEvent('error','worker_print_failed',{errorName:errorName(error)}); }
   setTimeout(printLoop,1500);
 }
 if (!central() && process.platform==='win32') void printLoop();
